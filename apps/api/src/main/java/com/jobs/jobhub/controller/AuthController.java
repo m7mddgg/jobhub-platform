@@ -1,0 +1,79 @@
+package com.jobs.jobhub.controller;
+
+import com.jobs.jobhub.service.SessionService;
+import com.jobs.jobhub.service.UserService;
+import com.jobs.jobhub.service.UserService.Profile;
+import com.jobs.jobhub.service.UserService.Registration;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.*;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/auth")
+public class AuthController {
+    private final UserService users;
+    private final SessionService sessions;
+    private final boolean secure;
+
+    public AuthController(UserService users, SessionService sessions,
+                          @Value("${JOBHUB_COOKIE_SECURE:false}") boolean secure) {
+        this.users = users;
+        this.sessions = sessions;
+        this.secure = secure;
+    }
+
+    public record Login(@NotBlank @Size(max=255) String email, @NotBlank @Size(max=255) String password) {}
+    public record Session(Profile user, Instant expiresAt, String sessionId) {}
+
+    @GetMapping("/csrf")
+    public Map<String, String> csrf(CsrfToken token) {
+        return Map.of("token", token.getToken());
+    }
+
+    @PostMapping("/register")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Profile register(@Valid @RequestBody Registration form) {
+        return users.register(form);
+    }
+
+    @PostMapping("/login")
+    public Session login(@Valid @RequestBody Login form, HttpServletRequest request, HttpServletResponse response) {
+        Profile user = users.authenticate(form.email(), form.password());
+        Jwt jwt = sessions.start(user.id());
+        setCookie(request, response, jwt.getTokenValue(), SessionService.LIFETIME);
+        return new Session(user, jwt.getExpiresAt(), jwt.getId());
+    }
+
+    @GetMapping("/session")
+    public Session session(@AuthenticationPrincipal Jwt jwt) {
+        if (jwt == null) return null;
+        return new Session(users.profile(Integer.parseInt(jwt.getSubject())), jwt.getExpiresAt(), jwt.getId());
+    }
+
+    @PostMapping("/logout")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void logout(@AuthenticationPrincipal Jwt jwt, HttpServletRequest request, HttpServletResponse response) {
+        sessions.logout(jwt);
+        setCookie(request, response, "", Duration.ZERO);
+    }
+
+    private void setCookie(HttpServletRequest request, HttpServletResponse response, String token, Duration life) {
+        ResponseCookie cookie = ResponseCookie.from(SessionService.COOKIE, token)
+                .httpOnly(true).sameSite("Strict").secure(secure || request.isSecure())
+                .path("/api").maxAge(life).build();
+        response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
+    }
+}
+

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="382" viewBox="0 0 1200 382" role="img" aria-labelledby="title desc">
+<title id="title">JobHub. From shortlist to decision.</title>
+<desc id="desc">A job search, a bookmarked opening and a green check for a successful application.</desc>
+<defs>
+  <linearGradient id="surface" x2="1" y2=".35"><stop stop-color="#0c193e"/><stop offset=".65" stop-color="#132e6a"/><stop offset="1" stop-color="#1b47a6"/></linearGradient>
+  <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.25" fill="#adceff" opacity=".21"/></pattern>
+  <linearGradient id="fade"><stop stop-color="black"/><stop offset=".55" stop-color="white"/></linearGradient>
+  <mask id="dots"><rect x="510" width="690" height="382" fill="url(#fade)"/></mask>
+</defs>
+<rect width="1200" height="382" rx="24" fill="url(#surface)"/>
+<rect x="510" width="690" height="382" rx="24" fill="url(#grid)" mask="url(#dots)"/>
+<g font-family="Inter,Segoe UI,Arial,sans-serif">
+  <g transform="translate(66 61)">
+    <rect width="48" height="48" rx="13" fill="#3769f8"/>
+    <path d="M16 13h14v15a8 8 0 0 1-16 0" stroke="white" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="36" cy="12" r="4" fill="#76f1cf"/>
+  </g>
+  <text x="136" y="93" font-size="17" font-weight="600" letter-spacing="3" fill="#bcd5ff">CAREER WORKSPACE</text>
+  <text x="60" y="211" font-size="106" font-weight="750" letter-spacing="-5" fill="#fff">Job<tspan fill="#77f0d0">Hub</tspan></text>
+  <text x="68" y="264" fill="#e4eeff" font-size="29" font-weight="450">From shortlist to decision.</text>
+  <g transform="translate(68 312)" font-size="16" font-weight="600" fill="#b2cdff">
+    <text>Angular</text><circle cx="85" cy="-5" r="3" fill="#77f0d0"/><text x="107">Spring Boot</text><circle cx="224" cy="-5" r="3" fill="#77f0d0"/><text x="246">SQL Server</text>
+  </g>
+  <g fill="none" stroke="#7bb9ff" stroke-width="2" opacity=".64" stroke-dasharray="5 7">
+    <path d="M609 112h133q26 0 26 25v45M933 204h159q26 0 26 26v37M739 301H576q-26 0-26-25v-44"/>
+  </g>
+  <rect x="588" y="78" width="69" height="69" rx="20" fill="#396bfc"/>
+  <g stroke="white" stroke-width="4" fill="none" stroke-linecap="round"><circle cx="619" cy="109" r="12"/><path d="m628 118 11 11"/></g>
+  <g transform="rotate(6 910 180)">
+    <rect x="762" y="73" width="300" height="206" rx="20" fill="#85aeff" opacity=".62"/>
+  </g>
+  <g transform="rotate(-4 862 193)">
+    <rect x="693" y="101" width="332" height="207" rx="20" fill="#0a1843" opacity=".38"/>
+    <rect x="693" y="90" width="332" height="207" rx="20" fill="#f8fbff"/>
+    <rect x="719" y="114" width="45" height="45" rx="12" fill="#dceaff"/>
+    <g stroke="#2457e6" stroke-width="2.5" stroke-linejoin="round" fill="none">
+      <rect x="729" y="130" width="25" height="17" rx="3"/><path d="M736 130v-5h11v5m-18 7h25m-13-2v5"/>
+    </g>
+    <text x="777" y="142" font-size="17" fill="#51628a" font-weight="600">JOBHUB</text>
+    <path d="M970 119h19v26l-9.5-6-9.5 6z" stroke="#2457e6" stroke-linejoin="round" stroke-width="3" fill="#2457e6"/>
+    <text x="718" y="201" font-size="25" font-weight="700" fill="#142958">Software Engineer</text>
+    <text x="719" y="230" font-size="16" fill="#586985">Cairo, Egypt</text>
+    <rect x="719" y="248" width="104" height="29" rx="14.5" fill="#d6f7ef"/>
+    <circle cx="735" cy="263" r="4" fill="#088965"/>
+    <text x="746" y="268" font-size="14" font-weight="600" fill="#06664e">Applied</text>
+  </g>
+  <circle cx="1081" cy="273" r="40" fill="#78f2d4"/>
+  <path d="m1065 272 11 11 22-23" fill="none" stroke="#0a4163" stroke-linecap="round" stroke-linejoin="round" stroke-width="6"/>
+</g>
+</svg>

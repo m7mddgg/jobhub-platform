@@ -1,0 +1,84 @@
+import { DestroyRef, inject, Injectable, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Router } from '@angular/router';
+import { catchError, map, Observable, of, shareReplay, tap } from 'rxjs';
+import { UserProfile } from './user.service';
+import { API } from './api';
+
+interface Session {
+  user: UserProfile;
+  expiresAt: string;
+  sessionId: string;
+}
+
+@Injectable({ providedIn: 'root' })
+export class AuthService {
+  private readonly http = inject(HttpClient);
+  private readonly router = inject(Router);
+  private readonly session = signal<Session | null>(null);
+  private initialCheck?: Observable<void>;
+  private expiry?: ReturnType<typeof setTimeout>;
+  private readonly changes = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('jobhub-auth');
+
+  constructor() {
+    // Other tabs share the cookie. Discard old forms and data before using a different session.
+    if (this.changes) this.changes.onmessage = () => window.location.reload();
+    inject(DestroyRef).onDestroy(() => {
+      clearTimeout(this.expiry);
+      this.changes?.close();
+    });
+  }
+
+  restore(): Observable<void> {
+    return this.initialCheck ??= this.http.get<Session | null>(API + '/auth/session', { timeout: 8000 }).pipe(
+      tap(session => this.setSession(session)),
+      map(() => undefined),
+      catchError(() => {
+        // A failed connection should not permanently turn a valid session into a guest.
+        this.initialCheck = undefined;
+        return of(undefined);
+      }),
+      shareReplay(1)
+    );
+  }
+
+  login(email: string, password: string): Observable<Session> {
+    return this.http.post<Session>(API + '/auth/login', {email: email.trim(), password}).pipe(
+      tap(session => {
+        this.setSession(session);
+        this.changes?.postMessage('changed');
+      })
+    );
+  }
+
+  logout(): Observable<void> {
+    return this.http.post<void>(API + '/auth/logout', {}).pipe(
+      tap(() => {
+        this.setSession(null);
+        this.changes?.postMessage('changed');
+        void this.router.navigate(['/login'], {replaceUrl: true});
+      })
+    );
+  }
+
+  sessionId(): string | undefined { return this.session()?.sessionId; }
+  isLoggedIn(): boolean { return this.session() !== null; }
+  getRole(): UserProfile['role'] | undefined { return this.session()?.user.role; }
+  isAdmin(): boolean { return this.getRole() === 'ADMIN'; }
+  isUser(): boolean { return this.getRole() === 'USER'; }
+
+  expire(): void {
+    if (!this.isLoggedIn()) return;
+    this.setSession(null);
+    void this.router.navigate(['/login'], {replaceUrl: true, state: {expired: true}});
+  }
+
+  private setSession(session: Session | null): void {
+    clearTimeout(this.expiry);
+    this.session.set(session);
+    this.initialCheck = of(undefined);
+    if (session) {
+      this.expiry = setTimeout(() => this.expire(), Math.max(0, Date.parse(session.expiresAt) - Date.now()));
+    }
+  }
+}

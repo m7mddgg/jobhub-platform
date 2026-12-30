@@ -1,0 +1,98 @@
+package com.jobs.jobhub.service;
+
+import com.jobs.jobhub.enums.Role;
+import com.jobs.jobhub.model.User;
+import com.jobs.jobhub.repository.UserRepository;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.nio.charset.StandardCharsets;
+import java.util.Locale;
+import java.util.UUID;
+
+@Service
+public class UserServiceImpl implements UserService {
+    private final UserRepository users;
+    private final PasswordEncoder passwords;
+    private final String dummyHash;
+
+    public UserServiceImpl(UserRepository users, PasswordEncoder passwords) {
+        this.users = users;
+        this.passwords = passwords;
+        this.dummyHash = passwords.encode(UUID.randomUUID().toString());
+    }
+
+    @Override
+    public Profile register(Registration form) {
+        String email = normalize(form.email());
+        if (tooLong(form.password())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password exceeds 72 bytes");
+        }
+        if (!users.findAccounts(email).isEmpty()) throw duplicateEmail();
+        User user = new User();
+        user.setEmail(email);
+        user.setPassword(passwords.encode(form.password()));
+        user.setRole(Role.USER);
+        applyChanges(user, new ProfileUpdate(form.firstName(), form.lastName(), form.phone(),
+                form.specialization(), form.skills(), form.experience()));
+        try {
+            return Profile.from(users.saveAndFlush(user));
+        } catch (DataIntegrityViolationException conflict) {
+            if (!users.findAccounts(email).isEmpty()) throw duplicateEmail();
+            throw conflict;
+        }
+    }
+
+    private static ResponseStatusException duplicateEmail() {
+        return new ResponseStatusException(HttpStatus.CONFLICT, "Email already registered");
+    }
+
+    @Override
+    public Profile authenticate(String email, String password) {
+        var matches = users.findAccounts(normalize(email));
+        var user = matches.size() == 1 ? matches.get(0) : null;
+        String hash = user != null ? user.getPassword() : dummyHash;
+        if (tooLong(password) || !passwords.matches(password, hash) || user == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid email or password");
+        }
+        return Profile.from(user);
+    }
+
+    private static boolean tooLong(String password) {
+        return password.getBytes(StandardCharsets.UTF_8).length > 72;
+    }
+
+    private static String normalize(String email) {
+        return email.strip().toLowerCase(Locale.ROOT);
+    }
+
+    private User account(int id) {
+        return users.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+    }
+
+    @Override
+    public Profile profile(int id) {
+        return Profile.from(account(id));
+    }
+
+    @Override
+    @Transactional
+    public Profile update(int id, ProfileUpdate changes) {
+        User user = account(id);
+        applyChanges(user, changes);
+        return Profile.from(user);
+    }
+
+    private void applyChanges(User user, ProfileUpdate form) {
+        user.setFirstName(form.firstName().strip());
+        user.setLastName(form.lastName().strip());
+        user.setPhone(form.phone());
+        user.setSpecialization(form.specialization());
+        user.setSkills(form.skills());
+        user.setExperience(form.experience());
+    }
+}

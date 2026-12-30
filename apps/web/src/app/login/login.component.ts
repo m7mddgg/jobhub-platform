@@ -1,0 +1,42 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
+import { AuthService } from '../service/auth.service';
+
+@Component({
+  standalone: false,
+  changeDetection: ChangeDetectionStrategy.Eager,
+  selector: 'app-login',
+  templateUrl: './login.component.html',
+  styleUrls: ['./login.component.css']
+})
+export class LoginComponent {
+  private readonly destroyRef = inject(DestroyRef);
+  email = '';
+  password = '';
+  errorMessage = history.state?.expired ? 'Your session ended. Sign in again.' : '';
+  registered = !!history.state?.registered;
+  loading = false;
+
+  constructor(private auth: AuthService, private router: Router) {}
+
+  login(): void {
+    if (this.loading || !this.email.trim() || !this.password) return;
+    this.loading = true;
+    this.errorMessage = '';
+    this.registered = false;
+    this.auth.login(this.email, this.password).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => {
+        this.password = '';
+        void this.router.navigate(['/jobs'], {replaceUrl: true});
+      },
+      error: error => {
+        this.password = '';
+        this.loading = false;
+        this.errorMessage = error.status === 401 || error.status === 400
+          ? 'Incorrect email or password.'
+          : 'Unable to sign in right now. Please try again.';
+      }
+    });
+  }
+}

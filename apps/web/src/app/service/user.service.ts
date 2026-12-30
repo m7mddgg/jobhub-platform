@@ -1,0 +1,58 @@
+import { API } from './api';
+import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+
+export interface ProfileFields {
+  firstName: string;
+  lastName: string;
+  phone: string | null;
+  specialization: string | null;
+  skills: string | null;
+  experience: string | null;
+}
+
+export interface Registration extends ProfileFields {
+  email: string;
+  password: string;
+}
+
+export interface UserProfile extends ProfileFields {
+  readonly id: number;
+  readonly role: 'USER' | 'ADMIN';
+  readonly email: string;
+}
+
+@Injectable({ providedIn: 'root' })
+export class UserService {
+  private readonly api = API;
+  private readonly me = this.api + '/users/me';
+
+  constructor(private http: HttpClient) {}
+
+  register(data: Registration): Observable<void> {
+    return this.http.post<void>(this.api + '/auth/register', data);
+  }
+
+  getProfile(): Observable<UserProfile> {
+    return this.http.get<UserProfile>(this.me);
+  }
+
+  updateProfile(fields: ProfileFields): Observable<UserProfile> {
+    const { firstName, lastName, phone, specialization, skills, experience } = fields;
+    return this.http.put<UserProfile>(this.me, {
+      firstName: firstName.trim(), lastName: lastName.trim(), phone, specialization, skills, experience
+    });
+  }
+
+  uploadCv(file: File): Observable<void> {
+    return this.http.put<void>(this.me + '/cv', file, {
+      headers: { 'Content-Type': 'application/pdf' }
+    });
+  }
+
+  downloadCv(): Observable<Blob> {
+    return this.http.get(this.me + '/cv', { responseType: 'blob' });
+  }
+}
+

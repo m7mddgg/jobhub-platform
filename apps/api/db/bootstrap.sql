@@ -1,0 +1,69 @@
+-- Run manually against an EMPTY, dedicated SQL Server database with dbo as default schema.
+-- This script contains only schema definitions. It never imports users or creates an admin.
+SET NOCOUNT ON;
+SET XACT_ABORT ON;
+IF DB_ID() <= 4 OR EXISTS (SELECT 1 FROM sys.tables WHERE is_ms_shipped = 0)
+    THROW 51010, 'Select an empty application database.', 1;
+
+BEGIN TRANSACTION;
+
+CREATE TABLE dbo.users (
+    id int IDENTITY PRIMARY KEY,
+    first_name nvarchar(100) NOT NULL,
+    last_name nvarchar(100) NOT NULL,
+    email nvarchar(255) NOT NULL,
+    password nvarchar(255) NOT NULL,
+    phone nvarchar(20),
+    specialization nvarchar(150),
+    skills nvarchar(500),
+    experience nvarchar(1000),
+    role varchar(20) NOT NULL CHECK (role IN ('USER', 'ADMIN')),
+    CONSTRAINT uq_users_email UNIQUE (email)
+);
+
+CREATE TABLE dbo.jobs (
+    id int IDENTITY PRIMARY KEY,
+    title nvarchar(150) NOT NULL,
+    company nvarchar(150) NOT NULL,
+    description nvarchar(2000) NOT NULL,
+    required_skills nvarchar(500),
+    salary decimal(12,2) CHECK (salary >= 0),
+    location nvarchar(150),
+    job_type varchar(20) NOT NULL CHECK (job_type IN ('FULL_TIME', 'PART_TIME', 'FREELANCE')),
+    created_at datetime2(7),
+    closed_at datetime2(7)
+);
+
+CREATE TABLE dbo.applications (
+    id int IDENTITY PRIMARY KEY,
+    user_id int NOT NULL REFERENCES dbo.users(id),
+    job_id int NOT NULL REFERENCES dbo.jobs(id),
+    status varchar(20) NOT NULL CHECK (status IN ('PENDING', 'ACCEPTED', 'REJECTED')),
+    applied_at datetime2(7),
+    CONSTRAINT uq_applications_user_job UNIQUE (user_id, job_id)
+);
+CREATE INDEX ix_applications_job ON dbo.applications(job_id);
+
+CREATE TABLE dbo.login_sessions (
+    id varchar(36) NOT NULL PRIMARY KEY,
+    expires_at datetimeoffset(7) NOT NULL,
+    user_id int NOT NULL REFERENCES dbo.users(id)
+);
+CREATE INDEX ix_session_expiry ON dbo.login_sessions(expires_at);
+
+CREATE TABLE dbo.user_resumes (
+    user_id int NOT NULL PRIMARY KEY REFERENCES dbo.users(id),
+    pdf varbinary(max) NOT NULL
+);
+
+CREATE TABLE dbo.saved_jobs (
+    id bigint IDENTITY PRIMARY KEY,
+    job_id bigint NOT NULL,
+    saved_at datetimeoffset(7) NOT NULL,
+    job_snapshot nvarchar(max) NOT NULL,
+    job_source varchar(20) NOT NULL CHECK (job_source IN ('JobHub', 'Remotive')),
+    user_id int NOT NULL REFERENCES dbo.users(id),
+    CONSTRAINT uq_saved_job_owner_source_job UNIQUE (user_id, job_source, job_id)
+);
+
+COMMIT TRANSACTION;

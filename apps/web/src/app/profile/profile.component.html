@@ -1,0 +1,394 @@
+<div class="profile-container">
+
+  <!-- Page Header -->
+
+  <header class="page-header">
+
+    <span class="eyebrow">MY ACCOUNT</span>
+
+    <h1>My Profile</h1>
+
+    <p>
+      Manage your personal information and build your professional identity.
+    </p>
+
+  </header>
+
+  @if (loading) {
+    <p role="status">Loading your profile…</p>
+  } @else if (!profile) {
+    <p class="error-message" role="alert">{{ profileError }}</p>
+    <button type="button" class="btn btn-outline" (click)="loadProfile()">Retry</button>
+  }
+
+  @if (profile; as user) {
+    <!-- Profile Banner -->
+
+    <section class="profile-banner">
+
+      <div class="banner-cover"></div>
+
+      <div class="profile-summary">
+
+        <div class="avatar" aria-hidden="true">
+          {{ (user.firstName || 'U').charAt(0) }}{{ (user.lastName || '').charAt(0) }}
+        </div>
+
+        <div class="profile-info">
+
+          <h2><bdi>{{ user.firstName }} {{ user.lastName }}</bdi></h2>
+
+          <p><bdi>{{ user.specialization || 'Add your specialization' }}</bdi></p>
+
+          <span class="profile-email">
+            {{ user.email }}
+          </span>
+
+        </div>
+
+        <span class="profile-badge">
+          {{ user.role === 'ADMIN' ? 'Administrator' : 'JobHub Member' }}
+        </span>
+
+      </div>
+
+    </section>
+
+    <!-- Main Layout -->
+
+    <div class="profile-layout">
+
+      <!-- Personal Information -->
+
+      <section class="profile-card">
+
+        <div class="section-header">
+
+          <div class="section-icon">
+
+            <svg width="24" height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              aria-hidden="true">
+
+              <circle cx="12" cy="8" r="4"/>
+              <path d="M4 21v-2a8 8 0 0 1 16 0v2"/>
+
+            </svg>
+
+          </div>
+
+          <div>
+            <h3>Personal Information</h3>
+            <p>Keep your personal details up to date.</p>
+          </div>
+
+        </div>
+
+        <form (ngSubmit)="profileForm.valid && updateProfile()" (input)="profileSaved = false; profileError = ''" #profileForm="ngForm">
+
+          <div class="form-grid">
+
+            <div class="form-group">
+
+              <label for="firstName">First Name *</label>
+
+              <input
+                id="firstName"
+                dir="auto"
+                type="text"
+                name="firstName"
+                maxlength="100"
+                [readOnly]="saving"
+                placeholder="First name"
+                [(ngModel)]="user.firstName"
+                required>
+
+            </div>
+
+            <div class="form-group">
+
+              <label for="lastName">Last Name *</label>
+
+              <input
+                id="lastName"
+                dir="auto"
+                type="text"
+                name="lastName"
+                maxlength="100"
+                [readOnly]="saving"
+                placeholder="Last name"
+                [(ngModel)]="user.lastName"
+                required>
+
+            </div>
+
+            <div class="form-group">
+
+              <label for="phone">Phone Number</label>
+
+              <input
+                id="phone"
+                type="tel"
+                name="phone"
+                maxlength="20"
+                [readOnly]="saving"
+                placeholder="Your phone number"
+                [(ngModel)]="user.phone">
+
+            </div>
+
+            <div class="form-group">
+
+              <label for="specialization">Specialization</label>
+
+              <input
+                id="specialization"
+                dir="auto"
+                type="text"
+                name="specialization"
+                maxlength="150"
+                [readOnly]="saving"
+                placeholder="e.g. Backend Developer"
+                [(ngModel)]="user.specialization">
+
+            </div>
+
+          </div>
+
+          <!-- Professional Information -->
+
+          <div class="professional-header">
+
+            <h3>Professional Information</h3>
+
+            <p>Highlight your skills and work experience.</p>
+
+          </div>
+
+          <div class="form-grid">
+
+            <div class="form-group full-width">
+
+              <label for="skills">Skills</label>
+
+              <textarea
+                id="skills"
+                dir="auto"
+                name="skills"
+                maxlength="500"
+                [readOnly]="saving"
+                placeholder="Java, Spring Boot, Angular, SQL..."
+                [(ngModel)]="user.skills">
+              </textarea>
+
+              <small>
+                List the technical and professional skills you have.
+              </small>
+
+            </div>
+
+            <div class="form-group full-width">
+
+              <label for="experience">Work Experience</label>
+
+              <textarea
+                id="experience"
+                dir="auto"
+                name="experience"
+                maxlength="1000"
+                [readOnly]="saving"
+                placeholder="Tell us about your professional experience..."
+                [(ngModel)]="user.experience">
+              </textarea>
+
+            </div>
+
+          </div>
+
+          @if (profileSaved) {
+            <p class="success-message" role="status">Your changes were saved.</p>
+          } @else if (profileError) {
+            <p class="error-message" role="alert">{{ profileError }}</p>
+          }
+
+          <div class="form-actions">
+
+            <button
+              type="submit"
+              class="btn btn-primary"
+              [disabled]="profileForm.invalid || saving">
+
+              <svg width="18" height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true">
+
+                <path d="M20 6L9 17l-5-5"/>
+
+              </svg>
+
+              {{ saving ? 'Saving…' : 'Save Changes' }}
+
+            </button>
+
+          </div>
+
+        </form>
+
+      </section>
+
+      <!-- CV Management -->
+
+      <aside class="cv-card">
+
+        <div class="section-header">
+
+          <div class="section-icon">
+
+            <svg width="24" height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              aria-hidden="true">
+
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <path d="M14 2v6h6M8 13h8M8 17h8"/>
+
+            </svg>
+
+          </div>
+
+          <div>
+            <h3>My CV</h3>
+            <p>Manage your resume.</p>
+          </div>
+
+        </div>
+
+        <!-- Upload Area -->
+
+        <div class="upload-area">
+
+          <div class="upload-icon">
+
+            <svg width="32" height="32"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              aria-hidden="true">
+
+              <path d="M12 16V4M7 9l5-5 5 5"/>
+              <path d="M4 16v4h16v-4"/>
+
+            </svg>
+
+          </div>
+
+          <h4>Upload Your CV</h4>
+
+          <p id="cvLimit">PDF up to 2 MB</p>
+
+          <label class="btn btn-outline file-picker">
+            {{ selectedFile ? 'Change PDF' : 'Choose PDF' }}
+            <input
+              id="cvFile"
+              #cvFile
+              [disabled]="cvBusy"
+              type="file"
+              aria-describedby="cvLimit cvName"
+              accept=".pdf,application/pdf"
+              (change)="onFileSelected(cvFile)">
+          </label>
+          <span id="cvName" dir="auto">{{ selectedFile?.name }}</span>
+
+          <button
+            type="button"
+            class="btn btn-primary upload-button"
+            [disabled]="!selectedFile || cvBusy"
+            (click)="uploadCv(cvFile)">
+
+            {{ cvBusy && cvAction === 'upload' ? 'Uploading…' : 'Upload CV' }}
+
+          </button>
+
+          @if (cvUploaded) {
+            <p class="success-message" role="status">CV uploaded successfully.</p>
+          } @else if (cvAction === 'upload' && errorMessage) {
+            <p class="error-message" role="alert">{{ errorMessage }}</p>
+          }
+
+        </div>
+
+        <!-- Download Area -->
+
+        <div class="download-area">
+
+          <div class="download-icon">
+
+            <svg width="25" height="25"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              aria-hidden="true">
+
+              <path d="M12 3v12M7 10l5 5 5-5"/>
+              <path d="M4 16v5h16v-5"/>
+
+            </svg>
+
+          </div>
+
+          <h4>Download Your CV</h4>
+
+          <p>Access your previously uploaded resume.</p>
+
+          <button
+            type="button"
+            class="btn btn-outline"
+            [disabled]="cvBusy"
+            (click)="downloadCv()">
+
+            {{ cvBusy && cvAction === 'download' ? 'Downloading…' : 'Download CV' }}
+
+          </button>
+
+          @if (cvAction === 'download' && errorMessage) {
+            <p class="error-message" role="alert">{{ errorMessage }}</p>
+          }
+
+        </div>
+
+        <!-- Profile Tip -->
+
+        <div class="profile-tip">
+
+          <span class="tip-label">CAREER TIP</span>
+
+          <h4>Make a great first impression.</h4>
+
+          <p>
+            Keep your resume and professional skills updated
+            to showcase your qualifications.
+          </p>
+
+        </div>
+
+      </aside>
+
+    </div>
+
+  }
+
+  <footer class="profile-footer">
+    JobHub &copy; 2026 — Build your professional future.
+  </footer>
+
+</div>

@@ -1,0 +1,71 @@
+@if (authService.isLoggedIn()) {
+  <nav class="main-navbar" aria-label="Main">
+    <div class="navbar-container">
+      <a routerLink="/jobs" class="brand">
+        <span class="brand-icon" aria-hidden="true">J</span>
+        <span>JobHub</span>
+      </a>
+      <div class="nav-links">
+        <a routerLink="/jobs" routerLinkActive="active" ariaCurrentWhenActive="page"
+           [routerLinkActiveOptions]="{exact: true}">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="7" width="18" height="14" rx="2"/>
+            <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12q9 4 18 0M12 13v3"/>
+          </svg>
+          <span>Jobs</span>
+        </a>
+        <a routerLink="/saved-jobs" routerLinkActive="active" ariaCurrentWhenActive="page" aria-label="Saved Jobs">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M7 3h10a2 2 0 0 1 2 2v16l-7-4.5L5 21V5a2 2 0 0 1 2-2Z"/>
+          </svg>
+          <span>Saved<span class="full-label"> Jobs</span></span>
+        </a>
+        <a routerLink="/profile" routerLinkActive="active" ariaCurrentWhenActive="page" aria-label="My Profile">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="7.5" r="4"/>
+            <path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>
+          </svg>
+          <span><span class="full-label">My </span>Profile</span>
+        </a>
+        <a routerLink="/applications" routerLinkActive="active" ariaCurrentWhenActive="page" aria-label="My Applications">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="8" y="2.5" width="8" height="4" rx="1.5"/>
+            <path d="M8 4.5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-13a2 2 0 0 0-2-2h-2M8 11h8m-8 5h5"/>
+          </svg>
+          <span><span class="full-label">My </span>Applications</span>
+        </a>
+        @if (authService.isAdmin()) {
+          <a routerLink="/admin" routerLinkActive="active" ariaCurrentWhenActive="page" aria-label="Admin Dashboard">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+              <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+              <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+              <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+            </svg>
+            <span>Admin<span class="full-label"> Dashboard</span></span>
+          </a>
+        }
+      </div>
+      <button type="button" class="logout-button" [disabled]="loggingOut"
+              [attr.aria-busy]="loggingOut" (click)="logout()">
+        @if (loggingOut) {
+          <span class="spinner" aria-hidden="true"></span>
+          <span>Signing out…</span>
+        } @else {
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5m6-13 5 5-5 5M9 12h12"/>
+          </svg>
+          <span>Sign Out</span>
+        }
+      </button>
+    </div>
+    @if (logoutError) {
+      <p role="alert" class="error-message">Couldn’t sign out. Check your connection and try again.</p>
+    }
+  </nav>
+}
+
+<main class="page-container">
+  <router-outlet></router-outlet>
+</main>
+

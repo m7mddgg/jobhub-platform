@@ -1,0 +1,43 @@
+# Request flow
+
+[Project home](../README.md) · [Deployment](deploy.md) · [العربية](ar.md)
+
+```mermaid
+flowchart LR
+    Visitor["Browser"] -->|HTTPS| Web["Angular on Vercel"]
+    Web -->|"/api/*"| API["Spring Boot"]
+    API -->|JDBC over TLS| DB[("SQL Server")]
+    API -->|Read jobs| Remote["Remotive"]
+    Visitor -.->|External application| Remote
+```
+
+The Angular app calls the local server during development. A production build uses the relative path `/api`. [Vercel configuration](../apps/web/vercel.ts) forwards that namespace to a separately hosted Java service. Only known Angular routes fall back to the application shell.
+
+## API map
+
+All routes start with `/api`. The server resolves ownership from the signed-in session. A browser never chooses the owner of a saved job or application.
+
+| Route | Methods | Purpose |
+| --- | --- | --- |
+| `/auth/csrf`, `/auth/session` | GET | Obtain the write token or restore the session |
+| `/auth/register`, `/auth/login`, `/auth/logout` | POST | Create a user, start a session or revoke it |
+| `/users/me`, `/users/me/cv` | GET, PUT | Current profile and a private PDF up to 2 MiB |
+| `/jobs/external` | GET | Public remote job feed |
+| `/jobs` | GET, POST | Signed-in listing search and administrator creation |
+| `/jobs/{id}` | PUT, PATCH, DELETE | Edit or close a listing as an administrator |
+| `/saved-jobs` | GET | Current account's saved items |
+| `/saved-jobs/{source}/{jobId}` | PUT, DELETE | Save or remove a JobHub or Remotive listing |
+| `/applications` | POST | Submit a local job ID once per user |
+| `/applications/me`, `/applications/me/page` | GET | Private application history |
+| `/applications/job/{jobId}` | GET | Review a job's applicants as an administrator |
+| `/applications/{id}` | PATCH | Change an application decision as an administrator |
+
+## Why closed jobs remain in history
+
+A close operation sets `closed_at`. Active listings exclude that row. A private history lookup retrieves titles and companies for the current user's application IDs, including closed jobs. Saved entries have a snapshot so a listing can be recognized and removed even after it becomes unavailable. Applications for remote jobs are handled by the external provider.
+
+## Account boundary
+
+After login the browser sends the HttpOnly JWT cookie for the `/api` path. The API validates the live session, JWT and current role. The client sends the expected session ID in `X-JobHub-Session` to avoid stale tabs writing to another account. For mutations the interceptor reads a CSRF token and sends it in `X-XSRF-TOKEN`. The server revokes the session on logout.
+
+The [backend tests](../apps/api/src/test/java/com/jobs/jobhub/) exercise independent accounts over HTTP. The [web tests](../apps/web/src/app/) exercise routing, loading and failure states, editing, saved jobs and status changes.

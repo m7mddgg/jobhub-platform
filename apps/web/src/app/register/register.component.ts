@@ -1,0 +1,61 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
+import { Registration, UserService } from '../service/user.service';
+
+@Component({
+  standalone: false,
+  changeDetection: ChangeDetectionStrategy.Eager,
+  selector: 'app-register',
+  templateUrl: './register.component.html',
+  styleUrls: ['./register.component.css']
+})
+export class RegisterComponent {
+  private readonly destroyRef = inject(DestroyRef);
+  user: Registration = {
+    firstName: '', lastName: '', email: '', password: '',
+    phone: '', specialization: '', skills: '', experience: ''
+  };
+  submitting = false;
+  errorMessage = '';
+
+  constructor(private users: UserService, private router: Router) {}
+
+  get passwordTooLong(): boolean {
+    return new TextEncoder().encode(this.user.password).length > 72;
+  }
+
+  register(): void {
+    if (this.submitting) return;
+    const firstName = this.user.firstName.trim();
+    const lastName = this.user.lastName.trim();
+    const email = this.user.email.trim();
+    if (!firstName || !lastName || !email) {
+      this.errorMessage = 'Please enter your first name, last name and email address.';
+      return;
+    }
+    if (this.user.password.length < 8 || !this.user.password.trim() || this.passwordTooLong) {
+      this.errorMessage = 'Choose a password of at least 8 characters and at most 72 bytes.';
+      return;
+    }
+
+    this.submitting = true;
+    this.errorMessage = '';
+    this.users.register({ ...this.user, firstName, lastName, email })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.user.password = '';
+          void this.router.navigate(['/login'], { state: { registered: true } });
+        },
+        error: error => {
+          this.submitting = false;
+          this.errorMessage = error.status === 409
+            ? 'This email address is already registered. Sign in or use a different address.'
+            : error.status === 400
+              ? 'Check your registration details and try again.'
+              : 'Unable to create your account right now. Please try again.';
+        }
+      });
+  }
+}

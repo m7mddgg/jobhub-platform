@@ -1,0 +1,524 @@
+package com.jobs.jobhub;
+
+import com.jobs.jobhub.enums.JobType;
+import com.jobs.jobhub.enums.Role;
+import com.jobs.jobhub.model.Job;
+import com.jobs.jobhub.repository.JobRepository;
+import com.jobs.jobhub.repository.UserRepository;
+import com.jobs.jobhub.service.RemoteJobService;
+import com.jobs.jobhub.service.SessionService;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.http.HttpStatus;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.web.server.ResponseStatusException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+
+import java.net.CookieManager;
+import java.net.HttpCookie;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+import static java.nio.charset.StandardCharsets.UTF_8;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+class AccountIsolationTest {
+    private static final String PASSWORD = "JobHub-test-Password-8";
+    private static final String PROFILE = "/users/me";
+    private static final String CV = PROFILE + "/cv";
+    private static final String JOBS = "/jobs";
+    private static final String MINE = "/applications/me";
+    private static final String APPLY = "/applications";
+    private static final String SAVED = "/saved-jobs";
+
+    @Autowired ObjectMapper json;
+    @Autowired JobRepository jobs;
+    @Autowired UserRepository users;
+    @MockitoBean RemoteJobService remotive;
+    @LocalServerPort int port;
+
+    @Test
+    void registrationLoginSessionAndLogout() throws Exception {
+        var client = new Browser();
+        String email = "member@example.org";
+        client.get(PROFILE, 401);
+        client.get(MINE, 401);
+        client.register(email);
+        client.post("/auth/register", registration("MEMBER@example.org"), 409);
+        client.post("/auth/login", Map.of("email", email, "password", "incorrect-password"), 401);
+        client.get(PROFILE, 401);
+
+        int id = client.login(email);
+        var session = client.get("/auth/session", 200);
+        assertEquals(id, session.at("/user/id").intValue());
+        assertEquals(email, session.at("/user/email").asString());
+        assertFalse(session.get("user").has("password"));
+        assertTrue(session.has("expiresAt"));
+        assertEquals(id, client.get(PROFILE, 200).get("id").intValue());
+        client.post("/auth/logout", Map.of(), 204);
+        client.get(PROFILE, 401);
+        client.get(MINE, 401);
+    }
+
+    @Test
+    void profilesAndResumesRemainPrivateToTheirOwner() throws Exception {
+        var first = new Browser();
+        var second = new Browser();
+        int firstId = first.join("owner@example.org");
+        int secondId = second.join("other@example.org");
+        assertNotEquals(firstId, secondId);
+
+        Map<String, Object> changes = Map.of("firstName", "Ada", "lastName", "Example", "skills", "Java");
+        first.write("PUT", PROFILE, changes, 200);
+        var owner = first.get(PROFILE, 200);
+        assertEquals("Ada", owner.get("firstName").asString());
+        assertEquals("Java", owner.get("skills").asString());
+        assertFalse(owner.has("password"));
+        second.get("/users/" + firstId, 403, 404);
+        second.write("PUT", "/users/" + firstId, changes, 403, 404);
+        second.write("PUT", PROFILE, Map.of("id", firstId, "role", "ADMIN", "email", "owner@example.org",
+                "firstName", "Mary", "lastName", "Example"), 200, 400, 403);
+        var other = second.get(PROFILE, 200);
+        assertEquals(secondId, other.get("id").intValue());
+        assertEquals("other@example.org", other.get("email").asString());
+        assertEquals("USER", other.get("role").asString());
+        assertEquals("Ada", first.get(PROFILE, 200).get("firstName").asString());
+
+        byte[] one = "%PDF-1.4\n% Resume A\n%%EOF\n".getBytes(UTF_8);
+        byte[] two = "%PDF-1.4\n% Resume B\n%%EOF\n".getBytes(UTF_8);
+        first.send("PUT", CV, one, true, 200, 204);
+        second.get(CV, 404);
+        second.send("PUT", CV, two, true, 200, 204);
+        assertArrayEquals(one, first.send("GET", CV, null, false, 200).body());
+        assertArrayEquals(two, second.send("GET", CV, null, false, 200).body());
+    }
+
+    @Test
+    void applicationsAreScopedToTheSessionIncludingPaginationAndDuplicateChecks() throws Exception {
+        var first = new Browser();
+        var second = new Browser();
+        int firstId = first.join("first@example.org");
+        int secondId = second.join("second@example.org");
+        int job = createJob("Developer");
+        int otherJob = createJob("Designer");
+
+        first.post(APPLY, Map.of("jobId", job), 200, 201);
+        first.post(APPLY, Map.of("jobId", job), 409);
+        assertEquals(0, second.get(MINE, 200).size());
+        second.get("/applications/user/" + firstId, 403, 404);
+        second.get("/applications/user/" + firstId + "/page", 403, 404);
+        var firstApplication = first.get(MINE, 200).get(0);
+        int applicationId = firstApplication.get("id").intValue();
+
+        var attempt = second.send("POST", APPLY, Map.of("jobId", otherJob, "userId", firstId,
+                "id", applicationId, "status", "ACCEPTED"), true, 200, 201, 400, 403);
+        if (attempt.statusCode() >= 400) {
+            second.post(APPLY, Map.of("jobId", otherJob), 200, 201);
+        }
+        var secondPage = second.get(MINE + "/page", 200).get("content");
+        assertEquals(1, secondPage.size());
+        var entry = secondPage.get(0);
+        assertEquals(otherJob, entry.get("jobId").intValue());
+        assertNotEquals(applicationId, entry.get("id").intValue());
+        assertEquals("PENDING", entry.get("status").asString());
+        if (entry.has("userId")) assertEquals(secondId, entry.get("userId").intValue());
+        second.get("/applications/job/" + job, 403);
+        second.write("PATCH", APPLY + "/" + applicationId, Map.of("status", "ACCEPTED"), 403);
+        second.post("/jobs", Map.of("title", "Test"), 403);
+        second.post(APPLY, Map.of("jobId", job), 200, 201);
+        assertEquals(2, second.get(MINE, 200).size());
+        var remaining = first.get(MINE, 200);
+        assertEquals(1, remaining.size());
+        assertEquals(firstApplication, remaining.get(0));
+    }
+
+    @Test
+    void registrationCannotGrantAdminAndSessionWritesRequireCsrf() throws Exception {
+        var client = new Browser();
+        String email = "limited@example.org";
+        var fields = new java.util.HashMap<>(registration(email));
+        fields.put("role", "ADMIN");
+        fields.put("id", 505050);
+        if (client.send("POST", "/auth/register", fields, true, 201, 400, 403).statusCode() != 201) {
+            client.register(email);
+        }
+        assertNotEquals(505050, client.login(email));
+        client.send("PUT", PROFILE, Map.of("firstName", "Updated", "lastName", "Test"), false, 403);
+        assertEquals("Member", client.get(PROFILE, 200).get("firstName").asString());
+        client.post("/jobs", Map.of(), 403);
+    }
+
+    @Test
+    void logoutRevokesTheSessionAndStaleTabsCannotWriteToOtherAccounts() throws Exception {
+        var browser = new Browser();
+        browser.join("tab@example.org");
+        var cookie = browser.cookies.getCookieStore().getCookies().stream()
+                .filter(c -> c.getName().equals(SessionService.COOKIE)).findFirst().orElseThrow();
+        assertTrue(cookie.isHttpOnly());
+        String session = browser.get("/auth/session", 200).get("sessionId").asString();
+        browser.post("/auth/logout", Map.of(), 204);
+        // Restoring a logged-out cookie must not restore access to the account.
+        browser.cookies.getCookieStore().add(URI.create("http://localhost:" + port), (HttpCookie) cookie.clone());
+        browser.get(PROFILE, 401);
+        browser.join("different@example.org");
+        var stale = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/users/me"))
+                .header("X-JobHub-Session", session)
+                .header("X-XSRF-TOKEN", browser.get("/auth/csrf", 200).get("token").asString())
+                .header("Content-Type", "application/json")
+                .PUT(HttpRequest.BodyPublishers.ofString("{\"firstName\":\"Stale\",\"lastName\":\"Edit\"}"))
+                .build();
+        assertEquals(401, browser.http.send(stale, HttpResponse.BodyHandlers.discarding()).statusCode());
+        assertEquals("Member", browser.get(PROFILE, 200).get("firstName").asString());
+    }
+
+    @Test
+    void onlyCurrentDatabaseAdminsMayReviewApplications() throws Exception {
+        var member = new Browser();
+        int userId = member.join("reviewer@example.org");
+        var reviewer = users.findById(userId).orElseThrow();
+        var endpoint = "/applications/job/" + createJob("Role check");
+        member.get(endpoint, 403);
+        reviewer.setRole(Role.ADMIN);
+        users.saveAndFlush(reviewer);
+        member.get(endpoint, 200);
+        reviewer.setRole(Role.USER);
+        users.saveAndFlush(reviewer);
+        member.get(endpoint, 403);
+    }
+
+    @Test
+    void jobPublicationApplicationReviewAndRemovalStayInSync() throws Exception {
+        var admin = administrator("publishing-admin@example.org");
+        var member = new Browser();
+        int userId = member.join("applicant@example.org");
+        var form = jobForm();
+        var created = json.readTree(admin.send("POST", JOBS, form, true, 201).body());
+        int jobId = created.get("id").intValue();
+        String jobPath = JOBS + "/" + jobId;
+        String applicants = APPLY + "/job/" + jobId;
+
+        form.put("id", jobId);
+        form.put("title", "Senior developer");
+        admin.write("PUT", jobPath, form, 200);
+        admin.write("PATCH", jobPath, Map.of("location", "Cairo"), 200);
+        var listings = member.get(JOBS, 200);
+        assertTrue(listings.isArray());
+        JsonNode listing = null;
+        for (var job : listings) {
+            if (job.get("id").intValue() == jobId) listing = job;
+        }
+        assertNotNull(listing);
+        assertEquals("Senior developer", listing.get("title").asString());
+        assertEquals("Cairo", listing.get("location").asString());
+        assertEquals("FULL_TIME", listing.get("jobType").asString());
+
+        member.write("PUT", SAVED + "/JobHub/" + jobId, null, 200);
+        member.post(APPLY, Map.of("jobId", jobId), 201);
+        var rows = admin.get(applicants, 200);
+        assertEquals(1, rows.size());
+        assertEquals(userId, rows.at("/0/userId").intValue());
+        assertEquals(jobId, rows.at("/0/jobId").intValue());
+        assertEquals("PENDING", rows.at("/0/status").asString());
+        int applicationId = rows.at("/0/id").intValue();
+        for (String status : List.of("ACCEPTED", "REJECTED")) {
+            admin.write("PATCH", APPLY + "/" + applicationId, Map.of("status", status), 200);
+            assertEquals(status, admin.get(applicants, 200).at("/0/status").asString());
+            var history = member.get(MINE, 200);
+            assertEquals(1, history.size());
+            assertEquals(applicationId, history.at("/0/id").intValue());
+            assertEquals("Senior developer", history.at("/0/jobTitle").asString());
+            assertEquals(status, history.at("/0/status").asString());
+        }
+
+        admin.write("DELETE", jobPath, null, 204);
+        member.post(APPLY, Map.of("jobId", jobId), 404);
+        var history = member.get(MINE, 200);
+        assertEquals(applicationId, history.at("/0/id").intValue());
+        assertEquals("Senior developer", history.at("/0/jobTitle").asString());
+        assertEquals("Example", history.at("/0/company").asString());
+        assertEquals("REJECTED", history.at("/0/status").asString());
+        var saved = member.get(SAVED, 200);
+        assertTrue(saved.at("/0/unavailable").booleanValue());
+        assertEquals("Senior developer", saved.at("/0/job/title").asString());
+        admin.write("PUT", jobPath, form, 404);
+        admin.write("PATCH", jobPath, Map.of("title", "Missing"), 404);
+        admin.write("DELETE", jobPath, null, 404);
+    }
+
+    @Test
+    void membersCannotModifyListingsAndServerAssignsJobMetadata() throws Exception {
+        var admin = administrator("jobs-admin@example.org");
+        var member = new Browser();
+        member.join("jobs-reader@example.org");
+        int existingId = createJob("Original");
+        String path = JOBS + "/" + existingId;
+        var form = jobForm();
+        member.post(JOBS, form, 403);
+        member.write("PUT", path, form, 403);
+        member.write("PATCH", path, Map.of("company", "Other"), 403);
+        member.write("DELETE", path, null, 403);
+        admin.send("POST", JOBS, form, false, 403);
+        form.put("id", existingId);
+        form.put("createdAt", "2001-01-01T00:00:00");
+        var result = json.readTree(admin.send("POST", JOBS, form, true, 201).body());
+        assertNotEquals(existingId, result.get("id").intValue());
+        assertFalse(result.get("createdAt").asString().startsWith("2001-"));
+        assertEquals("Original", jobs.findById(existingId).orElseThrow().getTitle());
+    }
+
+    @Test
+    void invalidListingsAreRejectedBeforeChangingStoredJobs() throws Exception {
+        var admin = administrator("validation-admin@example.org");
+        int jobId = createJob("Original");
+        String path = JOBS + "/" + jobId;
+        long originalCount = jobs.count();
+        for (String required : List.of("title", "company", "description", "jobType")) {
+            var form = jobForm();
+            form.remove(required);
+            admin.post(JOBS, form, 400);
+            admin.write("PUT", path, form, 400);
+        }
+        for (var invalid : List.of(
+                Map.entry("title", "   "), Map.entry("title", "x".repeat(151)),
+                Map.entry("company", "x".repeat(151)), Map.entry("location", "x".repeat(151)),
+                Map.entry("description", "x".repeat(2001)), Map.entry("requiredSkills", "x".repeat(501)),
+                Map.entry("jobType", "UNKNOWN"), Map.entry("salary", -1),
+                Map.entry("salary", 1.234), Map.entry("salary", 10_000_000_000L))) {
+            var form = jobForm();
+            form.put(invalid.getKey(), invalid.getValue());
+            admin.post(JOBS, form, 400);
+            admin.write("PATCH", path, Map.of(invalid.getKey(), invalid.getValue()), 400);
+        }
+        assertEquals(originalCount, jobs.count());
+        assertEquals("Original", jobs.findById(jobId).orElseThrow().getTitle());
+    }
+
+    @Test
+    void invalidRegistrationAndInvalidPdfDoNotCreateRecords() throws Exception {
+        var browser = new Browser();
+        var form = new java.util.HashMap<>(registration("validation@example.org"));
+        form.put("password", "short");
+        browser.post("/auth/register", form, 400);
+        form.put("password", "ع".repeat(37));
+        browser.post("/auth/register", form, 400);
+        browser.join("validation@example.org");
+        browser.send("PUT", CV, "not a PDF".getBytes(UTF_8), true, 400);
+        browser.send("PUT", CV, new byte[2097153], true, 413);
+        browser.get(CV, 404);
+    }
+
+    @Test
+    void savedJobsArePrivateIdempotentAndSurviveSignOut() throws Exception {
+        var first = new Browser();
+        var second = new Browser();
+        String email = "saver@example.org";
+        int firstId = first.join(email);
+        second.join("other-saver@example.org");
+        String path = SAVED + "/JobHub/" + createJob("Engineer");
+
+        first.write("PUT", path, null, 200);
+        var saved = first.get(SAVED, 200);
+        assertTrue(saved.isArray());
+        assertEquals(1, saved.size());
+        assertEquals("Engineer", saved.at("/0/job/title").asString());
+        first.write("PUT", path, null, 200);
+        assertEquals(saved, first.get(SAVED, 200));
+        assertEquals(0, first.get(MINE, 200).size());
+
+        assertEquals(0, second.get(SAVED + "?userId=" + firstId, 200).size());
+        second.write("DELETE", path + "?userId=" + firstId, null, 204);
+        assertEquals(saved, first.get(SAVED, 200));
+        second.write("PUT", path, Map.of("userId", firstId, "title", "Client supplied"), 200);
+        assertEquals("Engineer", second.get(SAVED, 200).at("/0/job/title").asString());
+
+        first.post("/auth/logout", Map.of(), 204);
+        first.get(SAVED, 401);
+        first.login(email);
+        assertEquals(saved, first.get(SAVED, 200));
+        first.write("DELETE", path, null, 204);
+        first.write("DELETE", path, null, 204);
+        assertEquals(0, first.get(SAVED, 200).size());
+        assertEquals(1, second.get(SAVED, 200).size());
+    }
+
+    @Test
+    void savedJobsKeepSourcesSeparateAndRetainTrustedDetailsDuringAnOutage() throws Exception {
+        var member = new Browser();
+        member.join("remote-saver@example.org");
+        int id = createJob("Local position");
+        var remote = new RemoteJobService.RemoteJob(id, "Remote position", "Remote employer",
+                "full_time", "Anywhere", "$60k", "Design", List.of("UX", "Figma"),
+                "https://remotive.com/remote-jobs/design/" + id);
+        when(remotive.getFeed()).thenReturn(new RemoteJobService.Feed(List.of(remote), Instant.now(), false))
+                .thenThrow(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE));
+        String external = SAVED + "/Remotive/" + id;
+        member.write("PUT", SAVED + "/JobHub/" + id, null, 200);
+        var response = member.send("PUT", external, Map.of("title", "Untrusted",
+                "url", "https://example.org/other"), true, 200);
+        assertEquals(remote.url(), json.readTree(response.body()).at("/job/url").asString());
+        member.write("PUT", external, null, 200);
+
+        var saved = member.get(SAVED, 200);
+        assertEquals(2, saved.size());
+        assertEquals("Remotive", saved.at("/0/source").asString());
+        assertEquals("JobHub", saved.at("/1/source").asString());
+        assertEquals(id, saved.at("/0/job/id").intValue());
+        assertEquals(id, saved.at("/1/job/id").intValue());
+        assertEquals("Local position", saved.at("/1/job/title").asString());
+        assertEquals(json.readTree(json.writeValueAsBytes(remote)), saved.at("/0/job"));
+        assertFalse(Instant.parse(saved.at("/0/savedAt").asString())
+                .isBefore(Instant.parse(saved.at("/1/savedAt").asString())));
+        member.write("DELETE", external, null, 204);
+        var remaining = member.get(SAVED, 200);
+        assertEquals(1, remaining.size());
+        assertEquals("JobHub", remaining.at("/0/source").asString());
+        verify(remotive, times(1)).getFeed();
+    }
+
+    @Test
+    void savedLocalJobsReflectChangesAndCanBeRemovedAfterTheListingIsDeleted() throws Exception {
+        var member = new Browser();
+        member.join("local-saver@example.org");
+        int id = createJob("Original opening");
+        String path = SAVED + "/JobHub/" + id;
+        member.write("PUT", path, null, 200);
+        var job = jobs.findById(id).orElseThrow();
+        job.setTitle("Updated opening");
+        jobs.saveAndFlush(job);
+        var current = member.get(SAVED, 200).get(0);
+        assertEquals("Updated opening", current.at("/job/title").asString());
+        assertFalse(current.get("unavailable").booleanValue());
+        jobs.deleteById(id);
+        var removed = member.get(SAVED, 200).get(0);
+        assertTrue(removed.get("unavailable").booleanValue());
+        assertEquals(id, removed.at("/job/id").intValue());
+        assertFalse(removed.at("/job/title").asString().isBlank());
+        member.write("DELETE", path, null, 204);
+        assertEquals(0, member.get(SAVED, 200).size());
+    }
+
+    @Test
+    void savedJobsRequireAuthenticationCsrfAndRealListings() throws Exception {
+        var browser = new Browser();
+        String path = SAVED + "/JobHub/" + createJob("Protected opening");
+        browser.get(SAVED, 401);
+        browser.write("PUT", path, null, 401);
+        browser.write("DELETE", path, null, 401);
+        int userId = browser.join("save-guard@example.org");
+        browser.send("PUT", path, null, false, 403);
+        browser.write("PUT", SAVED + "/Other/1", null, 400, 404);
+        browser.write("PUT", SAVED + "/JobHub/0", null, 400, 404);
+        browser.write("PUT", SAVED + "/JobHub/2147483647", null, 404);
+        when(remotive.getFeed()).thenReturn(new RemoteJobService.Feed(List.of(), Instant.now(), false))
+                .thenThrow(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE));
+        browser.write("PUT", SAVED + "/Remotive/789", null, 404);
+        browser.write("PUT", SAVED + "/Remotive/789", null, 503);
+        assertEquals(0, browser.get(SAVED, 200).size());
+
+        var admin = users.findById(userId).orElseThrow();
+        admin.setRole(Role.ADMIN);
+        users.saveAndFlush(admin);
+        browser.write("PUT", path, null, 200);
+        browser.send("DELETE", path, null, false, 403);
+        assertEquals(1, browser.get(SAVED, 200).size());
+    }
+
+    private Map<String, Object> registration(String email) {
+        return Map.of("firstName", "Member", "lastName", "Test", "email", email, "password", PASSWORD);
+    }
+
+    private Browser administrator(String email) throws Exception {
+        var browser = new Browser();
+        var user = users.findById(browser.join(email)).orElseThrow();
+        user.setRole(Role.ADMIN);
+        users.saveAndFlush(user);
+        return browser;
+    }
+
+    private Map<String, Object> jobForm() {
+        return new HashMap<>(Map.of("title", "Developer", "company", "Example",
+                "description", "Build web applications", "jobType", "FULL_TIME",
+                "requiredSkills", "Angular, Java", "salary", 15000.25, "location", "Alexandria"));
+    }
+
+    private int createJob(String title) {
+        Job job = new Job();
+        job.setTitle(title);
+        job.setCompany("Example");
+        job.setDescription("Test opening");
+        job.setJobType(JobType.FULL_TIME);
+        return jobs.saveAndFlush(job).getId();
+    }
+
+    private final class Browser {
+        private final CookieManager cookies = new CookieManager();
+        private final HttpClient http = HttpClient.newBuilder().cookieHandler(cookies).build();
+
+        void register(String email) throws Exception {
+            post("/auth/register", registration(email), 201);
+        }
+
+        int join(String email) throws Exception {
+            register(email);
+            return login(email);
+        }
+
+        int login(String email) throws Exception {
+            var response = send("POST", "/auth/login", Map.of("email", email, "password", PASSWORD), true, 200);
+            assertTrue(response.headers().allValues("set-cookie").stream()
+                    .anyMatch(header -> header.toLowerCase(Locale.ROOT).contains("httponly")
+                            && header.split(";", 2)[0].split("\\.").length == 3));
+            var user = json.readTree(response.body()).get("user");
+            assertFalse(user.has("password"));
+            assertEquals("USER", user.get("role").asString());
+            return user.get("id").intValue();
+        }
+
+        JsonNode get(String path, Integer... expected) throws Exception {
+            var response = send("GET", path, null, false, expected);
+            return response.statusCode() == 200 ? json.readTree(response.body()) : null;
+        }
+
+        void post(String path, Object body, Integer... expected) throws Exception {
+            write("POST", path, body, expected);
+        }
+
+        void write(String method, String path, Object body, Integer... expected) throws Exception {
+            send(method, path, body, true, expected);
+        }
+
+        HttpResponse<byte[]> send(String method, String path, Object body, boolean csrf,
+                                  Integer... expected) throws Exception {
+            var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api" + path))
+                    .timeout(Duration.ofSeconds(15));
+            if (csrf) request.header("X-XSRF-TOKEN", get("/auth/csrf", 200).get("token").asString());
+            if (body instanceof byte[] bytes) {
+                request.header("Content-Type", "application/pdf").method(method, HttpRequest.BodyPublishers.ofByteArray(bytes));
+            } else if (body != null) {
+                request.header("Content-Type", "application/json")
+                        .method(method, HttpRequest.BodyPublishers.ofByteArray(json.writeValueAsBytes(body)));
+            } else {
+                request.method(method, HttpRequest.BodyPublishers.noBody());
+            }
+            var response = http.send(request.build(), HttpResponse.BodyHandlers.ofByteArray());
+            assertTrue(Set.of(expected).contains(response.statusCode()),
+                    () -> method + " " + path + " expected " + Set.of(expected) + ", got " + response.statusCode());
+            return response;
+        }
+    }
+}
+
