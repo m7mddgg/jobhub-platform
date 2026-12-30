@@ -7,6 +7,20 @@ import org.springframework.mock.env.MockEnvironment;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ProductionSettingsTest {
+    @Test
+    void neonUsesVerifiedTlsAndSeparateCredentials() {
+        var env = settings();
+        env.setActiveProfiles("neon", "prod");
+        String url = "jdbc:postgresql://ep-sample.eu-central-1.aws.neon.tech:5432/neondb"
+                + "?sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory";
+        assertDoesNotThrow(() -> new ProductionSettings(env.withProperty("JOBHUB_DB_URL", url)));
+        for (String invalid : new String[]{url.replace("verify-full", "require"), url + "&sslmode=disable",
+                url.replace("ep-sample", "user@ep-sample"), url.replace(".neon.tech", ".example.org")}) {
+            assertThrows(IllegalStateException.class,
+                    () -> new ProductionSettings(env.withProperty("JOBHUB_DB_URL", invalid)));
+        }
+    }
+
     private MockEnvironment settings() {
         return new MockEnvironment()
                 .withProperty("JOBHUB_JWT_SECRET", "test-only")

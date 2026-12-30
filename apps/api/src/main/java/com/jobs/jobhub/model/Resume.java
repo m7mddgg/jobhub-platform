@@ -13,8 +13,8 @@ public class Resume {
     @Column(name = "user_id")
     private int userId;
 
-    @Lob
-    @Column(nullable = false)
+    // A regular binary column works for PostgreSQL bytea and SQL Server varbinary(max).
+    @Column(nullable = false, length = org.hibernate.Length.LONG32)
     private byte[] pdf;
 
     public Resume(int userId, byte[] pdf) {

@@ -19,6 +19,7 @@ apps/
   web/       Angular 22 · TypeScript · Vitest · Vercel routing
   api/       Java 17 · Spring Boot 4.2 · Maven Wrapper · Dockerfile
     db/      SQL Server scripts for fresh and existing installations
+    src/main/resources/   PostgreSQL schema and Spring profiles
 docs/        Architecture, deployment and Arabic guide
 .github/     Manual checks for both applications
 ```
@@ -59,6 +60,6 @@ The [manual checks workflow](.github/workflows/checks.yml) has read-only reposit
 
 ## Going online
 
-Use [the deployment guide](docs/deploy.md) to set up a separate Java service, SQL Server and a Vercel project rooted at `apps/web`. The web build uses a same-origin `/api` proxy so browser sessions work across reloads. No public instance or account is bundled.
+Use [Railway and Neon](docs/deploy.md#railway-and-neon) for a PostgreSQL-backed Java service or keep SQL Server. The Vercel project is rooted at `apps/web`. The web build uses a same-origin `/api` proxy so browser sessions work across reloads. No credentials are bundled.
 
 Please keep tokens, environment files, account exports and uploaded résumés out of issues and pull requests. See [security notes](SECURITY.md).

@@ -24,7 +24,15 @@ public class ProductionSettings {
                 || origin.getUserInfo() != null || !web.equals("https://" + origin.getRawAuthority())) {
             throw new IllegalStateException("Set a single HTTPS web origin without a path");
         }
-        String jdbc = require(env, "JOBHUB_DB_URL").toLowerCase(Locale.ROOT) + ";";
+        String dbUrl = require(env, "JOBHUB_DB_URL");
+        if (env.matchesProfiles("neon")) {
+            if (!dbUrl.matches("jdbc:postgresql://[a-z0-9.-]+[.]neon[.]tech(:5432)?/[A-Za-z0-9_-]+"
+                    + "[?]sslmode=verify-full&sslfactory=org[.]postgresql[.]ssl[.]DefaultJavaSSLFactory")) {
+                throw new IllegalStateException("Set a Neon JDBC URL with verified TLS and separate credentials");
+            }
+            return;
+        }
+        String jdbc = dbUrl.toLowerCase(Locale.ROOT) + ";";
         if (!jdbc.startsWith("jdbc:sqlserver://") || !jdbc.contains(";encrypt=true;")
                 || !jdbc.contains(";trustservercertificate=false;")
                 || jdbc.contains("trustservercertificate=true") || jdbc.contains("encrypt=false")

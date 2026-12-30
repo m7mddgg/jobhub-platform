@@ -2,9 +2,26 @@
 
 [Project home](../README.md) · [Architecture](architecture.md)
 
-The deployment has three parts. Each can be prepared locally. Provisioning a database, creating a service, linking a Git repository or making a deployment requires the owner's approval. Start with an isolated preview and synthetic accounts.
+The deployment has three parts. Each can be prepared locally. Start with an isolated database and synthetic accounts.
+
+## Railway and Neon
+
+The hosted profile supports PostgreSQL 17 on Neon. Local SQL Server and the Windows profile remain available. Choose one database setup per environment.
+
+1. In a dedicated empty Neon database, run [postgresql.sql](../apps/api/src/main/resources/postgresql.sql) as the owner once. Create a login with read/write access to the public schema and its sequences. Keep administrator credentials off Railway. Startup validates the existing schema.
+2. On Railway, select the repository's `main` branch, **/apps/api** as the root directory, and the Dockerfile builder. Keep the Docker entrypoint. Let Railway assign `PORT`. Use `/api/auth/session` as a cookie-free health check. Allow time for Java to start on a small instance.
+3. Set **SPRING_PROFILES_ACTIVE=neon**. This also enables production validation. Use the direct Neon host and the following format for `JOBHUB_DB_URL`, substituting the endpoint and database. The username and password go in separate service variables. TLS verification uses the Java trust store.
+
+   ```text
+   jdbc:postgresql://HOST:5432/neondb?sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory
+   ```
+
+4. Set `JOBHUB_DB_USER`, `JOBHUB_DB_PASSWORD`, `JOBHUB_JWT_SECRET`, `JOBHUB_COOKIE_SECURE=true` and the exact `JOBHUB_WEB_ORIGIN` on Railway as described in the Java settings below. For a small service, set `JAVA_TOOL_OPTIONS` to `-Xms64m -Xmx256m -XX:+UseSerialGC -XX:ActiveProcessorCount=2` and `SERVER_TOMCAT_THREADS_MAX` to `24`. Keep usage within the account's free limits.
+5. Generate an HTTPS domain for the Railway service. Set its origin on Vercel as `JOBHUB_API_ORIGIN`. Follow the web and acceptance steps below. The first request after idle time can take longer while the backend wakes up.
 
 ## Database
+
+The following scripts apply only to SQL Server installations.
 
 - **New installation** — provision a dedicated, empty SQL Server database. Select it explicitly and run [bootstrap.sql](../apps/api/db/bootstrap.sql) as a schema administrator. The script refuses system databases and databases with user tables. It creates no users, sample records or credentials.
 - **Existing Windows installation** — back up the installation. Use [upgrade-jobhub.sql](../apps/api/db/upgrade-jobhub.sql) only for a pre-existing `jobhub_db` with the three original tables. Review existing column types and unique keys first. Do not run both scripts on a new installation.

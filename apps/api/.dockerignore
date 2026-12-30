@@ -11,3 +11,5 @@
 !src/main/resources/
 !src/main/resources/application.properties
 !src/main/resources/application-prod.properties
+!src/main/resources/application-neon.properties
+!src/main/resources/postgresql.sql
