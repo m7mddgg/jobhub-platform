@@ -1,6 +1,6 @@
 import { Component, computed, DestroyRef, effect, inject, OnInit, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { finalize, switchMap } from 'rxjs';
+import { filter, finalize, fromEvent, interval, merge, switchMap } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -12,6 +12,7 @@ import { AuthService } from '../service/auth.service';
 type JobCard = Listing & { savedAt?: string; unavailable?: boolean };
 
 const PAGE_SIZE = 24;
+const REFRESH_AFTER = 15 * 60_000;
 
 @Component({
   imports: [CommonModule, FormsModule, RouterLink],
@@ -34,6 +35,7 @@ export class JobsComponent implements OnInit {
   readonly loading = signal(false);
   readonly failed = signal(false);
   readonly stale = signal(false);
+  readonly checkedAt = signal<Date | null>(null);
   readonly unavailable = signal<ExternalSource[]>([]);
   readonly query = signal('');
   // 'All', a website such as 'Jobicy', or one AI training platform such as 'AiTrainer/Mercor'.
@@ -41,7 +43,7 @@ export class JobsComponent implements OnInit {
   readonly limit = signal(PAGE_SIZE);
   readonly expanded = signal<ReadonlySet<string>>(new Set());
 
-  readonly busy = computed(() => this.savedOnly ? this.saved.loading() : this.loading());
+  readonly busy = computed(() => this.savedOnly ? this.saved.loading() : this.loading() && !this.jobs().length);
   readonly broken = computed(() => this.savedOnly ? this.saved.loadError() : this.failed());
 
   private readonly listed = computed<JobCard[]>(() => this.savedOnly ? this.saved.items() : this.jobs());
@@ -60,6 +62,8 @@ export class JobsComponent implements OnInit {
   });
   readonly visible = computed(() => this.results().slice(0, this.limit()));
 
+  private lastLoad = 0;
+
   constructor() {
     // The page can open before the saved session arrives.
     effect(() => {
@@ -68,20 +72,29 @@ export class JobsComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    if (!this.savedOnly) this.loadJobs();
+    if (this.savedOnly) return;
+    this.loadJobs();
+    // Add new projects and remove closed ones while the page stays open.
+    merge(interval(60_000), fromEvent(document, 'visibilitychange')).pipe(
+      filter(() => !document.hidden && !this.loading() && Date.now() - this.lastLoad >= REFRESH_AFTER),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(() => this.loadJobs());
   }
 
   loadJobs(): void {
+    this.lastLoad = Date.now();
     this.failed.set(false);
     this.loading.set(true);
     this.auth.restore().pipe(switchMap(() => this.jobService.getRemoteJobs()), takeUntilDestroyed(this.destroyRef),
       finalize(() => this.loading.set(false))).subscribe({
         next: feed => {
           this.jobs.set(feed.jobs);
+          this.checkedAt.set(new Date());
           this.stale.set(feed.stale);
           this.unavailable.set(feed.unavailable);
         },
-        error: () => this.failed.set(true)
+        // A failed refresh keeps the projects that are already on the page.
+        error: () => this.failed.set(!this.jobs().length)
       });
   }
 

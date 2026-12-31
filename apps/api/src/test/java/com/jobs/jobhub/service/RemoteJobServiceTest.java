@@ -62,7 +62,7 @@ class RemoteJobServiceTest {
     }
 
     @Test
-    void combinesSourcesNewestFirstAndReusesTheAnswer() {
+    void combinesSourcesAndReusesTheAnswer() {
         at(Duration.ZERO);
         freelancer.answer = List.of(job(Source.Freelancer, 1, start.minusSeconds(60)));
         jobicy.answer = Arrays.asList(job(Source.Jobicy, 1, start.minusSeconds(5)),
@@ -121,13 +121,47 @@ class RemoteJobServiceTest {
         at(Duration.ZERO);
         freelancer.answer = List.of(job(Source.Freelancer, 1, start));
         jobicy.answer = List.of(job(Source.Jobicy, 10, start));
-        assertEquals(List.of(1L, 10L), ids());
+        assertEquals(List.of(10L, 1L), ids());
         freelancer.answer = List.of(job(Source.Freelancer, 2, start.plusSeconds(60)));
         jobicy.answer = List.of(job(Source.Jobicy, 11, start.plusSeconds(30)));
         at(Duration.ofHours(1));
-        assertEquals(List.of(2L, 11L, 1L), ids());
+        assertEquals(List.of(11L, 2L, 1L), ids());
         freelancer.answer = List.of();
         at(Duration.ofDays(1));
-        assertEquals(List.of(2L, 11L), ids());
+        assertEquals(List.of(11L, 2L), ids());
+    }
+
+    @Test
+    void alternatesWebsitesWithFreelancerLastInEachRound() {
+        at(Duration.ZERO);
+        freelancer.answer = List.of(job(Source.Freelancer, 1, start), job(Source.Freelancer, 2, start.minusSeconds(1)),
+                job(Source.Freelancer, 3, start.minusSeconds(2)));
+        jobicy.answer = List.of(job(Source.Jobicy, 11, start.minusSeconds(900)), job(Source.Jobicy, 12, start.minusSeconds(800)));
+        assertEquals(List.of(12L, 1L, 11L, 2L, 3L), ids());
+    }
+
+    @Test
+    void alternatesAiTrainingPlatforms() {
+        at(Duration.ZERO);
+        var ai = new FakeSource(Source.AiTrainer, false);
+        ai.answer = List.of(role(1, "micro1", 1), role(2, "micro1", 2), role(3, "Mercor", 3), role(4, "micro1", 4));
+        var feed = new RemoteJobService(List.of(ai), RestClient.create(), clock).getFeed();
+        assertEquals(List.of(1L, 3L, 2L, 4L), feed.jobs().stream().map(ExternalJob::id).toList());
+    }
+
+    private ExternalJob role(long id, String platform, int minutesAgo) {
+        return new ExternalJob(Source.AiTrainer, id, "Role " + id, platform, "hourly", null, null, null,
+                List.of(), "https://example.org/" + id, null, start.minus(Duration.ofMinutes(minutesAgo)));
+    }
+
+    @Test
+    void removesListingsThatClosedOrGotTooOld() {
+        at(Duration.ZERO);
+        jobicy.answer = List.of(job(Source.Jobicy, 1, start), job(Source.Jobicy, 2, start.minus(Duration.ofDays(5))),
+                job(Source.Jobicy, 3, start.minus(Duration.ofDays(61))));
+        assertEquals(List.of(1L, 2L), ids());
+        jobicy.answer = List.of(job(Source.Jobicy, 4, start), job(Source.Jobicy, 2, start.minus(Duration.ofDays(5))));
+        at(Duration.ofHours(1));
+        assertEquals(List.of(4L, 2L), ids());
     }
 }

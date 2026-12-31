@@ -44,6 +44,8 @@ Each website is one class that implements [JobSource](../apps/api/src/main/java/
 | Remotive | Public API | 6 hours | Contracts and freelance roles |
 | aitrainer.work | Public API, CC BY 4.0 | 12 hours | AI training roles open to Egypt, 40 per platform (micro1, Mercor, Turing and others) |
 
+A listing disappears when its website stops returning it, or 60 days after it was posted. The websites take turns in the list, with Freelancer.com last in each round, and an open page asks for the list again every 15 minutes.
+
 Every card names its source and links to the original page. An aitrainer.work card opens the platform itself from the Apply button and keeps a link to its aitrainer.work page, which their terms require. Only add a website that offers an official feed or API and allows this use.
 
 ## Why closed jobs remain in history

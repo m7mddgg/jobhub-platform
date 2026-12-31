@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { of } from 'rxjs';
+import { vi } from 'vitest';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { AuthService } from '../service/auth.service';
 import { JobsComponent } from './jobs.component';
@@ -189,6 +190,28 @@ describe('JobsComponent', () => {
     http.expectOne({method: 'GET', url: base + 'saved-jobs'}).flush([savedFreelancer]);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.bookmark').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('refreshes the list by itself, without hiding it when a refresh fails', () => {
+    vi.useFakeTimers();
+    const fixture = openFeed();
+    const dom = fixture.nativeElement;
+    vi.advanceTimersByTime(14 * 60_000);
+    http.expectNone(base + 'jobs/external');
+    vi.advanceTimersByTime(60_000);
+    fixture.detectChanges();
+    expect(dom.querySelectorAll('article').length).toBe(2);
+    http.expectOne(base + 'jobs/external').flush({...feed, jobs: [{...jobicy, id: 8, title: 'New project'}]});
+    fixture.detectChanges();
+    expect([...dom.querySelectorAll('article h3')].map((title: any) => title.textContent)).toEqual(['New project']);
+    vi.advanceTimersByTime(15 * 60_000);
+    http.expectOne(base + 'jobs/external').flush({}, {status: 503, statusText: 'Offline'});
+    fixture.detectChanges();
+    expect(dom.querySelectorAll('article').length).toBe(1);
+    expect(dom.querySelector('.error-message')).toBeNull();
+    fixture.destroy();
+    vi.advanceTimersByTime(60 * 60_000);
+    vi.useRealTimers();
   });
 
   it('opens the saved list, including older bookmarks, without loading the feed', () => {

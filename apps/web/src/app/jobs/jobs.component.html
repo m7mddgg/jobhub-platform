@@ -47,6 +47,9 @@
       @if (savedOnly && results().length) {
         <p>Details are from the day you saved the project. Open the original page to check it is still available.</p>
       }
+      @if (checkedAt(); as time) {
+        <p>Updated {{ time | date:'h:mm a' }}. New projects appear and closed ones go automatically.</p>
+      }
     </div>
     @if (!busy() && !broken()) {
       <span class="results-count" role="status">{{ results().length }} {{ results().length === 1 ? 'result' : 'results' }}</span>

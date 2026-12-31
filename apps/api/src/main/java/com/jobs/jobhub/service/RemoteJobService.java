@@ -18,14 +18,18 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
 
 @Service
 public class RemoteJobService {
     private static final Logger log = LoggerFactory.getLogger(RemoteJobService.class);
     private static final Duration MAX_AGE = Duration.ofDays(1);
+    // Some websites never remove old listings, so they are treated as closed after this time.
+    private static final Duration MAX_LISTING_AGE = Duration.ofDays(60);
     private static final int MAX_PER_SOURCE = 200;
 
     private final RestClient client;
@@ -75,7 +79,21 @@ public class RemoteJobService {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "All job sources are unavailable");
         }
         jobs.sort(Comparator.comparing(ExternalJob::postedAt, Comparator.nullsLast(Comparator.reverseOrder())));
-        return new Feed(jobs, now, stale, unavailable);
+        // Mix the AI training platforms first, then mix them with the other websites.
+        var mixed = takeTurns(takeTurns(jobs, job -> job.source() == Source.AiTrainer ? job.company() : job.source()),
+                ExternalJob::source);
+        return new Feed(mixed, now, stale, unavailable);
+    }
+
+    // One listing from each group, then the second of each group, and so on.
+    // Freelancer.com posts every few minutes, so it goes last in each round instead of filling the first page.
+    private static List<ExternalJob> takeTurns(List<ExternalJob> jobs, Function<ExternalJob, Object> group) {
+        record Turn(ExternalJob job, int round) {}
+        var rounds = new HashMap<Object, Integer>();
+        return jobs.stream().map(job -> new Turn(job, rounds.merge(group.apply(job), 1, Integer::sum)))
+                .sorted(Comparator.comparingInt(Turn::round)
+                        .thenComparing(turn -> turn.job().source() == Source.Freelancer))
+                .map(Turn::job).toList();
     }
 
     private class CachedSource {
@@ -110,7 +128,8 @@ public class RemoteJobService {
 
         private List<ExternalJob> merge(List<ExternalJob> latest, Instant now) {
             var unique = new LinkedHashMap<Long, ExternalJob>();
-            latest.forEach(job -> unique.putIfAbsent(job.id(), job));
+            latest.stream().filter(job -> job.postedAt() == null || job.postedAt().isAfter(now.minus(MAX_LISTING_AGE)))
+                    .forEach(job -> unique.putIfAbsent(job.id(), job));
             if (origin.keepsRecent()) {
                 jobs.stream().filter(job -> job.postedAt() != null && job.postedAt().isAfter(now.minus(MAX_AGE)))
                         .forEach(job -> unique.putIfAbsent(job.id(), job));
