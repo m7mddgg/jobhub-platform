@@ -34,9 +34,9 @@
           }
         </select>
         @if (!savedOnly) {
-          <label class="egypt">
-            <input type="checkbox" [ngModel]="egyptOnly()" (ngModelChange)="showEgyptOnly($event)"> {{ 'Open to Egypt' | tr }}
-          </label>
+          <button type="button" class="egypt" [attr.aria-pressed]="egyptOnly()" (click)="showEgyptOnly(!egyptOnly())">
+            {{ 'Open to Egypt' | tr }}
+          </button>
         }
       </div>
     </div>

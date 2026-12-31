@@ -93,6 +93,13 @@ describe('JobsComponent', () => {
     const titles = () => [...dom.querySelectorAll('article h3')].map((title: any) => title.textContent);
     expect(titles()).toEqual(['Online store', 'Designer']);
     expect(dom.textContent).toContain('1 for other countries is hidden');
+    const button = dom.querySelector('.egypt');
+    for (const [pressed, count] of [['false', 3], ['true', 2]] as const) {
+      button.click();
+      fixture.detectChanges();
+      expect(button.getAttribute('aria-pressed')).toBe(pressed);
+      expect(titles().length).toBe(count);
+    }
     fixture.componentInstance.search('illustrator');
     fixture.detectChanges();
     expect(dom.textContent).toContain('Nothing open to Egypt here');

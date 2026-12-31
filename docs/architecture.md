@@ -54,7 +54,7 @@ A listing disappears when its website stops returning it, or 60 days after it wa
 
 Every card names its source and links to the original page. An aitrainer.work card opens the platform itself from the Apply button and keeps a link to its aitrainer.work page, which their terms require. Only add a website that offers an official feed or API and allows this use.
 
-The projects page searches and filters in the browser, in [find-jobs.ts](../apps/web/src/app/jobs/find-jobs.ts). It hides projects whose countries leave out Egypt until the visitor clears **Open to Egypt**. A project without countries counts as open. Search looks for whole words, so "react" does not find "reactor".
+The projects page searches and filters in the browser, in [find-jobs.ts](../apps/web/src/app/jobs/find-jobs.ts). It hides projects whose countries leave out Egypt until the visitor turns **Open to Egypt** off. A project without countries counts as open. Search looks for whole words, so "react" does not find "reactor".
 
 ## Languages
 
