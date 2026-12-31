@@ -11,7 +11,7 @@ flowchart LR
     Visitor -.->|External application| Remote
 ```
 
-The Angular app calls the local server during development. A production build uses the relative path `/api`. [Vercel configuration](../apps/web/vercel.ts) forwards that namespace to a separately hosted Java service. Only known Angular routes fall back to the application shell.
+The Angular app calls the local server during development. A production build uses the relative path `/api`. [Vercel configuration](../apps/web/vercel.json) forwards that namespace to a separately hosted Java service. Only known Angular routes fall back to the application shell.
 
 ## API map
 

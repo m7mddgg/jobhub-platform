@@ -49,11 +49,11 @@ The production profile validates the schema and rejects missing configuration. K
 
 1. Confirm the selected Vercel account, project scope, plan, repository access and preview visibility. Grant read access to just the new repository if using the Git integration. Imports can trigger a deployment immediately. Use a preview-only deployment for the first check.
 2. Set Root Directory to **apps/web**. Choose **Angular** and Node **24.x** matching the supported range in package.json. Use the lockfile with `npm ci --no-audit --no-fund` and the build command `npm run build`. Output is **dist/jobhub-frontend/browser**.
-3. Set **JOBHUB_API_ORIGIN** for the preview to the real public HTTPS origin of the separate Java service, with no `/api` suffix. Do not expose database credentials, session values or JWT secrets to the web project. [vercel.ts](../apps/web/vercel.ts) refuses a missing or placeholder origin and maps `/api/:path*` to the corresponding API path on the Java service.
+3. Set **JOBHUB_API_ORIGIN** for the preview to the real public HTTPS origin of the separate Java service, with no `/api` suffix. Do not expose database credentials, session values or JWT secrets to the web project. [vercel.json](../apps/web/vercel.json) reads the variable at build time and forwards `/api/*` to the same path on the Java service.
 4. Use a stable preview hostname for `JOBHUB_WEB_ORIGIN`. If the provider assigns it after the first build, update the API origin allowlist with that exact web address and restart the API before testing. Do not use a wildcard. Update it again if the hostname changes.
 5. Preserve cookies, both custom headers and the `/api` prefix. Keep caching off for API responses. The app uses Strict, HttpOnly cookies. An unrelated cross-site API origin in the browser can break login.
 
-See [Vercel programmatic configuration](https://vercel.com/docs/project-configuration/vercel-ts) and [external rewrites](https://vercel.com/docs/routing/rewrites).
+See [Vercel project configuration](https://vercel.com/docs/project-configuration/vercel-json) and [external rewrites](https://vercel.com/docs/routing/rewrites).
 
 ## 3. Preview acceptance
 

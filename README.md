@@ -52,7 +52,7 @@ Open [localhost:4200/jobs](http://localhost:4200/jobs). Register a new account t
 | Directory | Command | Coverage |
 | --- | --- | --- |
 | `apps/api` | `sh mvnw package` | Spring HTTP tests, H2, isolation, status updates and JAR packaging |
-| `apps/web` | `node check-routes.mjs` | HTTPS proxy configuration and every Angular page route |
+| `apps/web` | `node check-routes.mjs` | API proxy configuration and every Angular page route |
 | `apps/web` | `npm test -- --watch=false` | Components, guards, services, session handling |
 | `apps/web` | `npm run build` | Optimized browser bundle |
 
