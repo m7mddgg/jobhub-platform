@@ -11,7 +11,7 @@ import java.time.Instant;
 @Getter
 @NoArgsConstructor
 public class PasswordReset {
-    // Only the SHA-256 of the emailed code is stored, so a copy of the database cannot open an account.
+    // See EmailToken. The code itself is only in the email.
     @Id
     @Column(name = "token_hash", length = 64)
     private String tokenHash;

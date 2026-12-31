@@ -164,6 +164,22 @@
 
       </div>
 
+      @if (waiting) {
+        <h2>Check your email</h2>
+        <p class="subtitle" role="status">
+          We sent a link to <strong>{{ user.email }}</strong>. Open it to finish creating your account.
+          It works for 24 hours.
+        </p>
+        <p class="hint">Nothing after a few minutes? Look in your spam folder or send it again.</p>
+        @if (errorMessage) {
+          <p class="error-message" role="alert">{{ errorMessage }}</p>
+        }
+        <button type="button" class="auth-button" [attr.aria-busy]="submitting" [disabled]="submitting"
+          (click)="register()">{{ submitting ? 'Sending…' : 'Send again' }}</button>
+        <button type="button" class="change-email" [disabled]="submitting"
+          (click)="waiting = false; errorMessage = ''">Use a different email</button>
+      } @else {
+
       <span class="eyebrow">
         GET STARTED
       </span>
@@ -449,6 +465,7 @@
         </p>
 
       </form>
+      }
 
       <!-- Login Link -->
 

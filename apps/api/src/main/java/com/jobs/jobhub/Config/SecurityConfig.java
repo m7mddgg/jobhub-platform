@@ -36,7 +36,8 @@ import java.util.Set;
 @Configuration
 public class SecurityConfig {
     private static final Set<String> PUBLIC = Set.of("/api/auth/register", "/api/auth/login",
-            "/api/auth/forgot-password", "/api/auth/reset-password", "/api/auth/csrf", "/api/jobs/external");
+            "/api/auth/forgot-password", "/api/auth/reset-password", "/api/auth/confirm-email",
+            "/api/auth/csrf", "/api/jobs/external");
 
     @Bean
     PasswordEncoder passwordEncoder() {
@@ -91,7 +92,8 @@ public class SecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/csrf", "/api/jobs/external", "/api/auth/session").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login",
-                                "/api/auth/forgot-password", "/api/auth/reset-password").permitAll()
+                                "/api/auth/forgot-password", "/api/auth/reset-password",
+                                "/api/auth/confirm-email").permitAll()
                         .requestMatchers("/api/auth/logout", "/api/users/me", "/api/users/me/cv")
                             .authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/jobs", "/api/applications/me", "/api/applications/me/page")

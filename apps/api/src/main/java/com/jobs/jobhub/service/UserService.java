@@ -36,7 +36,11 @@ public interface UserService {
         }
     }
 
-    Profile register(Registration form);
+    // A checked sign-up. The password is already hashed.
+    record NewAccount(String email, String passwordHash, ProfileUpdate details) {}
+
+    NewAccount prepare(Registration form);
+    void create(NewAccount account);
     Profile authenticate(String email, String password);
     Profile profile(int id);
     Profile update(int id, ProfileUpdate changes);

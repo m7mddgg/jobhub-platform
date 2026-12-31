@@ -49,6 +49,15 @@ CREATE TABLE IF NOT EXISTS password_resets (
     expires_at timestamptz(6) NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS pending_accounts (
+    token_hash varchar(64) NOT NULL PRIMARY KEY,
+    email varchar(255) NOT NULL,
+    password varchar(255) NOT NULL,
+    details text NOT NULL,
+    expires_at timestamptz(6) NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_pending_email ON pending_accounts(email);
+
 CREATE TABLE IF NOT EXISTS user_resumes (
     user_id int NOT NULL PRIMARY KEY REFERENCES users(id),
     pdf bytea NOT NULL

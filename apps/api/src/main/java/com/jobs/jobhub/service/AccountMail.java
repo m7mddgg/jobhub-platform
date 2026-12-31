@@ -12,16 +12,16 @@ import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.Map;
 
-// Sends through a small Google Apps Script (apps/mail/reset-email.gs), because Railway blocks SMTP on free plans.
+// Sends through a small Google Apps Script (apps/mail/account-emails.gs), because Railway blocks SMTP on free plans.
 @Component
-public class ResetMail {
-    private static final Logger log = LoggerFactory.getLogger(ResetMail.class);
+public class AccountMail {
+    private static final Logger log = LoggerFactory.getLogger(AccountMail.class);
 
-    // Anyone who knows this address can send reset emails, so never log it.
+    // Anyone who knows this address can send these emails, so never log it.
     private final String url;
     private final RestClient client;
 
-    public ResetMail(@Value("${JOBHUB_MAIL_URL:}") String url) {
+    public AccountMail(@Value("${JOBHUB_MAIL_URL:}") String url) {
         this.url = url.strip();
         // The script runs first and then answers with a redirect to its result.
         var http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL)
@@ -29,18 +29,26 @@ public class ResetMail {
         var factory = new JdkClientHttpRequestFactory(http);
         factory.setReadTimeout(Duration.ofSeconds(40));
         this.client = RestClient.builder().requestFactory(factory).build();
-        if (enabled()) log.info("Password reset emails are on");
-        else if (this.url.isEmpty()) log.info("Password reset emails are off");
-        else log.warn("Password reset emails are off: JOBHUB_MAIL_URL is not an Apps Script web app address");
+        if (enabled()) log.info("Account emails are on");
+        else if (this.url.isEmpty()) log.info("Account emails are off");
+        else log.warn("Account emails are off: JOBHUB_MAIL_URL is not an Apps Script web app address");
     }
 
     public boolean enabled() {
         return url.matches("https://script\\.google\\.com/(a/)?macros/([A-Za-z0-9.-]+/)?s/[A-Za-z0-9_-]+/exec");
     }
 
-    public void send(String email, String token) {
+    public void sendReset(String email, String token) {
+        send(Map.of("to", email, "token", token));
+    }
+
+    public void sendConfirmation(String email, String token) {
+        send(Map.of("to", email, "confirm", token));
+    }
+
+    private void send(Map<String, String> message) {
         String answer = client.post().uri(url).contentType(MediaType.APPLICATION_JSON)
-                .body(Map.of("to", email, "token", token)).retrieve().body(String.class);
+                .body(message).retrieve().body(String.class);
         if (!"sent".equals(answer)) throw new IllegalStateException("The mail script did not send the message");
     }
 }

@@ -27,22 +27,29 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public Profile register(Registration form) {
+    public NewAccount prepare(Registration form) {
         String email = normalize(form.email());
         if (tooLong(form.password())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password exceeds 72 bytes");
         }
         if (!users.findAccounts(email).isEmpty()) throw duplicateEmail();
+        return new NewAccount(email, passwords.encode(form.password()),
+                new ProfileUpdate(form.firstName(), form.lastName(), form.phone(),
+                        form.specialization(), form.skills(), form.experience()));
+    }
+
+    @Override
+    public void create(NewAccount account) {
+        if (!users.findAccounts(account.email()).isEmpty()) throw duplicateEmail();
         User user = new User();
-        user.setEmail(email);
-        user.setPassword(passwords.encode(form.password()));
+        user.setEmail(account.email());
+        user.setPassword(account.passwordHash());
         user.setRole(Role.USER);
-        applyChanges(user, new ProfileUpdate(form.firstName(), form.lastName(), form.phone(),
-                form.specialization(), form.skills(), form.experience()));
+        applyChanges(user, account.details());
         try {
-            return Profile.from(users.saveAndFlush(user));
+            users.saveAndFlush(user);
         } catch (DataIntegrityViolationException conflict) {
-            if (!users.findAccounts(email).isEmpty()) throw duplicateEmail();
+            if (!users.findAccounts(account.email()).isEmpty()) throw duplicateEmail();
             throw conflict;
         }
     }

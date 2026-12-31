@@ -35,6 +35,18 @@ BEGIN
     );
 END;
 
+IF OBJECT_ID(N'dbo.pending_accounts', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.pending_accounts (
+        token_hash varchar(64) NOT NULL PRIMARY KEY,
+        email nvarchar(255) NOT NULL,
+        password varchar(255) NOT NULL,
+        details nvarchar(max) NOT NULL,
+        expires_at datetimeoffset(7) NOT NULL
+    );
+    CREATE INDEX ix_pending_email ON dbo.pending_accounts(email);
+END;
+
 IF OBJECT_ID(N'dbo.user_resumes', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.user_resumes (

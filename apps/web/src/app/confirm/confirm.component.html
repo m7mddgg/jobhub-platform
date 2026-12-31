@@ -1,0 +1,35 @@
+<div class="auth-container">
+  <section class="login-panel">
+    <div class="auth-card">
+
+      <div class="mobile-logo">
+        <span class="brand-icon" aria-hidden="true">J</span>
+        JobHub
+      </div>
+
+      @if (badLink()) {
+        <h1>This link doesn’t work</h1>
+        <p class="subtitle">
+          If you already confirmed your email, just sign in. If the link is older than 24 hours, create the account again.
+        </p>
+        <a class="auth-button" routerLink="/login">Sign In</a>
+        <div class="auth-footer">
+          <a routerLink="/register">Create Account</a>
+        </div>
+      } @else {
+        <h1>Confirm your email</h1>
+        <p class="subtitle">One click and your JobHub account is ready. If you didn’t sign up, close this page.</p>
+        @if (error()) {
+          <div class="error-message" role="alert">We couldn’t confirm your email. Please try again.</div>
+        }
+        @if (sending() && auth.checking()) {
+          <p class="hint" role="status">The server is waking up. This can take up to a minute.</p>
+        }
+        <button type="button" class="auth-button" [attr.aria-busy]="sending()" [disabled]="sending()" (click)="confirm()">
+          {{ sending() ? 'Confirming…' : 'Confirm my email' }}
+        </button>
+      }
+
+    </div>
+  </section>
+</div>

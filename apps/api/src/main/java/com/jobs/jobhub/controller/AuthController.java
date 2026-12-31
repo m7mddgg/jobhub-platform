@@ -3,6 +3,7 @@ package com.jobs.jobhub.controller;
 import com.jobs.jobhub.service.AttemptLimiter;
 import com.jobs.jobhub.service.PasswordResetService;
 import com.jobs.jobhub.service.SessionService;
+import com.jobs.jobhub.service.SignUpService;
 import com.jobs.jobhub.service.UserService;
 import com.jobs.jobhub.service.UserService.Profile;
 import com.jobs.jobhub.service.UserService.Registration;
@@ -29,14 +30,17 @@ import java.util.Map;
 @RequestMapping("/api/auth")
 public class AuthController {
     private final UserService users;
+    private final SignUpService signUps;
     private final SessionService sessions;
     private final PasswordResetService resets;
     private final AttemptLimiter limiter;
     private final boolean secure;
 
-    public AuthController(UserService users, SessionService sessions, PasswordResetService resets,
-                          AttemptLimiter limiter, @Value("${JOBHUB_COOKIE_SECURE:false}") boolean secure) {
+    public AuthController(UserService users, SignUpService signUps, SessionService sessions,
+                          PasswordResetService resets, AttemptLimiter limiter,
+                          @Value("${JOBHUB_COOKIE_SECURE:false}") boolean secure) {
         this.users = users;
+        this.signUps = signUps;
         this.sessions = sessions;
         this.resets = resets;
         this.limiter = limiter;
@@ -44,6 +48,7 @@ public class AuthController {
     }
 
     public record Login(@NotBlank @Size(max=255) @Pattern(regexp=UserService.NO_NUL) String email, @NotBlank @Size(max=255) String password) {}
+    public record Confirmation(@NotBlank @Size(max=100) String token) {}
     public record ForgotPassword(@NotBlank @Email @Size(max=255) @Pattern(regexp=UserService.NO_NUL) String email) {}
     public record NewPassword(@NotBlank @Size(max=100) String token, @NotBlank @Size(min=8, max=72) String password) {}
     public record Session(Profile user, Instant expiresAt, String sessionId) {}
@@ -54,12 +59,18 @@ public class AuthController {
     }
 
     @PostMapping("/register")
-    @ResponseStatus(HttpStatus.CREATED)
-    public Profile register(@Valid @RequestBody Registration form, HttpServletRequest request) {
+    public ResponseEntity<Void> register(@Valid @RequestBody Registration form, HttpServletRequest request) {
         String address = address(request);
-        if (address != null) limiter.use("register " + address, 20, Duration.ofHours(1));
+        if (address != null) limiter.use("register " + address, 10, Duration.ofHours(1));
         limiter.use("register", 200, Duration.ofHours(1));
-        return users.register(form);
+        // 201: the account is ready. 202: it is created when the visitor opens the emailed link.
+        return ResponseEntity.status(signUps.start(form) ? HttpStatus.ACCEPTED : HttpStatus.CREATED).build();
+    }
+
+    @PostMapping("/confirm-email")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void confirmEmail(@Valid @RequestBody Confirmation form) {
+        signUps.confirm(form.token());
     }
 
     @PostMapping("/login")

@@ -267,6 +267,22 @@
   margin-bottom: 28px;
 }
 
+.subtitle strong { color: #0f172a; overflow-wrap: anywhere; }
+.hint { font-size: 13px; }
+
+.change-email {
+  display: block;
+  min-height: 44px;
+  margin: 10px auto 0;
+  padding: 0 12px;
+  background: none;
+  color: #1d4ed8;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.change-email:hover { text-decoration: underline; }
+
 /* =========================
    Section Headings
 ========================= */

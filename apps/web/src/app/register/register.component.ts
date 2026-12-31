@@ -19,6 +19,8 @@ export class RegisterComponent {
     phone: '', specialization: '', skills: '', experience: ''
   };
   submitting = false;
+  // The account waits for a link that we emailed.
+  waiting = false;
   errorMessage = '';
 
   constructor(private users: UserService, private router: Router) {}
@@ -46,7 +48,10 @@ export class RegisterComponent {
     this.users.register({ ...this.user, firstName, lastName, email })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => {
+        next: waiting => {
+          this.submitting = false;
+          this.waiting = waiting;
+          if (waiting) return;
           this.user.password = '';
           void this.router.navigate(['/login'], { state: { registered: true } });
         },
@@ -54,9 +59,12 @@ export class RegisterComponent {
           this.submitting = false;
           this.errorMessage = error.status === 409
             ? 'This email address is already registered. Sign in or use a different address.'
-            : error.status === 429 ? 'Too many new accounts from this network. Try again in an hour.'
+            : error.status === 429 ? this.waiting
+              ? 'We already sent a few emails. Use the newest one, or try again in an hour.'
+              : 'Too many sign-ups right now. Please try again later.'
             : error.status === 400
               ? 'Check your registration details and try again.'
+            : error.status === 503 ? 'We couldn’t send your confirmation email. Please try again in a few minutes.'
               : 'Unable to create your account right now. Please try again.';
         }
       });

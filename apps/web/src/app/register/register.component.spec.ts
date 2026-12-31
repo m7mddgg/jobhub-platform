@@ -45,6 +45,21 @@ describe('RegisterComponent', () => {
     expect(navigate).toHaveBeenCalledWith(['/login'], { state: { registered: true } });
   });
 
+  it('waits for the emailed link and can send it again', () => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const text = () => { fixture.detectChanges(); return (fixture.nativeElement as HTMLElement).textContent; };
+    component.register();
+    http.expectOne('http://localhost:8080/api/auth/session').flush(null);
+    http.expectOne('http://localhost:8080/api/auth/csrf').flush({token: 'csrf'});
+    http.expectOne(register).flush(null, { status: 202, statusText: 'Accepted' });
+    expect(text()).toContain('Check your email');
+    expect(navigate).not.toHaveBeenCalled();
+    component.register();
+    http.expectOne('http://localhost:8080/api/auth/csrf').flush({token: 'csrf'});
+    http.expectOne(register).flush(null, { status: 429, statusText: 'Too Many Requests' });
+    expect(text()).toContain('Use the newest one');
+  });
+
   it('lets the user correct an already registered address', () => {
     component.register();
     http.expectOne('http://localhost:8080/api/auth/session').flush(null);

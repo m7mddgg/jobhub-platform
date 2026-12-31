@@ -57,6 +57,15 @@ CREATE TABLE dbo.password_resets (
     expires_at datetimeoffset(7) NOT NULL
 );
 
+CREATE TABLE dbo.pending_accounts (
+    token_hash varchar(64) NOT NULL PRIMARY KEY,
+    email nvarchar(255) NOT NULL,
+    password varchar(255) NOT NULL,
+    details nvarchar(max) NOT NULL,
+    expires_at datetimeoffset(7) NOT NULL
+);
+CREATE INDEX ix_pending_email ON dbo.pending_accounts(email);
+
 CREATE TABLE dbo.user_resumes (
     user_id int NOT NULL PRIMARY KEY REFERENCES dbo.users(id),
     pdf varbinary(max) NOT NULL

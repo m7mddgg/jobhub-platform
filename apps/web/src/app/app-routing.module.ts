@@ -20,6 +20,13 @@ const routes: Routes = [
   { path: 'register', title: 'Create Account | JobHub', component: RegisterComponent, canActivate: [publicPage] },
 
   {
+    path: 'confirm-email',
+    title: 'Confirm Email | JobHub',
+    loadComponent: () => import('./confirm/confirm.component').then(module => module.ConfirmComponent),
+    canActivate: [openPage]
+  },
+
+  {
     path: 'forgot-password',
     title: 'Forgot Password | JobHub',
     loadComponent: passwordPage, canActivate: [openPage]

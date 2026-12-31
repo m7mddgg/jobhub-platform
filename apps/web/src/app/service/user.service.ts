@@ -1,7 +1,7 @@
 import { API } from './api';
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, switchMap } from 'rxjs';
+import { map, Observable, switchMap } from 'rxjs';
 import { AuthService } from './auth.service';
 
 export interface ProfileFields {
@@ -33,9 +33,17 @@ export class UserService {
 
   constructor(private http: HttpClient) {}
 
-  register(data: Registration): Observable<void> {
+  // Answers true when the account waits for a link in an email.
+  register(data: Registration): Observable<boolean> {
     // The session check also waits for a sleeping server to wake up.
-    return this.auth.restore().pipe(switchMap(() => this.http.post<void>(this.api + '/auth/register', data)));
+    return this.auth.restore().pipe(
+      switchMap(() => this.http.post<void>(this.api + '/auth/register', data, {observe: 'response'})),
+      map(response => response.status === 202));
+  }
+
+  confirmEmail(token: string): Observable<void> {
+    return this.auth.restore().pipe(
+      switchMap(() => this.http.post<void>(this.api + '/auth/confirm-email', {token})));
   }
 
   getProfile(): Observable<UserProfile> {

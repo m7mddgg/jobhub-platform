@@ -4,12 +4,14 @@ import com.jobs.jobhub.enums.JobType;
 import com.jobs.jobhub.enums.Role;
 import com.jobs.jobhub.model.Job;
 import com.jobs.jobhub.model.PasswordReset;
+import com.jobs.jobhub.model.PendingAccount;
 import com.jobs.jobhub.repository.JobRepository;
 import com.jobs.jobhub.repository.PasswordResetRepository;
+import com.jobs.jobhub.repository.PendingAccountRepository;
 import com.jobs.jobhub.repository.UserRepository;
 import com.jobs.jobhub.model.SavedJob.Source;
+import com.jobs.jobhub.service.AccountMail;
 import com.jobs.jobhub.service.RemoteJobService;
-import com.jobs.jobhub.service.ResetMail;
 import com.jobs.jobhub.source.ExternalJob;
 import com.jobs.jobhub.service.SessionService;
 import org.junit.jupiter.api.Test;
@@ -55,8 +57,9 @@ class AccountIsolationTest {
     @Autowired JobRepository jobs;
     @Autowired UserRepository users;
     @Autowired PasswordResetRepository resets;
+    @Autowired PendingAccountRepository pending;
     @MockitoBean RemoteJobService remotive;
-    @MockitoBean ResetMail mail;
+    @MockitoBean AccountMail mail;
     @LocalServerPort int port;
 
     @Test
@@ -100,7 +103,7 @@ class AccountIsolationTest {
         var token = org.mockito.ArgumentCaptor.forClass(String.class);
         clearInvocations(mail);
         client.post("/auth/forgot-password", Map.of("email", email.toUpperCase(Locale.ROOT)), 204);
-        verify(mail, timeout(5000)).send(eq(email), token.capture());
+        verify(mail, timeout(5000)).sendReset(eq(email), token.capture());
         return token.getValue();
     }
 
@@ -110,12 +113,12 @@ class AccountIsolationTest {
 
     @Test
     void anEmailedLinkSetsANewPasswordOnceAndSignsOutEveryBrowser() throws Exception {
-        when(mail.enabled()).thenReturn(true);
         String email = "forgot@example.org";
         var thief = new Browser();
         thief.join(email);
         var other = new Browser();
         other.join("not-forgot@example.org");
+        when(mail.enabled()).thenReturn(true);
         var owner = new Browser();
         for (int i = 0; i < 10; i++) {
             owner.post("/auth/login", Map.of("email", email, "password", "wrong-password"), 401);
@@ -140,12 +143,65 @@ class AccountIsolationTest {
         owner.post("/auth/login", Map.of("email", email, "password", "A-new-Password-9"), 200);
     }
 
+    private String confirmation(Browser client, Map<String, Object> form) throws Exception {
+        var token = org.mockito.ArgumentCaptor.forClass(String.class);
+        clearInvocations(mail);
+        client.post("/auth/register", form, 202);
+        verify(mail).sendConfirmation(eq(form.get("email").toString().toLowerCase(Locale.ROOT)), token.capture());
+        return token.getValue();
+    }
+
+    @Test
+    void anAccountExistsOnlyAfterItsEmailedLinkIsOpened() throws Exception {
+        when(mail.enabled()).thenReturn(true);
+        String email = "confirmed@example.org";
+        var stranger = new Browser();
+        var owner = new Browser();
+        var fake = new HashMap<>(registration(email));
+        fake.put("password", "stranger-Password-1");
+        String strangersLink = confirmation(stranger, fake);
+        String link = confirmation(owner, registration("Confirmed@Example.org"));
+        assertTrue(pending.findById(link).isEmpty(), "The emailed code itself must not be stored");
+        owner.post("/auth/login", Map.of("email", email, "password", PASSWORD), 401);
+        assertTrue(users.findAccounts(email).isEmpty());
+
+        owner.send("POST", "/auth/confirm-email", Map.of("token", link), false, 403);
+        owner.post("/auth/confirm-email", Map.of("token", link.substring(1)), 410);
+        owner.post("/auth/confirm-email", Map.of("token", link), 204);
+        owner.post("/auth/confirm-email", Map.of("token", link), 410);
+        stranger.post("/auth/confirm-email", Map.of("token", strangersLink), 410);
+        stranger.post("/auth/login", Map.of("email", email, "password", "stranger-Password-1"), 401);
+        owner.login(email);
+        assertEquals("Member", owner.get(PROFILE, 200).get("firstName").asString());
+        stranger.post("/auth/register", fake, 409);
+    }
+
+    @Test
+    void signUpReportsAFailedEmailAndRefusesOldLinksAndRepeatedEmails() throws Exception {
+        when(mail.enabled()).thenReturn(true);
+        String email = "unlucky@example.org";
+        var client = new Browser();
+        doThrow(new IllegalStateException()).when(mail).sendConfirmation(eq(email), anyString());
+        client.post("/auth/register", registration(email), 503);
+        assertTrue(pending.findAll().stream().noneMatch(row -> row.getEmail().equals(email)));
+
+        doNothing().when(mail).sendConfirmation(eq(email), anyString());
+        String link = confirmation(client, registration(email));
+        var row = pending.findAll().stream().filter(found -> found.getEmail().equals(email)).findFirst().orElseThrow();
+        assertFalse(row.getPassword().contains(PASSWORD));
+        pending.save(new PendingAccount(row.getTokenHash(), email, row.getPassword(), row.getDetails(),
+                Instant.now().minusSeconds(1)));
+        client.post("/auth/confirm-email", Map.of("token", link), 410);
+        client.post("/auth/register", registration(email), 202);
+        client.post("/auth/register", registration(email), 429);
+    }
+
     @Test
     void expiredLinksFailAndUnknownAddressesGetTheSameAnswerWithoutAnEmail() throws Exception {
-        when(mail.enabled()).thenReturn(true);
         String email = "late@example.org";
         var client = new Browser();
         client.join(email);
+        when(mail.enabled()).thenReturn(true);
         String token = emailedLink(client, email);
         var row = resets.findAll().stream().max(java.util.Comparator.comparing(PasswordReset::getExpiresAt)).orElseThrow();
         resets.save(new PasswordReset(row.getTokenHash(), row.getUserId(), Instant.now().minusSeconds(1)));
@@ -156,8 +212,8 @@ class AccountIsolationTest {
         client.post("/auth/forgot-password", Map.of("email", "not an email"), 400);
         // One worker sends in order, so this email leaving proves that the unknown address was already handled.
         client.post("/auth/forgot-password", Map.of("email", email), 204);
-        verify(mail, timeout(5000)).send(eq(email), anyString());
-        verify(mail, never()).send(eq("nobody@example.org"), anyString());
+        verify(mail, timeout(5000)).sendReset(eq(email), anyString());
+        verify(mail, never()).sendReset(eq("nobody@example.org"), anyString());
         client.post("/auth/forgot-password", Map.of("email", email), 204);
         client.post("/auth/forgot-password", Map.of("email", email), 429);
         client.post("/auth/forgot-password", Map.of("email", "nobody@example.org"), 204);
