@@ -26,4 +26,6 @@ for (const path of ['/sitemap.xml', '/privacy', '/ar/privacy', '/freelance-jobs'
   assert(new RegExp('^' + searchPages.src + '$').test(path), path);
 }
 for (const path of paths) assert(!new RegExp('^' + searchPages.src + '$').test('/' + path), path);
+const logos = config.routes.findIndex(route => route.dest === '/api/logo?site=$1');
+assert(logos > api && logos < files, 'Logos come before the app');
 console.log('Verified API proxy and ' + paths.length + ' Angular paths.');

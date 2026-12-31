@@ -1,4 +1,5 @@
 // Builds plain HTML pages that search engines can read without running the app. Nothing here needs an account.
+import { siteOf } from './site.js';
 import { TOPICS, slugOf } from './topics.js';
 
 export const SITE = 'https://jobhub-platform-liart.vercel.app';
@@ -82,7 +83,7 @@ function card(job, say, lang) {
   const skills = (job.tags ?? []).filter(tag => tag.length <= 40).slice(0, 5);
   return `<li class="card">
 <h2 lang="en" dir="auto"><a href="${esc(listing)}" target="_blank" rel="noopener">${esc(job.title)}</a></h2>
-<p class="company" lang="en" dir="auto">${esc(job.company)} · ${esc(SOURCES[job.source] ?? job.source)}</p>
+<p class="company" lang="en" dir="auto"><img src="/site-logo/${esc(siteOf(job))}" width="24" height="24" loading="lazy" alt=""> ${esc(job.company)} · ${esc(SOURCES[job.source] ?? job.source)}</p>
 <p class="details">${details}</p>
 ${job.description ? `<p lang="en" dir="auto">${esc(shorten(job.description, 220))}</p>` : ''}
 ${job.location ? `<p class="open">${say.openTo}: <bdi>${esc(shorten(job.location, 90))}</bdi></p>` : ''}

@@ -7,6 +7,9 @@
   "functions": {
     "api/page.js": {
       "maxDuration": 60
+    },
+    "api/logo.js": {
+      "maxDuration": 15
     }
   },
   "routes": [
@@ -55,6 +58,10 @@
     {
       "src": "/(sitemap\\.xml|(?:ar/)?(?:privacy|(?:freelance-jobs|ai-training-jobs)(?:/[a-z0-9-]+)?))",
       "dest": "/api/page?path=$1"
+    },
+    {
+      "src": "/site-logo/([a-z0-9.-]+)",
+      "dest": "/api/logo?site=$1"
     },
     {
       "handle": "filesystem"

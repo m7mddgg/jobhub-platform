@@ -58,6 +58,15 @@ describe('JobsComponent', () => {
     return fixture;
   }
 
+  it('shows the logo of the website that the Apply button opens', () => {
+    const role = {source: 'AiTrainer', id: 1, company: 'Mercor', title: 'Reviewer', tags: [], url: 'https://aitrainer.work/jobs/mercor/reviewer'};
+    const jobs = [freelancer, {...role, applyUrl: 'https://work.mercor.com/jobs/1'},
+      {...role, id: 2, applyUrl: 'https://aitrainer.work/go/x?to=https%3A%2F%2Fwww.dataannotation.tech%2Fjob-board%2F2'}, {...role, id: 3}];
+    const page: HTMLElement = openFeed(false, {...feed, jobs}).nativeElement;
+    expect([...page.querySelectorAll('.site-logo img')].map(image => image.getAttribute('src'))).toEqual([
+      '/site-logo/www.freelancer.com', '/site-logo/work.mercor.com', '/site-logo/www.dataannotation.tech', '/site-logo/aitrainer.work']);
+  });
+
   it('shows guests every website with a safe link to the original project', () => {
     const dom = openFeed().nativeElement;
     const links = [...dom.querySelectorAll('a.external')] as HTMLAnchorElement[];

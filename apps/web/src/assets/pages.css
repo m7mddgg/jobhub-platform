@@ -23,6 +23,7 @@ dd { font-weight: 700; overflow-wrap: anywhere; }
 .card h2 a { color: #0f172a; text-decoration: none; }
 .card h2 a:hover { text-decoration: underline; }
 .card p { color: #52627b; overflow-wrap: anywhere; }
+.company img { margin-inline-end: 4px; border-radius: 6px; object-fit: contain; vertical-align: middle; filter: drop-shadow(0 0 1px rgba(15, 23, 42, .45)); }
 .details strong { color: #0f172a; }
 .skills { display: flex; flex-wrap: wrap; gap: 6px; }
 .skills span { padding: 2px 9px; background: #f1f5f9; color: #475569; border-radius: 6px; font-size: 12px; font-weight: 600; }

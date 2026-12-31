@@ -52,7 +52,7 @@ A Neon database without a `social_logins` table needs [neon-add-social-logins.sq
 
 ## Search engines
 
-[page.js](../apps/web/api/page.js) is a Vercel function that serves `/sitemap.xml`, `/privacy`, `/freelance-jobs` and `/ai-training-jobs` as plain HTML, in English and Arabic. It reads `JOBHUB_API_ORIGIN`, and Vercel keeps each page for an hour. Fields and their keywords are in [topics.js](../apps/web/seo/topics.js). To register the site, add it as a **URL prefix** in [Google Search Console](https://search.google.com/search-console), put the verification file in `apps/web/public`, deploy, and submit `sitemap.xml`.
+[page.js](../apps/web/api/page.js) is a Vercel function that serves `/sitemap.xml`, `/privacy`, `/freelance-jobs` and `/ai-training-jobs` as plain HTML, in English and Arabic. It reads `JOBHUB_API_ORIGIN`, and Vercel keeps each page for an hour. [logo.js](../apps/web/api/logo.js) serves `/site-logo/<website>`, the logo on each project's card. It reads the website's icon from Google's icon service, Vercel keeps it for 30 days, and a website without an icon gets its first letter, so a new platform needs no change here. Fields and their keywords are in [topics.js](../apps/web/seo/topics.js). To register the site, add it as a **URL prefix** in [Google Search Console](https://search.google.com/search-console), put the verification file in `apps/web/public`, deploy, and submit `sitemap.xml`.
 
 ## Database
 

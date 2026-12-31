@@ -153,18 +153,17 @@
 
 .job-header .error-message { grid-column: 1 / -1; margin: 0; padding: 8px 10px; font-size: 12px; }
 
-.company-logo {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  background: #eff6ff;
-  color: #2563eb;
-  border: 1px solid #bfdbfe;
-  border-radius: 9px;
-  font-size: 16px;
-  font-weight: 800;
+.site-logo {
+  width: 42px;
+  height: 42px;
+  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid #dbe2ea;
+  border-radius: 11px;
 }
+.site-logo img { display: block; object-fit: contain; }
+.site-logo .clear { padding: 4px; }
+.site-logo .white { background: #0f172a; }
 
 .job-header h3 {
   display: -webkit-box;
