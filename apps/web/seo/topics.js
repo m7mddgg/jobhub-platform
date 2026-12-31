@@ -1,0 +1,35 @@
+// Pages for search engines: /freelance-jobs/<slug>, in English and Arabic. "match" is tested on titles, skills and categories.
+export const TOPICS = [
+  {slug: 'web-development', en: 'web development', ar: 'برمجة وتصميم مواقع', find: 'web',
+    match: /\b(web|website|wordpress|html|css|javascript|typescript|php|laravel|react|angular|vue|node(\.?js)?|front.?end|full.?stack|shopify|woocommerce|elementor)\b/i},
+  {slug: 'software-development', en: 'software development', ar: 'برمجة وتطوير برمجيات', find: 'software',
+    match: /\b(software|developer|programmer|programming|python|java|c#|c\+\+|\.net|golang|rust|back.?end|devops|sql|mysql|postgresql)\b/i},
+  {slug: 'mobile-apps', en: 'mobile app', ar: 'تطبيقات موبايل', find: 'mobile',
+    match: /\b(mobile app\w*|android|ios|iphone|flutter|react native|swift|kotlin)\b/i},
+  {slug: 'data-science', en: 'data science and analysis', ar: 'تحليل بيانات وذكاء اصطناعي', find: 'data',
+    match: /\b(data (science|scientist|analy\w+|engineer\w*|annotation)|machine learning|statistic\w*|power ?bi|tableau|deep learning)\b/i},
+  {slug: 'qa-testing', en: 'QA and testing', ar: 'اختبار وجودة', find: 'testing',
+    match: /\b(qa|quality (assurance|rater|analyst)|testing|tester)\b/i},
+  {slug: 'graphic-design', en: 'graphic design', ar: 'تصميم جرافيك', find: 'design',
+    match: /\b(graphic\w*|logo|illustrat\w+|photoshop|indesign|branding|banner|figma|ui\/ux|ux|visual design|digital art|creative design)\b/i},
+  {slug: 'video-editing', en: 'video editing', ar: 'مونتاج فيديو', find: 'video',
+    match: /\b(video\w*|animation|animator|motion graphics|after effects|premiere|youtube|visual effects)\b/i},
+  {slug: 'voice-and-audio', en: 'voice and audio', ar: 'تعليق صوتي وصوتيات', find: 'voice',
+    match: /\b(voice|audio|podcast|narrat\w+|conversation partner|sound)\b/i},
+  {slug: 'writing', en: 'writing and editing', ar: 'كتابة محتوى', find: 'writing',
+    match: /\b(writ(er|ing)|copywrit\w+|content (creation|strategy|editorial|&)|editorial|proofread\w*|editor|ghostwrit\w+|blog)\b/i},
+  {slug: 'translation', en: 'translation and language', ar: 'ترجمة ولغات', find: 'translation',
+    match: /\b(translat\w+|linguist\w*|language\w*|locali[sz]ation|interpret\w+|transcri\w+|arabic|bilingual)\b/i},
+  {slug: 'marketing', en: 'marketing and social media', ar: 'تسويق وسوشيال ميديا', find: 'marketing',
+    match: /\b(marketing|seo|social media|facebook|instagram|tiktok|google ads|advertis\w+|campaign\w*|influencer|sales|lead generation)\b/i},
+  {slug: 'customer-support', en: 'customer support', ar: 'خدمة عملاء', find: 'support',
+    match: /\b(customer (service|support|success)|technical support|help ?desk|call cent(er|re))\b/i},
+  {slug: 'data-entry', en: 'data entry and admin', ar: 'إدخال بيانات وأعمال مكتبية', find: 'data entry',
+    match: /\b(data entry|virtual assistant|excel|spreadsheet\w*|google sheets|admin(istrative)?( assistant| support)?|typing|bookkeep\w+|project (&|and|manage\w*))\b/i},
+  {slug: 'legal-and-finance', en: 'legal and finance', ar: 'قانون ومحاسبة', find: 'finance',
+    match: /\b(legal|law|lawyer|attorney|paralegal|accounting|accountant|financ\w+|tax|audit\w*|insurance|compliance)\b/i},
+  {slug: 'healthcare', en: 'healthcare', ar: 'المجال الطبي', find: 'healthcare',
+    match: /\b(health\w*|medical|medicine|physician\w*|nurs\w+|clinical|pharma\w*|doctor\w*|biolog\w+)\b/i}
+];
+
+export const slugOf = text => text.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');

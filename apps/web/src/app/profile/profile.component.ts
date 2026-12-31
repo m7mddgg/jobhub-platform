@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
 import { finalize } from 'rxjs';
 import { UserProfile, UserService } from '../service/user.service';
 
@@ -12,6 +13,9 @@ import { UserProfile, UserService } from '../service/user.service';
 })
 export class ProfileComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
+  // Set after the first sign-in with Google or LinkedIn.
+  readonly welcome = {google: 'Google', linkedin: 'LinkedIn'}[
+    inject(ActivatedRoute).snapshot.queryParamMap.get('welcome') ?? ''];
   profile: UserProfile | null = null;
   profileError = '';
   profileSaved = false;

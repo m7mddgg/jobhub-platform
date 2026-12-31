@@ -14,6 +14,12 @@
 
   </header>
 
+  @if (welcome) {
+    <p class="success-message welcome" role="status">
+      Your account is ready. Your name and email came from {{ welcome }}. Add your skills and CV to finish your profile.
+    </p>
+  }
+
   @if (loading) {
     <p role="status">Loading your profile…</p>
   } @else if (!profile) {

@@ -58,6 +58,11 @@ CREATE TABLE IF NOT EXISTS pending_accounts (
 );
 CREATE INDEX IF NOT EXISTS ix_pending_email ON pending_accounts(email);
 
+CREATE TABLE IF NOT EXISTS social_logins (
+    id varchar(300) NOT NULL PRIMARY KEY,
+    user_id int NOT NULL REFERENCES users(id)
+);
+
 CREATE TABLE IF NOT EXISTS user_resumes (
     user_id int NOT NULL PRIMARY KEY REFERENCES users(id),
     pdf bytea NOT NULL

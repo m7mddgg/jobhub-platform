@@ -14,7 +14,6 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -34,17 +33,16 @@ public class AuthController {
     private final SessionService sessions;
     private final PasswordResetService resets;
     private final AttemptLimiter limiter;
-    private final boolean secure;
+    private final SessionCookies cookies;
 
     public AuthController(UserService users, SignUpService signUps, SessionService sessions,
-                          PasswordResetService resets, AttemptLimiter limiter,
-                          @Value("${JOBHUB_COOKIE_SECURE:false}") boolean secure) {
+                          PasswordResetService resets, AttemptLimiter limiter, SessionCookies cookies) {
         this.users = users;
         this.signUps = signUps;
         this.sessions = sessions;
         this.resets = resets;
         this.limiter = limiter;
-        this.secure = secure;
+        this.cookies = cookies;
     }
 
     public record Login(@NotBlank @Size(max=255) @Pattern(regexp=UserService.NO_NUL) String email, @NotBlank @Size(max=255) String password) {}
@@ -60,7 +58,7 @@ public class AuthController {
 
     @PostMapping("/register")
     public ResponseEntity<Void> register(@Valid @RequestBody Registration form, HttpServletRequest request) {
-        String address = address(request);
+        String address = SessionCookies.address(request);
         if (address != null) limiter.use("register " + address, 10, Duration.ofHours(1));
         limiter.use("register", 200, Duration.ofHours(1));
         // 201: the account is ready. 202: it is created when the visitor opens the emailed link.
@@ -75,7 +73,7 @@ public class AuthController {
 
     @PostMapping("/login")
     public Session login(@Valid @RequestBody Login form, HttpServletRequest request, HttpServletResponse response) {
-        String address = address(request);
+        String address = SessionCookies.address(request);
         String email = normalize(form.email());
         String visitor = visitor(address, email);
         var window = Duration.ofMinutes(15);
@@ -86,7 +84,7 @@ public class AuthController {
         Profile user = users.authenticate(form.email(), form.password());
         limiter.forget(visitor);
         Jwt jwt = sessions.start(user.id());
-        setCookie(request, response, jwt.getTokenValue(), SessionService.LIFETIME);
+        cookies.signIn(request, response, jwt);
         return new Session(user, jwt.getExpiresAt(), jwt.getId());
     }
 
@@ -94,7 +92,7 @@ public class AuthController {
     @PostMapping("/forgot-password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void forgotPassword(@Valid @RequestBody ForgotPassword form, HttpServletRequest request) {
-        String address = address(request);
+        String address = SessionCookies.address(request);
         String email = normalize(form.email());
         var window = Duration.ofHours(1);
         if (address != null) limiter.use("forgot " + address, 10, window);
@@ -108,9 +106,9 @@ public class AuthController {
                               HttpServletResponse response) {
         String email = normalize(resets.reset(form.token(), form.password()));
         // Wrong guesses before the reset must not block the first sign-in after it.
-        limiter.forget(visitor(address(request), email));
+        limiter.forget(visitor(SessionCookies.address(request), email));
         limiter.forget("login " + email);
-        setCookie(request, response, "", Duration.ZERO);
+        cookies.signOut(request, response);
     }
 
     @GetMapping("/session")
@@ -123,7 +121,7 @@ public class AuthController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void logout(@AuthenticationPrincipal Jwt jwt, HttpServletRequest request, HttpServletResponse response) {
         sessions.logout(jwt);
-        setCookie(request, response, "", Duration.ZERO);
+        cookies.signOut(request, response);
     }
 
     private static String normalize(String email) {
@@ -133,18 +131,4 @@ public class AuthController {
     private static String visitor(String address, String email) {
         return "login " + address + " " + email;
     }
-
-    // Vercel adds the visitor's address. Without it, count per email only, so visitors never block each other.
-    private static String address(HttpServletRequest request) {
-        String visitor = request.getHeader("X-Vercel-Forwarded-For");
-        return visitor == null || visitor.length() > 100 ? null : visitor;
-    }
-
-    private void setCookie(HttpServletRequest request, HttpServletResponse response, String token, Duration life) {
-        ResponseCookie cookie = ResponseCookie.from(SessionService.COOKIE, token)
-                .httpOnly(true).sameSite("Strict").secure(secure || request.isSecure())
-                .path("/api").maxAge(life).build();
-        response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
-    }
 }
-

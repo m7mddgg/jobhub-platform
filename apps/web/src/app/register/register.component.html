@@ -190,6 +190,8 @@
         Enter your details to join JobHub.
       </p>
 
+      <app-social-login [first]="true"/>
+
       <form (ngSubmit)="registerForm.valid && register()" #registerForm="ngForm">
 
         <!-- Personal Information -->
@@ -471,7 +473,7 @@
 
       <div class="auth-footer">
 
-        Already have an account? <a routerLink="/login">Sign In</a>
+        Already have an account? <a routerLink="/login">Sign In</a> · <a href="/privacy">Privacy</a>
 
       </div>
 

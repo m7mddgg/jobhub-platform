@@ -26,7 +26,8 @@ export class JobsComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   readonly auth = inject(AuthService);
   readonly saved = inject(SavedJobsService);
-  readonly savedOnly = inject(ActivatedRoute).snapshot.data['savedOnly'] === true;
+  private readonly route = inject(ActivatedRoute).snapshot;
+  readonly savedOnly = this.route.data['savedOnly'] === true;
 
   readonly names = SOURCES;
   readonly sources = (Object.keys(SOURCES) as ExternalSource[]).filter(source => source !== 'AiTrainer');
@@ -73,6 +74,8 @@ export class JobsComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    // Pages such as /freelance-jobs/writing link here with a search.
+    this.query.set(this.route.queryParamMap?.get('q')?.slice(0, 100) ?? '');
     if (this.savedOnly) return;
     this.loadJobs();
     // Add new projects and remove closed ones while the page stays open.

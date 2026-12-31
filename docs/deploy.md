@@ -32,13 +32,26 @@ Railway blocks SMTP on its free plans, and most email services need a domain you
 
 After changing the script, use **Deploy > Manage deployments > Edit > New version** to keep the same address.
 
+## Google and LinkedIn sign-in
+
+Both are optional. Each needs an ID and a secret from its own website, set on the Java service. The buttons appear after the website is added to `SIGN_IN_WITH` in [social-login.component.ts](../apps/web/src/app/social/social-login.component.ts) and the web project is deployed again. Replace `WEB` below with your web address.
+
+- **Google** — in [Google Auth Platform](https://console.cloud.google.com/auth/overview) create a project, choose the audience **External** and add the home page `WEB`, the privacy page `WEB/privacy` and your domain under **Branding**. Under **Clients** create a **Web application** with the redirect address `WEB/api/auth/social/google/callback`. Choose **Publish app** under **Audience**, or only test users can sign in. Set `JOBHUB_GOOGLE_ID` and `JOBHUB_GOOGLE_SECRET`.
+- **LinkedIn** — in the [developer portal](https://www.linkedin.com/developers/apps) create an app. It needs a LinkedIn company page and a logo. Request **Sign In with LinkedIn using OpenID Connect** under **Products**. Under **Auth** add the redirect address `WEB/api/auth/social/linkedin/callback`. Set `JOBHUB_LINKEDIN_ID` and `JOBHUB_LINKEDIN_SECRET`.
+
+A Neon database without a `social_logins` table needs [neon-add-social-logins.sql](../apps/api/db/neon-add-social-logins.sql) first.
+
+## Search engines
+
+[page.js](../apps/web/api/page.js) is a Vercel function that serves `/sitemap.xml`, `/privacy`, `/freelance-jobs` and `/ai-training-jobs` as plain HTML, in English and Arabic. It reads `JOBHUB_API_ORIGIN`, and Vercel keeps each page for an hour. Fields and their keywords are in [topics.js](../apps/web/seo/topics.js). To register the site, add it as a **URL prefix** in [Google Search Console](https://search.google.com/search-console), put the verification file in `apps/web/public`, deploy, and submit `sitemap.xml`.
+
 ## Database
 
 The following scripts apply only to SQL Server installations.
 
 - **New installation** — provision a dedicated, empty SQL Server database. Select it explicitly and run [bootstrap.sql](../apps/api/db/bootstrap.sql) as a schema administrator. The script refuses system databases and databases with user tables. It creates no users, sample records or credentials.
 - **Existing Windows installation** — back up the installation. Use [upgrade-jobhub.sql](../apps/api/db/upgrade-jobhub.sql) only for a pre-existing `jobhub_db` with the three original tables. Review existing column types and unique keys first. Do not run both scripts on a new installation.
-- Use a separate runtime login with the minimum data access needed for the eight application tables. Require encrypted connections with a valid server certificate. Restrict database network access to the Java host. Use the dbo default schema. Keep backups and exported rows outside Git.
+- Use a separate runtime login with the minimum data access needed for the nine application tables. Require encrypted connections with a valid server certificate. Restrict database network access to the Java host. Use the dbo default schema. Keep backups and exported rows outside Git.
 
 ## 1. Java service
 

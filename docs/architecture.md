@@ -23,6 +23,7 @@ All routes start with `/api`. The server resolves ownership from the signed-in s
 | `/auth/csrf`, `/auth/session` | GET | Obtain the write token or restore the session |
 | `/auth/register`, `/auth/confirm-email` | POST | Email a confirmation link, then create the user from it |
 | `/auth/login`, `/auth/logout` | POST | Start a session or revoke it |
+| `/auth/social/{google or linkedin}`, `…/callback` | GET | Send the visitor to the provider, then sign them in |
 | `/auth/forgot-password`, `/auth/reset-password` | POST | Email a reset link, then set a new password with it |
 | `/users/me`, `/users/me/cv` | GET, PUT | Current profile and a private PDF up to 2 MiB |
 | `/jobs/external` | GET | Public feed combined from all sources |
@@ -51,6 +52,10 @@ A listing disappears when its website stops returning it, or 60 days after it wa
 
 Every card names its source and links to the original page. An aitrainer.work card opens the platform itself from the Apply button and keeps a link to its aitrainer.work page, which their terms require. Only add a website that offers an official feed or API and allows this use.
 
+## Pages for search engines
+
+The Angular app needs JavaScript and a running API, so a Vercel function serves plain pages for each field and AI training platform. They list projects from all sources with links to the original page. There is no page per job and no job markup for Google Jobs: the feeds hold only a summary, Remotive forbids sending its jobs to Google Jobs, and copied job pages count as spam. A page with fewer than three projects asks search engines to skip it.
+
 ## Why closed jobs remain in history
 
 A close operation sets `closed_at`. Active listings exclude that row. A private history lookup retrieves titles and companies for the current user's application IDs, including closed jobs. Saved entries have a snapshot so a listing can be recognized and removed even after it becomes unavailable. Applications for remote jobs are handled by the external provider.
@@ -60,6 +65,8 @@ A close operation sets `closed_at`. Active listings exclude that row. A private 
 After login the browser sends the HttpOnly JWT cookie for the `/api` path. The API validates the live session, JWT and current role. The client sends the expected session ID in `X-JobHub-Session` to avoid stale tabs writing to another account. For mutations the interceptor reads a CSRF token and sends it in `X-XSRF-TOKEN`. The server revokes the session on logout.
 
 A sign-up waits in `pending_accounts` with a hashed password for up to 24 hours. The user row appears only after someone opens the emailed link and presses the button, so nobody can hold an account under another person's address. The first link opened for an address decides, and its other links stop working.
+
+Google and LinkedIn sign-in uses the authorization code flow on the server. A short-lived cookie ties the answer to the browser that started it. `social_logins` stores the provider's account number, so a later change of email keeps the same account. The first sign-in joins an existing account only when the provider confirmed the email address. Both providers share a name and an email address, and nothing about skills or experience.
 
 A password reset link works once, for 30 minutes. The database keeps only the SHA-256 of its code. The code sits after `#` in the address, so it never appears in server logs. The API answers before it looks for the account, so neither the answer nor its speed shows who is registered. A new password revokes every session and every other link of that account. Emails never contain text from a form, because a stranger can type someone else's address there.
 

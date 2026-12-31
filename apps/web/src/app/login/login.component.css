@@ -426,6 +426,8 @@
   text-decoration: none;
 }
 
+.auth-footer .privacy { color: #52627b; font-weight: 500; }
+
 .auth-footer a:hover {
   color: #1d4ed8;
   text-decoration: underline;

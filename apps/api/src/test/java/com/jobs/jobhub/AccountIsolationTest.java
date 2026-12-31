@@ -14,6 +14,9 @@ import com.jobs.jobhub.service.AccountMail;
 import com.jobs.jobhub.service.RemoteJobService;
 import com.jobs.jobhub.source.ExternalJob;
 import com.jobs.jobhub.service.SessionService;
+import com.jobs.jobhub.service.SocialClient;
+import com.jobs.jobhub.service.SocialClient.Person;
+import com.jobs.jobhub.service.SocialProvider;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -60,6 +63,7 @@ class AccountIsolationTest {
     @Autowired PendingAccountRepository pending;
     @MockitoBean RemoteJobService remotive;
     @MockitoBean AccountMail mail;
+    @MockitoBean SocialClient social;
     @LocalServerPort int port;
 
     @Test
@@ -141,6 +145,77 @@ class AccountIsolationTest {
         owner.post("/auth/reset-password", newPassword(older), 410);
         owner.post("/auth/login", Map.of("email", email, "password", PASSWORD), 401);
         owner.post("/auth/login", Map.of("email", email, "password", "A-new-Password-9"), 200);
+    }
+
+    // Opens the button's address and returns where the visitor lands after the provider sends them back.
+    private String signInWith(Browser client, SocialProvider provider, Person person) throws Exception {
+        var state = org.mockito.ArgumentCaptor.forClass(String.class);
+        clearInvocations(social);
+        when(social.enabled(provider)).thenReturn(true);
+        when(social.signInAddress(eq(provider), anyString(), anyString())).thenReturn("https://provider.example.org/");
+        when(social.person(eq(provider), eq("one-time"), anyString())).thenReturn(person);
+        client.send("GET", "/auth/social/" + provider, null, false, 302);
+        verify(social).signInAddress(eq(provider), state.capture(), anyString());
+        return landing(client, "/auth/social/" + provider + "/callback?code=one-time&state=" + state.getValue());
+    }
+
+    private String landing(Browser client, String path) throws Exception {
+        return client.send("GET", path, null, false, 302).headers().firstValue("location").orElseThrow()
+                .replace("http://localhost:4200", "");
+    }
+
+    @Test
+    void googleAndLinkedInFillInANewAccountAndOpenTheSameOneLater() throws Exception {
+        var client = new Browser();
+        var person = new Person("g-1", "Social@Example.org", true, "Titi", "Example");
+        assertEquals("/profile?welcome=google", signInWith(client, SocialProvider.google, person));
+        var profile = client.get(PROFILE, 200);
+        assertEquals("Titi", profile.get("firstName").asString());
+        assertEquals("social@example.org", profile.get("email").asString());
+        assertEquals("USER", profile.get("role").asString());
+        int id = profile.get("id").intValue();
+
+        var again = new Browser();
+        var renamed = new Person("g-1", "new-address@example.org", true, "Other", "Name");
+        assertEquals("/jobs", signInWith(again, SocialProvider.google, renamed));
+        assertEquals(id, again.get(PROFILE, 200).get("id").intValue());
+        var other = new Browser();
+        assertEquals("/jobs", signInWith(other, SocialProvider.linkedin,
+                new Person("l-1", "social@example.org", true, "Titi", "Example")));
+        assertEquals(id, other.get(PROFILE, 200).get("id").intValue());
+
+        var owner = new Browser();
+        int ownerId = owner.join("password-owner@example.org");
+        assertEquals("/jobs", signInWith(new Browser(), SocialProvider.google,
+                new Person("g-2", "password-owner@example.org", true, "X", "Y")));
+        assertEquals(ownerId, owner.login("password-owner@example.org"));
+        assertEquals("Member", owner.get(PROFILE, 200).get("firstName").asString());
+    }
+
+    @Test
+    void socialSignInNeedsAConfirmedEmailAndTheBrowserThatStartedIt() throws Exception {
+        String email = "target@example.org";
+        new Browser().join(email);
+        for (var person : List.of(new Person("l-9", email, false, "A", "B"), new Person("l-9", "", true, "A", "B"))) {
+            var thief = new Browser();
+            assertEquals("/login?notice=email", signInWith(thief, SocialProvider.linkedin, person));
+            thief.get(PROFILE, 401);
+        }
+        var client = new Browser();
+        when(social.enabled(SocialProvider.google)).thenReturn(true);
+        when(social.signInAddress(any(), anyString(), anyString())).thenReturn("https://provider.example.org/");
+        clearInvocations(social);
+        String callback = "/auth/social/google/callback?code=one-time&state=";
+        assertEquals("/login?notice=failed", landing(client, callback + "guess"));
+        assertEquals("/login?notice=failed", landing(client, callback));
+        client.send("GET", "/auth/social/google", null, false, 302);
+        assertEquals("/login?notice=failed", landing(client, callback + "guess"));
+        verify(social, never()).person(any(), anyString(), anyString());
+        client.get(PROFILE, 401);
+
+        when(social.enabled(SocialProvider.google)).thenReturn(false);
+        assertEquals("/login?notice=failed", landing(client, "/auth/social/google"));
+        client.get("/auth/social/other", 400);
     }
 
     private String confirmation(Browser client, Map<String, Object> form) throws Exception {

@@ -73,7 +73,7 @@ public class UserServiceImpl implements UserService {
         return password.getBytes(StandardCharsets.UTF_8).length > 72;
     }
 
-    private static String normalize(String email) {
+    static String normalize(String email) {
         return email.strip().toLowerCase(Locale.ROOT);
     }
 

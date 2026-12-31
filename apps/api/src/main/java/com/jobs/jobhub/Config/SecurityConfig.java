@@ -45,7 +45,8 @@ public class SecurityConfig {
     }
 
     private BearerTokenAuthenticationToken fromCookie(HttpServletRequest request) {
-        if (PUBLIC.contains(request.getServletPath())) return null;
+        String path = request.getServletPath();
+        if (PUBLIC.contains(path) || path.startsWith("/api/auth/social/")) return null;
         Cookie cookie = WebUtils.getCookie(request, SessionService.COOKIE);
         if (cookie == null || cookie.getValue().isBlank()) return null;
         return new BearerTokenAuthenticationToken(cookie.getValue());
@@ -90,7 +91,8 @@ public class SecurityConfig {
                 .addFilterAfter(sessionCheck, BearerTokenAuthenticationFilter.class)
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/auth/csrf", "/api/jobs/external", "/api/auth/session").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/auth/csrf", "/api/jobs/external", "/api/auth/session",
+                                "/api/auth/social/*", "/api/auth/social/*/callback").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login",
                                 "/api/auth/forgot-password", "/api/auth/reset-password",
                                 "/api/auth/confirm-email").permitAll()

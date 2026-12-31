@@ -47,6 +47,14 @@ BEGIN
     CREATE INDEX ix_pending_email ON dbo.pending_accounts(email);
 END;
 
+IF OBJECT_ID(N'dbo.social_logins', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.social_logins (
+        id varchar(300) NOT NULL PRIMARY KEY,
+        user_id int NOT NULL
+    );
+END;
+
 IF OBJECT_ID(N'dbo.user_resumes', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.user_resumes (

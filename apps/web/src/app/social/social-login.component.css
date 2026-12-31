@@ -1,0 +1,38 @@
+.social { display: flex; flex-direction: column; margin-top: 20px; }
+.social.first { flex-direction: column-reverse; margin: 0 0 24px; }
+
+.or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  font-size: 13px;
+}
+
+.first .or { margin: 20px 0 0; }
+
+.or::before, .or::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid #e2e8f0;
+}
+
+.buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.buttons a {
+  flex: 1 1 190px;
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  padding: 10px 14px;
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.buttons a:hover { background: #f8fafc; border-color: #94a3b8; }
+.buttons a[aria-busy="true"] { color: #475569; cursor: progress; }
+.wait { margin-top: 10px; font-size: 13px; }

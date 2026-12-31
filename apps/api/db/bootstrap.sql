@@ -66,6 +66,11 @@ CREATE TABLE dbo.pending_accounts (
 );
 CREATE INDEX ix_pending_email ON dbo.pending_accounts(email);
 
+CREATE TABLE dbo.social_logins (
+    id varchar(300) NOT NULL PRIMARY KEY,
+    user_id int NOT NULL REFERENCES dbo.users(id)
+);
+
 CREATE TABLE dbo.user_resumes (
     user_id int NOT NULL PRIMARY KEY REFERENCES dbo.users(id),
     pdf varbinary(max) NOT NULL
