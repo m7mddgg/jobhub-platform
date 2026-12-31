@@ -18,6 +18,7 @@ import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.junit.jupiter.api.Assertions.*;
@@ -26,6 +27,7 @@ import static org.mockito.Mockito.*;
 class AssistantServiceTest {
     private final ObjectMapper json = new ObjectMapper();
     private final List<JsonNode> requests = new ArrayList<>();
+    private final List<String> keys = new ArrayList<>();
     private final ArrayDeque<String> answers = new ArrayDeque<>();
     private final ExternalJob java = job(Source.Freelancer, 1, "Java API", null, "java", "spring");
     private final ExternalJob script = job(Source.Jobicy, 2, "Store page", "Egypt, Jordan", "javascript");
@@ -43,6 +45,7 @@ class AssistantServiceTest {
     void start() throws Exception {
         server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
         server.createContext("/", exchange -> {
+            keys.add(exchange.getRequestHeaders().getFirst("Authorization"));
             requests.add(json.readTree(exchange.getRequestBody().readAllBytes()));
             String answer = answers.remove();
             byte[] body = answer.getBytes(UTF_8);
@@ -54,8 +57,10 @@ class AssistantServiceTest {
         server.start();
         var remote = mock(RemoteJobService.class);
         when(remote.getFeed()).thenReturn(new RemoteJobService.Feed(List.of(java, script, writer, abroad), Instant.now(), false, List.of()));
-        var model = new ChatModel("http://localhost:" + server.getAddress().getPort() + "/chat", "hidden-key", "first, second", "low");
-        assistant = new AssistantService(model, remote, json);
+        String url = "http://localhost:" + server.getAddress().getPort() + "/chat";
+        var settings = Map.of("JOBHUB_AI_URL", url, "JOBHUB_AI_KEY", "hidden-key", "JOBHUB_AI_MODEL", "first, second", "JOBHUB_AI_EFFORT", "low",
+                "JOBHUB_AI_URL_2", url, "JOBHUB_AI_KEY_2", "spare-key", "JOBHUB_AI_MODEL_2", "spare");
+        assistant = new AssistantService(new ChatModel(settings::get), remote, json);
     }
 
     @AfterEach
@@ -122,12 +127,21 @@ class AssistantServiceTest {
 
     @Test
     void reportsAnOutageAndAnEmptyAnswer() {
-        answers.addAll(List.of("busy", "busy"));
+        answers.addAll(List.of("busy", "busy", "busy"));
         assertEquals(503, assertThrows(ResponseStatusException.class, () -> assistant.answer(ask("hi"))).getStatusCode().value());
-        answers.add(text("  "));
+        answers.addAll(List.of(text("  "), text(""), text("")));
         assertThrows(ResponseStatusException.class, () -> assistant.answer(ask("hi")));
         answers.add(text("Hello"));
         assertEquals("Hello", assistant.answer(ask("hi")).get(0).text());
+    }
+
+    @Test
+    void asksTheSecondProviderWithItsOwnKey() {
+        answers.addAll(List.of("busy", "busy", text("Hello")));
+        assertEquals("Hello", assistant.answer(ask("hi")).get(0).text());
+        assertEquals(List.of("Bearer hidden-key", "Bearer hidden-key", "Bearer spare-key"), keys);
+        assertTrue(requests.get(2).path("reasoning_effort").isMissingNode());
+        assertFalse(new ChatModel(Map.of("JOBHUB_AI_KEY", "a-key", "JOBHUB_AI_MODEL", "a-model")::get).enabled());
     }
 
     @Test
