@@ -37,14 +37,6 @@
           }
         </select>
       </div>
-      @if (!savedOnly) {
-        <p class="search-links">
-          Also look on
-          @for (link of searchLinks(); track link.name) {
-            <a [href]="link.url" target="_blank" rel="noopener noreferrer"><bdi>{{ link.name }}</bdi> ↗</a>
-          }
-        </p>
-      }
     </div>
     <div class="hero-decoration"></div>
   </section>
@@ -169,7 +161,7 @@
           }
           @if (job.source !== 'JobHub') {
             <a class="apply-button external" [href]="job.url" target="_blank" rel="noopener noreferrer">
-              View &amp; apply on {{ names[job.source] }} ↗
+              View &amp; apply on {{ names[job.source] }}
             </a>
           } @else {
             <p class="closed">JobHub no longer lists its own jobs.</p>

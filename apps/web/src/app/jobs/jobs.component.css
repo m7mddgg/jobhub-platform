@@ -645,7 +645,6 @@
   font-weight: 700;
 }
 .jobs-container > p { margin-bottom: 16px; }
-.hero-content .search-links { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 12px; max-width: none; }
 .job-location { margin-top: 8px; font-size: 12px; overflow-wrap: anywhere; }
 .show-more {
   display: block;

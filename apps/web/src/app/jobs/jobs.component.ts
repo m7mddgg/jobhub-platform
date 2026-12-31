@@ -60,18 +60,6 @@ export class JobsComponent implements OnInit {
   });
   readonly visible = computed(() => this.results().slice(0, this.limit()));
 
-  // These websites have no open feed we can show, so open them directly, with the same search when possible.
-  readonly searchLinks = computed(() => {
-    const query = encodeURIComponent(this.query().trim());
-    return [
-      {name: 'Upwork', url: 'https://www.upwork.com/nx/search/jobs/?q=' + query},
-      {name: 'مستقل', url: 'https://mostaql.com/projects?keyword=' + query},
-      {name: 'نفذلي', url: 'https://nafezly.com/projects'},
-      {name: 'Appen Experts (CrowdGen)', url: 'https://experts.appen.com/login'},
-      {name: 'Freelancer.com', url: 'https://www.freelancer.com/search/projects?q=' + query}
-    ];
-  });
-
   constructor() {
     // The page can open before the saved session arrives.
     effect(() => {

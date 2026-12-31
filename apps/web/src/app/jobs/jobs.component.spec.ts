@@ -102,20 +102,6 @@ describe('JobsComponent', () => {
     expect(dom.querySelector('.jobs-footer').textContent).toContain('CC BY 4.0');
   });
 
-  it('links to websites without a feed, with the same search when possible', () => {
-    const fixture = openFeed();
-    fixture.componentInstance.search('c# & sql');
-    fixture.detectChanges();
-    const links = [...fixture.nativeElement.querySelectorAll('.search-links a')] as HTMLAnchorElement[];
-    expect(links.map(link => link.href)).toEqual([
-      'https://www.upwork.com/nx/search/jobs/?q=c%23%20%26%20sql',
-      'https://mostaql.com/projects?keyword=c%23%20%26%20sql',
-      'https://nafezly.com/projects',
-      'https://experts.appen.com/login',
-      'https://www.freelancer.com/search/projects?q=c%23%20%26%20sql'
-    ]);
-  });
-
   it('shows long lists in steps and starts again after a new search', () => {
     const jobs = Array.from({length: 60}, (_, i) => ({...jobicy, id: i + 1}));
     const fixture = openFeed(false, {...feed, jobs});
