@@ -15,6 +15,7 @@ import tools.jackson.databind.JsonNode;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -26,13 +27,16 @@ public class ChatModel {
     private final String url;
     private final String key;
     private final List<String> models;
+    private final String effort;
     private final RestClient client;
 
     public ChatModel(@Value("${JOBHUB_AI_URL:https://openrouter.ai/api/v1/chat/completions}") String url,
-                     @Value("${JOBHUB_AI_KEY:}") String key, @Value("${JOBHUB_AI_MODEL:}") String models) {
+                     @Value("${JOBHUB_AI_KEY:}") String key, @Value("${JOBHUB_AI_MODEL:}") String models,
+                     @Value("${JOBHUB_AI_EFFORT:}") String effort) {
         this.url = url.strip();
         this.key = key.strip();
         this.models = Arrays.stream(models.split(",")).map(String::strip).filter(name -> !name.isEmpty()).toList();
+        this.effort = effort.strip();
         var http = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(Duration.ofSeconds(5)).build();
         var factory = new JdkClientHttpRequestFactory(http);
         factory.setReadTimeout(Duration.ofSeconds(35));
@@ -48,13 +52,16 @@ public class ChatModel {
 
     // Returns the model's message, which holds a text or asks for a tool.
     public JsonNode answer(List<Object> messages, List<Object> tools, boolean mayUseTools) {
+        var request = new HashMap<String, Object>(Map.of("messages", messages, "tools", tools,
+                "tool_choice", mayUseTools ? "auto" : "none", "max_tokens", 1500));
+        // How long the model thinks before it answers. Not every model knows this setting.
+        if (!effort.isEmpty()) request.put("reasoning_effort", effort);
         for (String model : models) {
+            request.put("model", model);
             try {
                 var answer = client.post().uri(url).contentType(MediaType.APPLICATION_JSON)
                         .header("Authorization", "Bearer " + key)
-                        .body(Map.of("model", model, "messages", messages, "tools", tools,
-                                "tool_choice", mayUseTools ? "auto" : "none", "max_tokens", 2000))
-                        .retrieve().body(JsonNode.class);
+                        .body(request).retrieve().body(JsonNode.class);
                 var message = answer == null ? null : answer.path("choices").path(0).path("message");
                 if (message != null && message.isObject()) return message;
                 log.warn("Model {} sent no message", model);

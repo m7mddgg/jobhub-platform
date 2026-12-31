@@ -54,7 +54,7 @@ class AssistantServiceTest {
         server.start();
         var remote = mock(RemoteJobService.class);
         when(remote.getFeed()).thenReturn(new RemoteJobService.Feed(List.of(java, script, writer, abroad), Instant.now(), false, List.of()));
-        var model = new ChatModel("http://localhost:" + server.getAddress().getPort() + "/chat", "hidden-key", "first, second");
+        var model = new ChatModel("http://localhost:" + server.getAddress().getPort() + "/chat", "hidden-key", "first, second", "low");
         assistant = new AssistantService(model, remote, json);
     }
 
@@ -89,7 +89,9 @@ class AssistantServiceTest {
         assertNull(parts.get(2).job());
 
         var second = requests.get(1).path("messages");
-        assertEquals("keep", second.path(2).path("extra").asString());
+        assertEquals("c1", second.path(2).path("tool_calls").path(0).path("id").asString());
+        assertTrue(second.path(2).path("extra").isMissingNode());
+        assertEquals("low", requests.get(1).path("reasoning_effort").asString());
         String found = second.path(3).path("content").asString();
         // "java" is not "javascript", and a job for the USA only is not for a visitor in Egypt.
         assertTrue(found.startsWith("[1] Java API") && !found.contains("Store page") && !found.contains("Developer"), found);
@@ -147,5 +149,8 @@ class AssistantServiceTest {
         assertEquals("", parts.get(1).text());
         assertEquals("Java API again\nThe Arabic Writer one pays well", parts.get(2).text());
         assertSame(writer, AssistantService.finish("Arabic Writer suits you", jobs).get(0).job());
+        var marked = AssistantService.finish("Look at this one 【2†source】", jobs).get(0);
+        assertSame(script, marked.job());
+        assertEquals("Look at this one", marked.text());
     }
 }

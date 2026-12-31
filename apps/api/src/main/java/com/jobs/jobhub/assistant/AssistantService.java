@@ -27,11 +27,11 @@ import java.util.regex.Pattern;
 public class AssistantService {
     private static final int HISTORY = 14;
     private static final int SEARCHES = 3;
-    private static final int RESULTS = 12;
+    private static final int RESULTS = 8;
     private static final int CARDS = 5;
     private static final Duration PATIENCE = Duration.ofSeconds(70);
-    // [3] or [3, 5]. Some models use other brackets or Arabic commas.
-    private static final Pattern MARKER = Pattern.compile("[\\[【]\\s*#?(\\d{1,3}(?:\\s*[,،]\\s*#?\\d{1,3})*)\\s*[]】]");
+    // [3] or [3, 5]. Some models use other brackets, Arabic commas or a mark for sources, such as 【3†source】.
+    private static final Pattern MARKER = Pattern.compile("[\\[【]\\s*#?(\\d{1,3}(?:\\s*[,،]\\s*#?\\d{1,3})*)\\s*(?:†[^]】]*)?[]】]");
 
     private static final String RULES = """
             You are the assistant of JobHub, a free website that collects open freelance projects, contracts and paid \
@@ -127,8 +127,8 @@ public class AssistantService {
             var message = model.answer(messages, TOOLS, mayUseTools);
             var calls = message.path("tool_calls");
             if (!mayUseTools || !calls.isArray() || calls.isEmpty()) return finish(message.path("content").asString(""), numbered);
-            // Some models need their own message back unchanged, including parts that are only for them.
-            messages.add(message);
+            // Calls go back unchanged, because some models add a signature to them. Other fields can upset the next model.
+            messages.add(Map.of("role", "assistant", "content", message.path("content").asString(""), "tool_calls", calls));
             for (var call : calls) {
                 messages.add(Map.of("role", "tool", "tool_call_id", call.path("id").asString(""),
                         "content", search(call.path("function"), feed, numbered)));
@@ -172,9 +172,9 @@ public class AssistantService {
 
     private static String describe(int number, ExternalJob job) {
         return "[" + number + "] " + job.title() + " | " + job.company() + " | pay: " + value(job.salary())
-                + " | type: " + value(job.jobType()) + " | open to: " + (job.location() == null ? "everyone" : limit(job.location(), 80))
-                + " | skills: " + limit(String.join(", ", job.tags()), 120)
-                + (job.description() == null ? "" : " | " + limit(job.description(), 220));
+                + " | type: " + value(job.jobType()) + " | open to: " + (job.location() == null ? "everyone" : limit(job.location(), 60))
+                + " | skills: " + limit(String.join(", ", job.tags()), 80)
+                + (job.description() == null ? "" : " | " + limit(job.description(), 140));
     }
 
     // Turns "[3] fits your experience" into the card of job 3. Numbers that no search returned disappear.
