@@ -103,7 +103,11 @@
           <span class="job-type" [class.freelance]="job.jobType?.toUpperCase() === 'FREELANCE'">
             {{ (job.jobType || 'Not specified').split('_').join(' ') | titlecase }}
           </span>
-          <span class="job-id">{{ job.source === 'JobHub' ? 'JobHub' : names[job.source] }}</span>
+          @if (job.source === 'AiTrainer') {
+            <a class="job-id" [href]="job.url" target="_blank" rel="noopener noreferrer">{{ names[job.source] }}</a>
+          } @else {
+            <span class="job-id">{{ job.source === 'JobHub' ? 'JobHub' : names[job.source] }}</span>
+          }
         </div>
         <div class="job-details">
           <div class="detail-item">
@@ -160,8 +164,8 @@
             <p class="saved-date">Saved <time [attr.datetime]="job.savedAt">{{ job.savedAt | date:'MMM d, y' }}</time></p>
           }
           @if (job.source !== 'JobHub') {
-            <a class="apply-button external" [href]="job.url" target="_blank" rel="noopener noreferrer">
-              View &amp; apply on {{ names[job.source] }}
+            <a class="apply-button external" [href]="job.applyUrl || job.url" target="_blank" rel="noopener noreferrer">
+              View &amp; apply on {{ job.applyUrl ? job.company : names[job.source] }}
             </a>
           } @else {
             <p class="closed">JobHub no longer lists its own jobs.</p>

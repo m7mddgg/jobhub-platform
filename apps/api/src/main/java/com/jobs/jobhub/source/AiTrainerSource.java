@@ -13,7 +13,8 @@ import java.util.List;
 import java.util.regex.Pattern;
 
 // Open roles on micro1, Mercor, Turing, DataAnnotation and similar platforms.
-// aitrainer.work collects them and publishes the list under CC BY 4.0. Every role must link to the URL it gives.
+// aitrainer.work collects them and publishes the list under CC BY 4.0. Every role must link to its url there.
+// The Apply button uses apply_url, which opens the platform itself.
 @Component
 public class AiTrainerSource implements JobSource {
     static final String COUNTRY = "Egypt";
@@ -27,7 +28,7 @@ public class AiTrainerSource implements JobSource {
     record Response(List<Item> jobs) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record Item(String id, String url, String title, String company, String platform, String pay_text,
+    record Item(String id, String url, String apply_url, String title, String company, String platform, String pay_text,
                 String pay_model, String employment_type, String domain, List<String> required_skills,
                 List<String> search_tags, List<String> geographic_restrictions, List<String> eligible_countries,
                 OffsetDateTime first_seen) {}
@@ -55,7 +56,8 @@ public class AiTrainerSource implements JobSource {
                     item.employment_type() != null ? item.employment_type() : item.pay_model(),
                     countries.isEmpty() ? null : String.join(", ", countries), item.pay_text(), item.domain(),
                     skills.isEmpty() ? clean(item.search_tags()) : skills, item.url(), null,
-                    item.first_seen() == null ? null : item.first_seen().toInstant()));
+                    item.first_seen() == null ? null : item.first_seen().toInstant(),
+                    FeedTools.safeLink(item.apply_url()) ? item.apply_url() : null));
         }
         return jobs;
     }

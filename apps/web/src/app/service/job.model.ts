@@ -23,6 +23,8 @@ export type ExternalSource = keyof typeof SOURCES;
 export interface RemoteJob extends Pick<Job, 'id' | 'title' | 'company' | 'jobType' | 'location'> {
   source: ExternalSource;
   url: string;
+  // Opens the platform itself when url is a page on the website that lists it.
+  applyUrl?: string | null;
   category: string | null;
   tags: string[];
   salary: string | null;

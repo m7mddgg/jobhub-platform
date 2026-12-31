@@ -87,7 +87,8 @@ describe('JobsComponent', () => {
 
   it('filters AI training roles by platform', () => {
     const role = {...jobicy, source: 'AiTrainer', url: 'https://aitrainer.work/jobs/mercor/designer'};
-    const jobs = [jobicy, {...role, id: 1, company: 'micro1'}, {...role, id: 2, company: 'Mercor'}];
+    const applyUrl = 'https://work.mercor.com/explore?listingId=2';
+    const jobs = [jobicy, {...role, id: 1, company: 'micro1'}, {...role, id: 2, company: 'Mercor', applyUrl}];
     const fixture = openFeed(false, {...feed, jobs});
     const dom = fixture.nativeElement;
     const options = [...dom.querySelectorAll('optgroup option')] as HTMLOptionElement[];
@@ -98,7 +99,12 @@ describe('JobsComponent', () => {
     page.chooseSource('AiTrainer/Mercor');
     fixture.detectChanges();
     expect(page.results().map(job => job.company)).toEqual(['Mercor']);
-    expect(dom.querySelector('a.external').textContent).toContain('aitrainer.work');
+    expect(dom.querySelector('a.external').href).toBe(applyUrl);
+    expect(dom.querySelector('a.external').textContent).toContain('apply on Mercor');
+    expect(dom.querySelector('a.job-id').href).toBe(role.url);
+    page.chooseSource('AiTrainer/micro1');
+    fixture.detectChanges();
+    expect(dom.querySelector('a.external').href).toBe(role.url);
     expect(dom.querySelector('.jobs-footer').textContent).toContain('CC BY 4.0');
   });
 

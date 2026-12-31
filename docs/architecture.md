@@ -44,7 +44,7 @@ Each website is one class that implements [JobSource](../apps/api/src/main/java/
 | Remotive | Public API | 6 hours | Contracts and freelance roles |
 | aitrainer.work | Public API, CC BY 4.0 | 12 hours | AI training roles open to Egypt, 40 per platform (micro1, Mercor, Turing and others) |
 
-Every card names its source and links to the original page. Only add a website that offers an official feed or API and allows this use.
+Every card names its source and links to the original page. An aitrainer.work card opens the platform itself from the Apply button and keeps a link to its aitrainer.work page, which their terms require. Only add a website that offers an official feed or API and allows this use.
 
 ## Why closed jobs remain in history
 

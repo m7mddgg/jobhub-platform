@@ -80,12 +80,16 @@ final class FeedTools {
     }
 
     static boolean safeLink(String value, String host, String path) {
+        return safeLink(value) && host.equalsIgnoreCase(URI.create(value).getHost())
+                && URI.create(value).normalize().getPath().startsWith(path);
+    }
+
+    static boolean safeLink(String value) {
         if (value == null) return false;
         try {
             URI uri = URI.create(value);
-            return "https".equalsIgnoreCase(uri.getScheme()) && host.equalsIgnoreCase(uri.getHost())
-                    && uri.getUserInfo() == null && uri.getPort() == -1
-                    && uri.normalize().getPath().startsWith(path);
+            return "https".equalsIgnoreCase(uri.getScheme()) && uri.getHost() != null
+                    && uri.getUserInfo() == null && uri.getPort() == -1;
         } catch (IllegalArgumentException invalid) {
             return false;
         }

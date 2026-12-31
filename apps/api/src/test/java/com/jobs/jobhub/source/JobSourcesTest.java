@@ -123,8 +123,8 @@ class JobSourcesTest {
     @Test
     void readsAiTrainingRolesOpenToEgypt() {
         String feed = "{\"license\":\"CC-BY-4.0\",\"jobs\":[" + String.join(",",
-                role("a", "micro1", "[\"Remote\"]", ",\"pay_text\":\"$50-100/hr\",\"required_skills\":[\"Java\",\"Java\"]"),
-                role("b", "Turing", "[\"Egypt\",\"India\"]", ",\"pay_text\":null,\"required_skills\":null"),
+                role("a", "micro1", "[\"Remote\"]", ",\"pay_text\":\"$50-100/hr\",\"required_skills\":[\"Java\",\"Java\"],\"apply_url\":\"https://jobs.micro1.ai/post/1?referralCode=x\""),
+                role("b", "Turing", "[\"Egypt\",\"India\"]", ",\"pay_text\":null,\"required_skills\":null,\"apply_url\":\"javascript:alert(1)\""),
                 role("c", "micro1", "[\"Remote\",\"United States\"]", ""),
                 role("d", "Outlier", "[\"Slovakia\"]", ""),
                 role("e", "Mercor", "null", "").replace("https://aitrainer.work/", "https://aitrainer.work.example.org/")) + "]}";
@@ -135,6 +135,9 @@ class JobSourcesTest {
         assertEquals("hourly", first.jobType());
         assertEquals(List.of("Java"), first.tags());
         assertNull(first.location());
+        assertEquals("https://aitrainer.work/jobs/micro1/role?utm_source=jobhub", first.url());
+        assertEquals("https://jobs.micro1.ai/post/1?referralCode=x", first.applyUrl());
+        assertNull(jobs.get(1).applyUrl());
         assertEquals(Instant.parse("2026-11-25T04:52:43.708924Z"), first.postedAt());
         assertNull(jobs.get(1).salary());
         assertEquals("Egypt, India", jobs.get(1).location());
