@@ -158,6 +158,9 @@
   padding: 25px 4%;
 }
 
+/* Keeps the last line of a page clear of the assistant's button. */
+.with-assistant { padding-bottom: 90px; }
+
 router-outlet { display: contents; }
 
 @media (max-width: 1080px) {
@@ -195,6 +198,7 @@ router-outlet { display: contents; }
   .guest-links { gap: 2px; }
   .guest-links a { padding-inline: 11px; font-size: 13px; }
   .page-container { padding: 15px 3%; }
+  .with-assistant { padding-bottom: 80px; }
 }
 
 @media (max-width: 350px) {

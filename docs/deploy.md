@@ -75,6 +75,8 @@ Select a host for a long-running Java 17 process with outbound HTTPS access to t
 | `JOBHUB_COOKIE_SECURE` | `true` |
 | `JOBHUB_WEB_ORIGIN` | The exact HTTPS origin of the web preview, with no trailing slash or path |
 | `JOBHUB_PROXY_KEY` | The value from [Only the website may call the API](#only-the-website-may-call-the-api) |
+| `JOBHUB_AI_KEY`, `JOBHUB_AI_URL`, `JOBHUB_AI_MODEL` | Optional. The key, chat address and models of an AI provider for the job assistant, such as OpenRouter. Separate several models with commas. Existing databases need [neon-add-assistant.sql](../apps/api/db/neon-add-assistant.sql) first |
+| `JOBHUB_AI_DAILY` | Optional. How many questions the assistant answers a day, 300 by default |
 | `JOBHUB_MAIL_URL` | Optional. The Apps Script address from [Account emails](#account-emails) |
 | `PORT` | Assigned by the host. Defaults to 8080 |
 

@@ -23,7 +23,7 @@ for (const template of templates) {
   }
   // Every text that does not.
   const plain = template.replace(/<!--[\s\S]*?-->/g, '').replace(/\{\{[\s\S]*?\}\}/g, '').replace(/<[^>]*>/g, '\n')
-    .replace(/@(if|else|for|let|switch|case)[^{\n]*[{;]/g, '\n');
+    .replace(/@(if|else|for|let|switch|case|defer)[^{\n]*[{;]/g, '\n');
   for (const line of plain.split('\n')) {
     const text = line.trim();
     if (/[A-Za-z]{2}/.test(text) && !/^(JobHub|· Google|aitrainer\.work|\(?CC BY 4\.0\)?|&(copy|nbsp|zwnj);.*)/.test(text)) missing.add('(not translated) ' + text);

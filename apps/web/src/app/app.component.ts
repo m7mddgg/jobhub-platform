@@ -27,6 +27,11 @@ export class AppComponent {
     return /^\/jobs\b/.test(this.router.url);
   }
 
+  // Not on the forms for signing in, where the button would only be in the way.
+  get assisted(): boolean {
+    return !this.opening && (this.browsing || this.authService.isLoggedIn());
+  }
+
   logout(): void {
     if (this.loggingOut) return;
     this.loggingOut = true;

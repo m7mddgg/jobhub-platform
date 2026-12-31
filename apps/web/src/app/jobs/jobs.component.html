@@ -84,7 +84,7 @@
       @let id = key(job);
       <article class="job-card">
         <header class="job-header">
-          <div class="site-logo"><img #image [src]="logo(job)" (load)="fit(image)" width="40" height="40" loading="lazy" alt=""></div>
+          <app-site-logo [job]="job"/>
           <div class="job-heading">
             <h3 dir="auto">{{ job.title }}</h3>
             <p class="company" dir="auto">

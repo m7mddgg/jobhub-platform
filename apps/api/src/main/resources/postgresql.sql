@@ -71,6 +71,11 @@ CREATE TABLE IF NOT EXISTS sent_emails (
     sent_at timestamptz(6) NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS assistant_days (
+    day_date date PRIMARY KEY,
+    messages int NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS user_resumes (
     user_id int NOT NULL PRIMARY KEY REFERENCES users(id),
     pdf bytea NOT NULL

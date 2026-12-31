@@ -1,0 +1,56 @@
+package com.jobs.jobhub.assistant;
+
+import com.jobs.jobhub.model.SavedJob.Source;
+import com.jobs.jobhub.source.ExternalJob;
+
+import java.util.Comparator;
+import java.util.List;
+import java.util.regex.Pattern;
+
+// Finds projects for the assistant. The model translates what the visitor said into English search words.
+final class JobFinder {
+    enum Kind { ANY, FREELANCE, AI_TRAINING }
+
+    private static final String WORD = "\\p{L}\\p{N}";
+    private static final Pattern EVERYWHERE = Pattern.compile(
+            "(?i)worldwide|\\bglobal\\b|^(anywhere|remote)$|anywhere in the world|\\bemea\\b|\\bmena\\b|middle east");
+    // The same rule as ELSEWHERE in find-jobs.ts: some titles name the place, such as "Singer (Europe)".
+    private static final Pattern ELSEWHERE = Pattern.compile("\\((?:[^()]*[^()\\w])?(?:U\\.?S\\.?A?|UK|Canada|California|LATAM"
+            + "|Europe|France|Germany|Spain|Italy|Asia|India|Australia|South Africa)\\b[^()]*\\)");
+
+    private JobFinder() {}
+
+    static List<ExternalJob> find(List<ExternalJob> jobs, List<String> words, Kind kind, String country, int limit) {
+        var patterns = words.stream().map(String::strip).filter(word -> !word.isEmpty()).distinct().limit(10)
+                .map(JobFinder::pattern).toList();
+        record Found(ExternalJob job, int score) {}
+        // Equal scores keep the order of the page, which mixes the websites.
+        return jobs.stream().filter(job -> kind == Kind.ANY || (kind == Kind.AI_TRAINING) == (job.source() == Source.AiTrainer))
+                .filter(job -> openTo(job, country))
+                .map(job -> new Found(job, patterns.stream().mapToInt(word -> score(job, word)).sum()))
+                .filter(found -> patterns.isEmpty() || found.score() > 0)
+                .sorted(Comparator.comparingInt(Found::score).reversed())
+                .limit(limit).map(Found::job).toList();
+    }
+
+    static boolean openTo(ExternalJob job, String country) {
+        String place = job.location();
+        if (ELSEWHERE.matcher(job.title()).find() && !job.title().contains(country)) return false;
+        return place == null || place.isBlank() || EVERYWHERE.matcher(place).find()
+                || Pattern.compile("\\b" + Pattern.quote(country) + "\\b", Pattern.CASE_INSENSITIVE).matcher(place).find();
+    }
+
+    private static int score(ExternalJob job, Pattern word) {
+        // Remotive adds many loosely related tags.
+        String skills = job.source() == Source.Remotive ? "" : String.join(" | ", job.tags());
+        return (word.matcher(job.title()).find() ? 5 : 0)
+                + (word.matcher(skills + " | " + job.category() + " | " + job.company()).find() ? 3 : 0)
+                + (job.description() != null && word.matcher(job.description()).find() ? 1 : 0);
+    }
+
+    // Whole words, so "java" does not find "javascript".
+    private static Pattern pattern(String word) {
+        return Pattern.compile("(?<![" + WORD + "])" + Pattern.quote(word) + "(?:s|js|\\.js|ers?|ing)?(?![" + WORD + "+#])",
+                Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    }
+}

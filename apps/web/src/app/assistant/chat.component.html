@@ -1,0 +1,70 @@
+<section class="chat" role="dialog" aria-labelledby="chat-title" (keydown.escape)="closed.emit()">
+  <header>
+    <div class="about">
+      <h2 #title id="chat-title" tabindex="-1">{{ 'Job assistant' | tr }}</h2>
+      <p>{{ 'Finds projects that suit you' | tr }}</p>
+    </div>
+    @if (chat.messages().length) {
+      <button type="button" class="new" (click)="chat.clear()">{{ 'New chat' | tr }}</button>
+    }
+    <button type="button" class="close" [attr.aria-label]="'Close' | tr" (click)="closed.emit()">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </header>
+
+  <div #log class="log" role="log" tabindex="0" [attr.aria-label]="'Messages' | tr">
+    <div class="message">
+      <p class="bubble">{{ 'Hi! Tell me what you can do or what you are looking for, and I will search the open projects on JobHub for you.' | tr }}</p>
+    </div>
+    @if (!chat.messages().length) {
+      <div class="ideas">
+        @for (idea of ideas; track idea) {
+          <button type="button" (click)="use(idea)">{{ idea | tr }}</button>
+        }
+      </div>
+    }
+    @for (message of chat.messages(); track $index) {
+      <div class="message" [class.visitor]="message.visitor">
+        @for (part of message.parts; track $index) {
+          @if (part.job; as job) {
+            <article class="job">
+              @if (part.text) {
+                <p class="why" dir="auto">{{ part.text }}</p>
+              }
+              <div class="job-top">
+                <app-site-logo [job]="job"/>
+                <div>
+                  <h3 dir="auto">{{ job.title }}</h3>
+                  <p dir="auto"><bdi>{{ job.applyUrl ? job.company : names[job.source] }}</bdi> · <strong><bdi>{{ job.salary || ('Budget not stated' | tr) }}</bdi></strong></p>
+                </div>
+              </div>
+              <a [href]="job.applyUrl || job.url" target="_blank" rel="noopener noreferrer">
+                {{ 'Apply on {0}' | tr: job.applyUrl ? job.company : names[job.source] }}
+              </a>
+            </article>
+          } @else {
+            <p class="bubble" dir="auto">{{ part.text }}</p>
+          }
+        }
+      </div>
+    }
+    @if (chat.waiting()) {
+      <p class="bubble typing"><span class="hidden-text">{{ 'The assistant is looking…' | tr }}</span><i></i><i></i><i></i></p>
+    }
+    @if (chat.error(); as error) {
+      <p class="error-message" role="alert">{{ error | tr }} <button type="button" (click)="chat.ask()">{{ 'Retry' | tr }}</button></p>
+    }
+  </div>
+
+  <form (ngSubmit)="send()">
+    <textarea #input name="message" rows="1" maxlength="600" dir="auto" [placeholder]="'Write your message' | tr"
+              [attr.aria-label]="'Write your message' | tr" [ngModel]="draft()" (ngModelChange)="draft.set($event)"
+              (keydown.enter)="enter($event)"></textarea>
+    <button type="submit" [attr.aria-label]="'Send' | tr" [disabled]="!draft().trim() || chat.waiting()">
+      <svg class="flip" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+    </button>
+  </form>
+  <p class="note">{{ 'This is AI and it can be wrong. Read the project before you apply, and do not share private details.' | tr }}
+    <a [href]="'/privacy' | tr" target="_blank">{{ 'Privacy' | tr }}</a>
+  </p>
+</section>

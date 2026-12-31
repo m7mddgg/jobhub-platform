@@ -198,6 +198,7 @@ const PRIVACY = {
 <li>What you choose to add: phone number, specialization, skills, experience, a CV in PDF, and the projects you save.</li>
 <li>If you sign in with Google or LinkedIn: your name, your email address and the account number they give JobHub. JobHub never sees your Google or LinkedIn password and cannot post or read anything in those accounts.</li>
 </ul>
+<p>If you use the job assistant, your messages go to an artificial intelligence service that writes the answer, without your name or email address. JobHub does not store the messages and only counts how many arrive each day. Please do not write private details there.</p>
 <h2>Why</h2>
 <p>Only to run your account: to sign you in, show your profile and saved projects, and send the emails you ask for, such as a link for a new password. JobHub shows no ads, uses no tracking or analytics, and does not sell your data or give it to the websites that list projects.</p>
 <h2>Cookies</h2>
@@ -219,6 +220,7 @@ const PRIVACY = {
 <li>اللي تختار تضيفه: رقم الموبايل والتخصص والمهارات والخبرة وملف CV بصيغة PDF والمشاريع اللي تحفظها.</li>
 <li>لو دخلت بحساب Google أو LinkedIn: اسمك وإيميلك ورقم الحساب اللي بيدّوه لـJobHub. JobHub مش بيشوف كلمة سر Google أو LinkedIn، ومش بيقدر يقرا أو ينشر أي حاجة في الحسابات دي.</li>
 </ul>
+<p>لو استخدمت مساعد الشغل، رسايلك بتتبعت لخدمة ذكاء اصطناعي بتكتب الرد، من غير اسمك ولا إيميلك. JobHub مش بيحفظ الرسايل، وبيعد بس كام رسالة وصلت في اليوم. من فضلك ماتكتبش فيها بيانات خاصة.</p>
 <h2>ليه</h2>
 <p>عشان حسابك يشتغل بس: يدخّلك، ويعرض ملفك الشخصي ومشاريعك المحفوظة، ويبعتلك الإيميلات اللي تطلبها زي لينك كلمة سر جديدة. مفيش إعلانات ولا تتبّع ولا إحصائيات عنك، وJobHub مش بيبيع بياناتك ولا بيدّيها للمواقع اللي بتنشر المشاريع.</p>
 <h2>الكوكيز</h2>

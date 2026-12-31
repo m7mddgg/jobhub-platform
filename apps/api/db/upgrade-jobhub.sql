@@ -31,6 +31,14 @@ BEGIN
     );
 END;
 
+IF OBJECT_ID(N'dbo.assistant_days', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.assistant_days (
+        day_date date NOT NULL PRIMARY KEY,
+        messages int NOT NULL
+    );
+END;
+
 IF OBJECT_ID(N'dbo.login_sessions', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.login_sessions (

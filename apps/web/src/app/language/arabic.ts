@@ -296,5 +296,29 @@ export const ARABIC = new Map(Object.entries({
   'Delete forever': 'امسح نهائي',
   'Cancel': 'إلغاء',
   'No members match.': 'مفيش أعضاء مطابقين.',
-  'Show more': 'اعرض أكتر'
+  'Show more': 'اعرض أكتر',
+  'Assistant messages': 'رسايل المساعد',
+  'Today': 'النهارده',
+  'The assistant is off.': 'المساعد مقفول.',
+
+  // The chat
+  'Ask the assistant': 'اسأل المساعد',
+  'Job assistant': 'مساعد الشغل',
+  'Finds projects that suit you': 'بيلاقيلك المشاريع اللي تناسبك',
+  'New chat': 'محادثة جديدة',
+  'Close': 'اقفل',
+  'Messages': 'الرسايل',
+  'Hi! Tell me what you can do or what you are looking for, and I will search the open projects on JobHub for you.':
+    'أهلًا بيك! قولّي بتعرف تعمل إيه أو بتدوّر على إيه، وأنا هدوّرلك في المشاريع المفتوحة على JobHub.',
+  'I am a beginner. Where do I start?': 'أنا لسه مبتدئ، أبدأ بإيه؟',
+  'I can program and want freelance work': 'بعرف أبرمج وعايز شغل فريلانس',
+  'I write and translate': 'بكتب وبترجم',
+  'I want AI training work from Egypt': 'عايز شغل في تدريب الذكاء الاصطناعي من مصر',
+  'The assistant is looking…': 'المساعد بيدوّر…',
+  'Write your message': 'اكتب رسالتك',
+  'Send': 'ابعت',
+  'This is AI and it can be wrong. Read the project before you apply, and do not share private details.':
+    'ده ذكاء اصطناعي وممكن يغلط. اقرا تفاصيل المشروع قبل ما تقدّم، وماتكتبش بيانات خاصة.',
+  'You have sent many messages. Please try again later.': 'بعت رسايل كتير. جرّب تاني بعد شوية.',
+  'The assistant is not available right now. Please try again.': 'المساعد مش متاح دلوقتي. جرّب تاني.'
 }));

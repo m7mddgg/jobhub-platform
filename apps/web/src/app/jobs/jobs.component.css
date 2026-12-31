@@ -153,18 +153,6 @@
 
 .job-header .error-message { grid-column: 1 / -1; margin: 0; padding: 8px 10px; font-size: 12px; }
 
-.site-logo {
-  width: 42px;
-  height: 42px;
-  overflow: hidden;
-  background: #ffffff;
-  border: 1px solid #dbe2ea;
-  border-radius: 11px;
-}
-.site-logo img { display: block; object-fit: contain; }
-.site-logo .clear { padding: 4px; }
-.site-logo .white { background: #0f172a; }
-
 .job-header h3 {
   display: -webkit-box;
   -webkit-box-orient: vertical;

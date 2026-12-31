@@ -8,6 +8,7 @@ import { RegisterComponent } from './register/register.component';
 import { provideHttpClient, withInterceptorsFromDi, HTTP_INTERCEPTORS } from '@angular/common/http';
 import { AuthInterceptor } from './interceptors/auth.interceptor';
 import { FormsModule } from '@angular/forms';
+import { AssistantComponent } from './assistant/assistant.component';
 import { TitleStrategy } from '@angular/router';
 import { LanguageButtonComponent } from './language/language-button.component';
 import { PageTitle, TranslatePipe } from './language/language';
@@ -24,6 +25,7 @@ import { SocialLoginComponent } from './social/social-login.component';
     BrowserModule,
     AppRoutingModule,
     FormsModule,
+    AssistantComponent,
     SocialLoginComponent,
     LanguageButtonComponent,
     PasswordEyeComponent,

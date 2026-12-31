@@ -15,6 +15,7 @@ interface Overview {
   waiting: number;
   signUpEmails: Emails;
   resetEmails: Emails;
+  assistant: {on: boolean; messages: number; limit: number};
   sources: {source: ExternalSource; jobs: number; fetchedAt: string | null; working: boolean}[];
 }
 
@@ -66,7 +67,8 @@ export class AdminComponent implements OnInit {
       {name: 'Members', value: String(now.members), note: 'New this week: {0}', count: now.newMembers},
       {name: 'Waiting to confirm', value: String(now.waiting), note: 'Signed up but did not open the emailed link yet.', count: 0},
       {name: 'Sign-up emails', value: now.signUpEmails.sent + ' / ' + now.signUpEmails.limit, note: 'In the last 24 hours', count: 0},
-      {name: 'Password emails', value: now.resetEmails.sent + ' / ' + now.resetEmails.limit, note: 'In the last 24 hours', count: 0}
+      {name: 'Password emails', value: now.resetEmails.sent + ' / ' + now.resetEmails.limit, note: 'In the last 24 hours', count: 0},
+      {name: 'Assistant messages', value: now.assistant.messages + ' / ' + now.assistant.limit, note: now.assistant.on ? 'Today' : 'The assistant is off.', count: 0}
     ];
   });
 

@@ -8,6 +8,7 @@ flowchart LR
     Web -->|"/api/*"| API["Spring Boot"]
     API -->|JDBC over TLS| DB[("SQL Server")]
     API -->|Account emails| Mail["Google Apps Script, Gmail"]
+    API -->|Questions for the assistant| Model["AI provider"]
     API -->|Read feeds| Remote["Freelancer.com, Jobicy, We Work Remotely, Remotive, aitrainer.work"]
     Visitor -.->|External application| Remote
 ```
@@ -27,6 +28,7 @@ All routes start with `/api`. The server resolves ownership from the signed-in s
 | `/auth/forgot-password`, `/auth/reset-password` | POST | Email a reset link, then set a new password with it |
 | `/users/me`, `/users/me/cv` | GET, PUT | Current profile and a private PDF up to 2 MiB |
 | `/jobs/external` | GET | Public feed combined from all sources |
+| `/assistant` | POST | Answer a visitor's question with a text and matching listings |
 | `/jobs` | GET, POST | Signed-in listing search and administrator creation |
 | `/jobs/{id}` | PUT, PATCH, DELETE | Edit or close a listing as an administrator |
 | `/saved-jobs` | GET | Current account's saved items |
@@ -37,6 +39,12 @@ All routes start with `/api`. The server resolves ownership from the signed-in s
 | `/applications/{id}` | PATCH | Change an application decision as an administrator |
 | `/admin/overview` | GET | Member, email and job source numbers for an administrator |
 | `/admin/members`, `/admin/members/{id}` | GET, DELETE | Search accounts by name or email, or delete one with all its data |
+
+## Job assistant
+
+The browser keeps the conversation and sends it with each question, so the server stores no messages. [AssistantService](../apps/api/src/main/java/com/jobs/jobhub/assistant/AssistantService.java) gives the model its rules and one tool, `search_jobs`, which looks through the current feed. The model names a listing by its number, and the server turns the number into a card. A link therefore always comes from the feed, and a number that no search returned disappears.
+
+`ChatModel` works with any provider that has an OpenAI-compatible address and tries the models in `JOBHUB_AI_MODEL` in order. Limits: 20 questions in ten minutes and 60 a day per address, `JOBHUB_AI_DAILY` a day for everyone (counted in `assistant_days`), and 8 answers at a time. Without `JOBHUB_AI_KEY` the route answers 503.
 
 ## Job sources
 

@@ -8,7 +8,7 @@ import { AdminComponent } from './admin.component';
 
 describe('AdminComponent', () => {
   const url = API + '/admin';
-  const overview = {members: 2, newMembers: 1, waiting: 0, signUpEmails: {sent: 3, limit: 50}, resetEmails: {sent: 0, limit: 40},
+  const overview = {members: 2, newMembers: 1, waiting: 0, signUpEmails: {sent: 3, limit: 50}, resetEmails: {sent: 0, limit: 40}, assistant: {on: true, messages: 7, limit: 300},
     sources: [{source: 'Jobicy', jobs: 100, fetchedAt: '2026-12-31T11:00:00Z', working: true},
       {source: 'Remotive', jobs: 0, fetchedAt: null, working: false}]};
   const owner = {id: 1, name: 'Titi', email: 'titi@example.org', joined: null, social: true, admin: true};

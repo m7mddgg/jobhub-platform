@@ -79,6 +79,11 @@ CREATE TABLE dbo.sent_emails (
     sent_at datetimeoffset(7) NOT NULL
 );
 
+CREATE TABLE dbo.assistant_days (
+    day_date date NOT NULL PRIMARY KEY,
+    messages int NOT NULL
+);
+
 CREATE TABLE dbo.user_resumes (
     user_id int NOT NULL PRIMARY KEY REFERENCES dbo.users(id),
     pdf varbinary(max) NOT NULL

@@ -79,7 +79,7 @@
   <app-language-button class="corner"/>
 }
 
-<main class="page-container">
+<main class="page-container" [class.with-assistant]="assisted">
   @if (opening) {
     <section class="opening" role="status">
       <img src="assets/jobhub.svg" width="50" height="50" alt="">
@@ -90,3 +90,6 @@
   <router-outlet (activate)="opening = false"></router-outlet>
 </main>
 
+@if (assisted) {
+  <app-assistant/>
+}
