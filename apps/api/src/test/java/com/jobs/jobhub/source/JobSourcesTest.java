@@ -75,7 +75,7 @@ class JobSourcesTest {
         assertEquals("Native Camp", job.company());
         assertEquals(List.of("English", "Teaching", "Customer Service"), job.tags());
         assertEquals("https://weworkremotely.com/remote-jobs/teacher?utm_source=feed", job.url());
-        assertEquals(WeWorkRemotelySource.idFor("https://weworkremotely.com/remote-jobs/teacher"), job.id());
+        assertEquals(FeedTools.idFor("https://weworkremotely.com/remote-jobs/teacher"), job.id());
         assertTrue(job.id() > 0 && job.id() < 1L << 53);
     }
 
@@ -110,5 +110,46 @@ class JobSourcesTest {
         assertEquals(1, jobs.size());
         assertEquals(List.of("Java"), jobs.get(0).tags());
         assertEquals(Instant.parse("2026-12-17T08:53:56Z"), jobs.get(0).postedAt());
+    }
+
+    private String role(String id, String platform, String countries, String extra) {
+        return """
+                {"id":"%s","url":"https://aitrainer.work/jobs/%s/role?utm_source=jobhub","company":"%s","platform":"%s",
+                 "title":"Java Engineer","pay_model":"hourly","employment_type":null,"domain":"Software Engineering",
+                 "geographic_restrictions":%s,"eligible_countries":null,"search_tags":["Coding"],
+                 "first_seen":"2026-11-25T04:52:43.708924+00:00"%s}""".formatted(id, platform, platform, platform, countries, extra);
+    }
+
+    @Test
+    void readsAiTrainingRolesOpenToEgypt() {
+        String feed = "{\"license\":\"CC-BY-4.0\",\"jobs\":[" + String.join(",",
+                role("a", "micro1", "[\"Remote\"]", ",\"pay_text\":\"$50-100/hr\",\"required_skills\":[\"Java\",\"Java\"]"),
+                role("b", "Turing", "[\"Egypt\",\"India\"]", ",\"pay_text\":null,\"required_skills\":null"),
+                role("c", "micro1", "[\"Remote\",\"United States\"]", ""),
+                role("d", "Outlier", "[\"Slovakia\"]", ""),
+                role("e", "Mercor", "null", "").replace("https://aitrainer.work/", "https://aitrainer.work.example.org/")) + "]}";
+        var jobs = read(new AiTrainerSource(), AiTrainerSource.URL, feed, MediaType.APPLICATION_JSON);
+        assertEquals(List.of("micro1", "Turing"), jobs.stream().map(ExternalJob::company).toList());
+        var first = jobs.get(0);
+        assertEquals("$50-100/hr", first.salary());
+        assertEquals("hourly", first.jobType());
+        assertEquals(List.of("Java"), first.tags());
+        assertNull(first.location());
+        assertEquals(Instant.parse("2026-11-25T04:52:43.708924Z"), first.postedAt());
+        assertNull(jobs.get(1).salary());
+        assertEquals("Egypt, India", jobs.get(1).location());
+        assertEquals(List.of("Coding"), jobs.get(1).tags());
+        assertNotEquals(first.id(), jobs.get(1).id());
+    }
+
+    @Test
+    void leavesRoomForEveryAiTrainingPlatform() {
+        var roles = new java.util.ArrayList<String>();
+        for (int i = 0; i < 60; i++) roles.add(role("micro1-" + i, "micro1", "[\"Remote\"]", ""));
+        roles.add(role("mercor-1", "Mercor", "[\"Remote\"]", ""));
+        var jobs = read(new AiTrainerSource(), AiTrainerSource.URL,
+                "{\"jobs\":[" + String.join(",", roles) + "]}", MediaType.APPLICATION_JSON);
+        assertEquals(AiTrainerSource.MAX_PER_PLATFORM + 1, jobs.size());
+        assertEquals("Mercor", jobs.get(jobs.size() - 1).company());
     }
 }

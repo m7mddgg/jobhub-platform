@@ -41,23 +41,23 @@ BEGIN
         job_id bigint NOT NULL,
         saved_at datetimeoffset(7) NOT NULL,
         job_snapshot nvarchar(max) NOT NULL,
-        job_source varchar(20) NOT NULL CHECK (job_source IN ('JobHub', 'Remotive', 'Freelancer', 'Jobicy', 'WeWorkRemotely')),
+        job_source varchar(20) NOT NULL CHECK (job_source IN ('JobHub', 'Remotive', 'Freelancer', 'Jobicy', 'WeWorkRemotely', 'AiTrainer')),
         user_id int NOT NULL,
         CONSTRAINT uq_saved_job_owner_source_job UNIQUE (user_id, job_source, job_id)
     );
 END;
 
--- Installations created before the freelance sources only accept JobHub and Remotive bookmarks.
+-- Older installations do not accept bookmarks from the newest websites.
 DECLARE @old_check sysname = (
     SELECT TOP 1 name FROM sys.check_constraints
     WHERE parent_object_id = OBJECT_ID(N'dbo.saved_jobs')
-      AND definition LIKE N'%job_source%' AND definition NOT LIKE N'%Freelancer%');
+      AND definition LIKE N'%job_source%' AND definition NOT LIKE N'%AiTrainer%');
 IF @old_check IS NOT NULL
 BEGIN
     DECLARE @drop_check nvarchar(400) = N'ALTER TABLE dbo.saved_jobs DROP CONSTRAINT ' + QUOTENAME(@old_check);
     EXEC sys.sp_executesql @drop_check;
     ALTER TABLE dbo.saved_jobs ADD CONSTRAINT ck_saved_jobs_source
-        CHECK (job_source IN ('JobHub', 'Remotive', 'Freelancer', 'Jobicy', 'WeWorkRemotely'));
+        CHECK (job_source IN ('JobHub', 'Remotive', 'Freelancer', 'Jobicy', 'WeWorkRemotely', 'AiTrainer'));
 END;
 
 COMMIT TRANSACTION;

@@ -4,7 +4,7 @@
 
 # JobHub
 
-Search new freelance projects and contracts from several websites in one Angular workspace and save the ones you like. JobHub reads the official feeds of [Freelancer.com](https://www.freelancer.com/), [Jobicy](https://jobicy.com/), [We Work Remotely](https://weworkremotely.com/) and [Remotive](https://remotive.com/).
+Search new freelance projects and contracts from several websites in one Angular workspace and save the ones you like. JobHub reads the official feeds of [Freelancer.com](https://www.freelancer.com/), [Jobicy](https://jobicy.com/), [We Work Remotely](https://weworkremotely.com/) and [Remotive](https://remotive.com/), plus the AI training roles that [aitrainer.work](https://aitrainer.work/) collects from micro1, Mercor, Turing and similar platforms.
 
 | Explore | Shortlist | Follow up |
 | --- | --- | --- |

@@ -7,7 +7,7 @@ flowchart LR
     Visitor["Browser"] -->|HTTPS| Web["Angular on Vercel"]
     Web -->|"/api/*"| API["Spring Boot"]
     API -->|JDBC over TLS| DB[("SQL Server")]
-    API -->|Read feeds| Remote["Freelancer.com, Jobicy, We Work Remotely, Remotive"]
+    API -->|Read feeds| Remote["Freelancer.com, Jobicy, We Work Remotely, Remotive, aitrainer.work"]
     Visitor -.->|External application| Remote
 ```
 
@@ -42,6 +42,7 @@ Each website is one class that implements [JobSource](../apps/api/src/main/java/
 | Jobicy | Public API | 2 hours | Contracts |
 | We Work Remotely | Public RSS | 2 hours | Contracts |
 | Remotive | Public API | 6 hours | Contracts and freelance roles |
+| aitrainer.work | Public API, CC BY 4.0 | 12 hours | AI training roles open to Egypt, 40 per platform (micro1, Mercor, Turing and others) |
 
 Every card names its source and links to the original page. Only add a website that offers an official feed or API and allows this use.
 

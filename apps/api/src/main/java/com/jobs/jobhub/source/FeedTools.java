@@ -7,6 +7,10 @@ import org.w3c.dom.Element;
 import javax.xml.parsers.DocumentBuilderFactory;
 import java.io.ByteArrayInputStream;
 import java.net.URI;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
@@ -63,6 +67,16 @@ final class FeedTools {
 
     static List<String> clean(Stream<String> values) {
         return values.map(FeedTools::plainText).filter(value -> !value.isBlank()).distinct().toList();
+    }
+
+    // Some feeds have no numeric IDs. 48 bits of the hash stay exact as a JavaScript number.
+    static long idFor(String text) {
+        try {
+            byte[] hash = MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8));
+            return (ByteBuffer.wrap(hash).getLong() >>> 16) | 1;
+        } catch (NoSuchAlgorithmException impossible) {
+            throw new IllegalStateException(impossible);
+        }
     }
 
     static boolean safeLink(String value, String host, String path) {

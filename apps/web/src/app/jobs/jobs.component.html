@@ -27,11 +27,19 @@
           @for (item of sources; track item) {
             <option [value]="item">{{ names[item] }}</option>
           }
+          @if (platforms().length) {
+            <optgroup label="AI training platforms">
+              <option value="AiTrainer">All AI training</option>
+              @for (platform of platforms(); track platform) {
+                <option [value]="'AiTrainer/' + platform">{{ platform }}</option>
+              }
+            </optgroup>
+          }
         </select>
       </div>
-      @if (!savedOnly && query().trim()) {
+      @if (!savedOnly) {
         <p class="search-links">
-          Same search on
+          Also look on
           @for (link of searchLinks(); track link.name) {
             <a [href]="link.url" target="_blank" rel="noopener noreferrer"><bdi>{{ link.name }}</bdi> ↗</a>
           }
@@ -193,5 +201,11 @@
       }
     </div>
   }
-  <footer class="jobs-footer">JobHub &copy; 2026</footer>
+  <footer class="jobs-footer">
+    JobHub &copy; 2026
+    @if (platforms().length) {
+      · AI training roles open to Egypt, from <a href="https://aitrainer.work" target="_blank" rel="noopener noreferrer">aitrainer.work</a>
+      (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>)
+    }
+  </footer>
 </div>

@@ -53,7 +53,7 @@ CREATE TABLE IF NOT EXISTS saved_jobs (
     job_id bigint NOT NULL,
     saved_at timestamptz(6) NOT NULL,
     job_snapshot text NOT NULL,
-    job_source varchar(20) NOT NULL CHECK (job_source IN ('JobHub', 'Remotive', 'Freelancer', 'Jobicy', 'WeWorkRemotely')),
+    job_source varchar(20) NOT NULL CHECK (job_source IN ('JobHub', 'Remotive', 'Freelancer', 'Jobicy', 'WeWorkRemotely', 'AiTrainer')),
     user_id int NOT NULL REFERENCES users(id),
     CONSTRAINT uq_saved_job_owner_source_job UNIQUE (user_id, job_source, job_id)
 );

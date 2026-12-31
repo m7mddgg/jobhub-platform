@@ -85,15 +85,33 @@ describe('JobsComponent', () => {
     expect(page.results().map(job => job.title)).toEqual(['Online store']);
   });
 
-  it('opens the same search on websites without a feed', () => {
+  it('filters AI training roles by platform', () => {
+    const role = {...jobicy, source: 'AiTrainer', url: 'https://aitrainer.work/jobs/mercor/designer'};
+    const jobs = [jobicy, {...role, id: 1, company: 'micro1'}, {...role, id: 2, company: 'Mercor'}];
+    const fixture = openFeed(false, {...feed, jobs});
+    const dom = fixture.nativeElement;
+    const options = [...dom.querySelectorAll('optgroup option')] as HTMLOptionElement[];
+    expect(options.map(option => option.textContent)).toEqual(['All AI training', 'Mercor', 'micro1']);
+    const page = fixture.componentInstance;
+    page.chooseSource('AiTrainer');
+    expect(page.results().map(job => job.id)).toEqual([1, 2]);
+    page.chooseSource('AiTrainer/Mercor');
+    fixture.detectChanges();
+    expect(page.results().map(job => job.company)).toEqual(['Mercor']);
+    expect(dom.querySelector('a.external').textContent).toContain('aitrainer.work');
+    expect(dom.querySelector('.jobs-footer').textContent).toContain('CC BY 4.0');
+  });
+
+  it('links to websites without a feed, with the same search when possible', () => {
     const fixture = openFeed();
-    expect(fixture.nativeElement.querySelector('.search-links')).toBeNull();
     fixture.componentInstance.search('c# & sql');
     fixture.detectChanges();
     const links = [...fixture.nativeElement.querySelectorAll('.search-links a')] as HTMLAnchorElement[];
     expect(links.map(link => link.href)).toEqual([
       'https://www.upwork.com/nx/search/jobs/?q=c%23%20%26%20sql',
       'https://mostaql.com/projects?keyword=c%23%20%26%20sql',
+      'https://nafezly.com/projects',
+      'https://experts.appen.com/login',
       'https://www.freelancer.com/search/projects?q=c%23%20%26%20sql'
     ]);
   });

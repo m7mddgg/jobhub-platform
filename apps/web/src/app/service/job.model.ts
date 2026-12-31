@@ -9,12 +9,13 @@ export interface Job {
   requiredSkills: string | null;
 }
 
-// Websites that provide an official feed. The keys match the API names.
+// Websites that publish an open feed. The keys match the API names.
 export const SOURCES = {
   Freelancer: 'Freelancer.com',
   Jobicy: 'Jobicy',
   WeWorkRemotely: 'We Work Remotely',
-  Remotive: 'Remotive'
+  Remotive: 'Remotive',
+  AiTrainer: 'aitrainer.work'
 } as const;
 
 export type ExternalSource = keyof typeof SOURCES;
