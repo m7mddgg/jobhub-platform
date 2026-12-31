@@ -50,7 +50,8 @@ public class AuthController {
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
     public Profile register(@Valid @RequestBody Registration form, HttpServletRequest request) {
-        limiter.use("register " + address(request), 20, Duration.ofHours(1));
+        String address = address(request);
+        if (address != null) limiter.use("register " + address, 20, Duration.ofHours(1));
         limiter.use("register", 200, Duration.ofHours(1));
         return users.register(form);
     }
@@ -61,7 +62,7 @@ public class AuthController {
         String email = form.email().strip().toLowerCase(Locale.ROOT);
         String visitor = "login " + address + " " + email;
         var window = Duration.ofMinutes(15);
-        limiter.use("login " + address, 100, window);
+        if (address != null) limiter.use("login " + address, 100, window);
         limiter.use(visitor, 10, window);
         // Guesses for one account from many addresses. Higher, so a stranger cannot easily lock the owner out.
         limiter.use("login " + email, 50, window);
@@ -85,11 +86,10 @@ public class AuthController {
         setCookie(request, response, "", Duration.ZERO);
     }
 
-    // Vercel adds the visitor's address. Without it, all direct callers share the address of the host's proxy.
+    // Vercel adds the visitor's address. Without it, count per email only, so visitors never block each other.
     private static String address(HttpServletRequest request) {
         String visitor = request.getHeader("X-Vercel-Forwarded-For");
-        if (visitor == null || visitor.length() > 100) return request.getRemoteAddr();
-        return visitor;
+        return visitor == null || visitor.length() > 100 ? null : visitor;
     }
 
     private void setCookie(HttpServletRequest request, HttpServletResponse response, String token, Duration life) {
