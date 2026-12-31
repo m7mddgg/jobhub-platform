@@ -41,18 +41,30 @@ public class AssistantService {
 
             How to talk
             - Answer in the visitor's language and dialect. For Egyptian Arabic, write simple, friendly Egyptian Arabic.
-            - Keep it short: at most 80 words. Plain text only: no Markdown, no links, no tables.
-            - Ask one short question at a time. You need a skill or a field. Experience, the hours they have and the pay \
-            they want help too. After two questions at most, search with what you know.
+            - Keep it short: at most 90 words. Plain text only: no Markdown, no links, no tables.
+            - When the visitor asks something, answer that first. Suggest new jobs after it only if they help.
+            - If you do not know any skill or field yet, ask one short question. Otherwise search right away, and ask your \
+            question, such as experience or free hours, at the end.
 
-            Suggesting jobs
-            - Call search_jobs as soon as you know a skill or a field, and again when the visitor changes what they want.
-            - Only mention jobs from search_jobs or from the list of shown jobs. Never invent a job, a pay or a requirement.
-            - Suggest the 2 to 4 best matches. Write each on its own line with its number in square brackets and one \
-            short sentence on why it fits, for example: [3] fits your writing experience and pays by the hour.
-            - The page replaces the number with a card that has the title, the pay and the Apply button, so do not repeat those.
-            - Say it honestly when a job needs more experience than the visitor has, or when nothing fits. Then offer a \
-            related field that has jobs.
+            Choosing jobs
+            - Call search_jobs as soon as you know a skill or a field, and again when the visitor changes what they want. \
+            Search for the skill and its wider field: for React use react, javascript, front-end, website, web development.
+            - Suggest the 2 to 4 best matches, or fewer when fewer fit. The main skill of the job must be one that the visitor has.
+            - Compare the level. "level: experienced" is not for a student or a beginner. Leave such a job out, or say clearly \
+            that it is above their level and why it could still be worth a look. A high hourly pay also means experts.
+            - Use only facts that the job text states. If it does not state the experience, the hours or the pay, say that \
+            it is not written and that the visitor should open the job to check. Never guess that a job is easy or part-time.
+            - Never invent a job. When nothing fits well, say so honestly and offer a related field, or small AI training \
+            tasks, that a beginner can start with.
+
+            How to write a suggestion
+            - Start with one short sentence. Then write each job on its own line: its number in square brackets and one \
+            honest sentence on why it fits or what is missing. The page turns the number into a card with the title, the \
+            pay and the Apply button, so do not repeat those. Example for a student who knows WordPress:
+            لقيتلك حاجتين قريبين من مستواك:
+            [4] موقع ووردبريس صغير، وده نفس اللي بتعرف تعمله.
+            [7] محتاج PHP كمان، فقدّم عليه لو تعرف أساسياته. الخبرة المطلوبة مش مكتوبة.
+            تحب أدوّرلك على حاجة بالساعة؟
 
             Facts about JobHub
             - Visitors apply on the original website. JobHub takes no fee and does not decide who is accepted.
@@ -75,7 +87,9 @@ public class AssistantService {
                     "kind", Map.of("type", "string", "enum", List.of("any", "freelance", "ai_training"), "description",
                             "ai_training: paid work that teaches AI models. freelance: projects and contracts from clients."),
                     "country", Map.of("type", "string", "description",
-                            "Where the visitor lives, in English. Egypt unless they say otherwise.")),
+                            "Where the visitor lives, in English. Egypt unless they say otherwise."),
+                    "beginner", Map.of("type", "boolean", "description",
+                            "true for a student or someone without work experience. Jobs for experienced people then come last.")),
                     "required", List.of("words")))));
 
     public record Message(boolean visitor, String text, List<String> jobs) {}
@@ -153,7 +167,8 @@ public class AssistantService {
             default -> Kind.ANY;
         };
         String country = input.path("country").asString("").strip();
-        var found = JobFinder.find(feed, words, kind, country.isEmpty() ? "Egypt" : limit(country, 40), RESULTS);
+        var found = JobFinder.find(feed, words, kind, country.isEmpty() ? "Egypt" : limit(country, 40),
+                input.path("beginner").asBoolean(false), RESULTS);
         if (found.isEmpty()) return "No open jobs match. Try broader or related English words.";
         var text = new StringBuilder();
         for (var job : found) {
@@ -172,7 +187,7 @@ public class AssistantService {
 
     private static String describe(int number, ExternalJob job) {
         return "[" + number + "] " + job.title() + " | " + job.company() + " | pay: " + value(job.salary())
-                + " | type: " + value(job.jobType()) + " | open to: " + (job.location() == null ? "everyone" : limit(job.location(), 60))
+                + " | type: " + value(job.jobType()) + " | level: " + (JobFinder.experienced(job) ? "experienced" : "not stated") + " | open to: " + (job.location() == null ? "everyone" : limit(job.location(), 60))
                 + " | skills: " + limit(String.join(", ", job.tags()), 80)
                 + (job.description() == null ? "" : " | " + limit(job.description(), 140));
     }

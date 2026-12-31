@@ -133,10 +133,13 @@ class AssistantServiceTest {
     @Test
     void ranksTitlesFirstAndRespectsKindAndCountry() {
         var all = List.of(script, writer, java, abroad);
-        assertEquals(List.of(java), JobFinder.find(all, List.of("Java"), Kind.ANY, "Egypt", 5));
-        assertEquals(List.of(java, abroad), JobFinder.find(all, List.of("java"), Kind.ANY, "USA", 5));
-        assertEquals(List.of(writer), JobFinder.find(all, List.of(), Kind.AI_TRAINING, "Egypt", 5));
-        assertEquals(List.of(writer), JobFinder.find(all, List.of("write", "writer", "C++ ("), Kind.ANY, "Egypt", 5));
+        assertEquals(List.of(java), JobFinder.find(all, List.of("Java"), Kind.ANY, "Egypt", false, 5));
+        assertEquals(List.of(java, abroad), JobFinder.find(all, List.of("java"), Kind.ANY, "USA", false, 5));
+        assertEquals(List.of(writer), JobFinder.find(all, List.of(), Kind.AI_TRAINING, "Egypt", false, 5));
+        assertEquals(List.of(writer), JobFinder.find(all, List.of("write", "writer", "C++ ("), Kind.ANY, "Egypt", false, 5));
+        var senior = job(Source.Jobicy, 6, "Senior Java Lead", null, "java");
+        assertEquals(List.of(senior, java), JobFinder.find(List.of(senior, java), List.of("java"), Kind.ANY, "Egypt", false, 5));
+        assertEquals(List.of(java, senior), JobFinder.find(List.of(senior, java), List.of("java"), Kind.ANY, "Egypt", true, 5));
         assertFalse(JobFinder.openTo(job(Source.Jobicy, 5, "Singer (Europe)", "Worldwide"), "Egypt"));
     }
 

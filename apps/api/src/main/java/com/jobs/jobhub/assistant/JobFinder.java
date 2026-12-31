@@ -18,9 +18,17 @@ final class JobFinder {
     private static final Pattern ELSEWHERE = Pattern.compile("\\((?:[^()]*[^()\\w])?(?:U\\.?S\\.?A?|UK|Canada|California|LATAM"
             + "|Europe|France|Germany|Spain|Italy|Asia|India|Australia|South Africa)\\b[^()]*\\)");
 
+    private static final Pattern EXPERIENCED = Pattern.compile("(?i)\\b(senior|sr|lead|principal|staff|head|director|manager|architect"
+            + "|owner|expert|professional|attorney|lawyers?|physicians?|doctors?|ph\\.?d|cpa|cfa)\\b");
+
     private JobFinder() {}
 
-    static List<ExternalJob> find(List<ExternalJob> jobs, List<String> words, Kind kind, String country, int limit) {
+    // Websites rarely state a level, but titles and tags such as "Expert" do.
+    static boolean experienced(ExternalJob job) {
+        return EXPERIENCED.matcher(job.title() + " | " + String.join(" | ", job.tags())).find();
+    }
+
+    static List<ExternalJob> find(List<ExternalJob> jobs, List<String> words, Kind kind, String country, boolean beginner, int limit) {
         var patterns = words.stream().map(String::strip).filter(word -> !word.isEmpty()).distinct().limit(10)
                 .map(JobFinder::pattern).toList();
         record Found(ExternalJob job, int score) {}
@@ -29,7 +37,8 @@ final class JobFinder {
                 .filter(job -> openTo(job, country))
                 .map(job -> new Found(job, patterns.stream().mapToInt(word -> score(job, word)).sum()))
                 .filter(found -> patterns.isEmpty() || found.score() > 0)
-                .sorted(Comparator.comparingInt(Found::score).reversed())
+                .sorted(Comparator.<Found>comparingInt(found -> beginner && experienced(found.job()) ? 1 : 0)
+                        .thenComparing(Comparator.comparingInt(Found::score).reversed()))
                 .limit(limit).map(Found::job).toList();
     }
 
