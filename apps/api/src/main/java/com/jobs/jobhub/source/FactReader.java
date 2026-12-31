@@ -38,6 +38,12 @@ final class FactReader {
             + "|\\bentry[- ]level\\b|\\bbeginners? welcome|\\bno experience\\b");
     // "No prior AI experience is needed" is said to senior doctors and lawyers too.
     private static final Pattern ABOUT_AI = Pattern.compile("\\bAI\\b|(?i:annotation|machine learning|data label)");
+    private static final Pattern ASKS = Pattern.compile("(?i)\\b(?:we(?:'|’)?re|we are|is|are) (?:looking for|seeking|hiring)\\b.{10,}[^:]$");
+    private static final Pattern BACKGROUND = Pattern.compile("(?i)\\b(?:proven|strong|extensive|hands-on|demonstrated|prior|professional|significant) (?:[\\w-]+ ){0,3}(?:experience|background|track record)\\b"
+            + "|\\bexperience (?:in|with|as)\\b|\\bbackground in\\b");
+    private static final Pattern NOT_FOR = Pattern.compile("(?i)(?:isn['’]t|is not|not) (?:the right (?:role|fit)|a (?:good )?fit)\\b.{20,}");
+    // For example "$7 per hour of recorded audio if you live in Thailand".
+    private static final Pattern PAY_BY_PLACE = Pattern.compile("(?:per (?:hour|task)|/\\s?(?:hour|hr)|hourly|recorded audio)[^.]{0,30}?\\b(?:in|if you (?:live|are based) in) (?:the )?[A-Z]\\w+");
     private static final Pattern DIALECT = Pattern.compile("\\b(Egyptian|Gulf|Khaleeji|Levantine|Moroccan|Saudi|Iraqi|Algerian|Tunisian|Sudanese|Lebanese|Syrian|Jordanian|Palestinian|Emirati|Kuwaiti|Qatari|Yemeni|Libyan|Maghrebi|Modern Standard)[- ](?:Arabic|dialect)|\\bArabic\\s*\\(?[-–]?\\s*(Egypt|Saudi Arabia|UAE|Morocco|Levant\\w*|Gulf|Iraq|Algeria|Tunisia|Lebanon|Jordan|Sudan)\\b");
     private static final Map<String, String> DIALECT_OF = Map.ofEntries(Map.entry("Egypt", "Egyptian"),
             Map.entry("Saudi Arabia", "Saudi"), Map.entry("UAE", "Emirati"), Map.entry("Morocco", "Moroccan"), Map.entry("Iraq", "Iraqi"),
@@ -78,14 +84,25 @@ final class FactReader {
             payNote = perTask;
         }
 
+        var rates = lines.stream().filter(line -> AMOUNT.matcher(line).find() && PAY_BY_PLACE.matcher(line).find()).limit(3).toList();
+        if (!rates.isEmpty()) {
+            String home = first(rates, line -> line.contains("Egypt"));
+            if (home != null && amount(home) != null) pay = amount(home);
+            payNote = String.join("\n", rates.stream().map(FactReader::note).toList());
+        }
+
         String place = first(lines, line -> PLACE.matcher(line).find() && !OPEN.matcher(line).find());
         if (place == null && PLACE.matcher(title).find()) place = title;
         String beginner = first(lines, line -> BEGINNER.matcher(line).find() && !ABOUT_AI.matcher(line).find());
         String experience = first(lines, line -> YEARS.matcher(line).find() && WORK.matcher(line).find() && !NOT_WORK.matcher(line).find());
+        if (experience == null && beginner == null) {
+            experience = first(lines, line -> ASKS.matcher(line).find());
+            if (experience == null) experience = first(lines, line -> BACKGROUND.matcher(line).find() && !ABOUT_AI.matcher(line).find());
+        }
         Integer years = null;
         if (experience != null) {
             var found = YEARS.matcher(experience);
-            if (found.find()) years = Integer.valueOf(found.group(1));
+            if (WORK.matcher(experience).find() && found.find() && !NOT_WORK.matcher(experience).find()) years = Integer.valueOf(found.group(1));
         }
 
         String language = dialect(title);
@@ -102,8 +119,8 @@ final class FactReader {
 
         String once = ONCE.matcher(title).find() || ONCE_TITLE.matcher(title).find() && !title.toLowerCase().contains("interviewer") ? title : first(lines, line -> ONCE.matcher(line).find() && !line.toLowerCase().contains("ai interview"));
         return new Facts(pay == null ? null : pay.min(), pay == null ? null : pay.max(), pay == null ? null : "USD", unit,
-                paidPerTask, note(payNote), note(place), years, beginner != null && years == null,
-                note(experience != null ? experience : beginner), degree, language, note(fluent), weeklyHours,
+                paidPerTask, rates.isEmpty() ? note(payNote) : payNote, !rates.isEmpty(), note(place), years, beginner != null && years == null,
+                note(experience != null ? experience : beginner), note(first(lines, line -> NOT_FOR.matcher(line).find())), degree, language, note(fluent), weeklyHours,
                 once != null && lines.stream().noneMatch(line -> ONGOING.matcher(line).find()),
                 link != null && SIGN_UP.matcher(link).find());
     }

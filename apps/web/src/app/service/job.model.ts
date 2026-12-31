@@ -28,10 +28,12 @@ export interface Facts {
   payUnit?: string;
   paidPerTask?: boolean;
   payNote?: string;
+  payByPlace?: boolean;
   placeNote?: string;
   years?: number;
   beginner?: boolean;
   experienceNote?: string;
+  notForNote?: string;
   degree?: string;
   language?: string;
   languageNote?: string;

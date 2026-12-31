@@ -192,16 +192,16 @@ describe('JobsComponent', () => {
   const training = {source: 'AiTrainer', id: 5, company: 'Hashlist', title: 'Arabic reviewer', tags: ['arabic'], category: 'Languages',
     url: 'https://aitrainer.work/jobs/hashlist/5', applyUrl: 'https://hashlist.example/signup', firstSeen: '2026-12-31T10:00:00Z',
     facts: {payMin: 40, payMax: 50, currency: 'USD', payUnit: 'hour', language: 'Egyptian Arabic', years: 3,
-      experienceNote: 'At least 3 years of editing.', signUp: true}};
+      experienceNote: 'At least 3 years of editing.', notForNote: 'Not a fit for translators.', signUp: true}};
 
   it('warns on the card about what a listing leaves unclear', () => {
     const jobs = [training,
-      {...training, id: 6, applyUrl: undefined, facts: {payMax: 7, currency: 'USD', payUnit: 'recorded_hour', once: true, beginner: true}},
+      {...training, id: 6, applyUrl: undefined, facts: {payMax: 7, currency: 'USD', payUnit: 'recorded_hour', once: true, beginner: true, payByPlace: true}},
       {...training, id: 7, facts: {payMin: 20, payMax: 30, currency: 'USD', payUnit: 'hour', paidPerTask: true}, postedBefore: '2026-11-01T00:00:00Z'}];
     const fixture = openFeed(false, {...feed, jobs, reportedClosed: {'AiTrainer/6': 2}});
     const cards = [...fixture.nativeElement.querySelectorAll('article')] as HTMLElement[];
     for (const [card, parts] of [[0, ['$40–50 an hour', 'General registration', 'Egyptian Arabic', '3+ years', 'Register at Hashlist']],
-      [1, ['Up to $7 per recorded hour', 'Reported closed by 2', 'One time only', 'No experience needed']],
+      [1, ['Up to $7 per recorded hour', 'Reported closed by 2', 'Pay depends on the country', 'One time only']],
       [2, ['Paid per accepted task', 'Posted before']]] as const) {
       for (const part of parts) expect(cards[card].textContent).toContain(part);
     }
@@ -238,7 +238,7 @@ describe('JobsComponent', () => {
     fixture.detectChanges();
     const window = dom.querySelector('dialog')!;
     expect(window.querySelector('q')!.textContent).toBe('At least 3 years of editing.');
-    for (const part of ['The whole text.', 'general registration of Hashlist', 'referral code', 'Register at Hashlist']) expect(window.textContent).toContain(part);
+    for (const part of ['The whole text.', 'It does not suit:', 'Not a fit for translators.', 'general registration of Hashlist', 'referral code', 'Register at Hashlist']) expect(window.textContent).toContain(part);
     expect([...window.querySelectorAll('li bdi')].map(title => title.textContent)).toEqual(['Arabic editor']);
 
     window.querySelector<HTMLButtonElement>('.report .link')!.click();

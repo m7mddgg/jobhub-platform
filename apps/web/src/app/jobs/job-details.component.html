@@ -23,6 +23,7 @@
         <dt>{{ 'Pay' | tr }}</dt>
         <dd><strong>{{ words.pay(job()) }}</strong>
           @if (facts().paidPerTask) { <span class="note">{{ 'The money is paid for each accepted task. The hourly number is an estimate.' | tr }}</span> }
+          @if (facts().payByPlace) { <span class="note">{{ 'The pay depends on the country you live in:' | tr }}</span> }
           @if (facts().payNote; as quote) { <q dir="ltr" lang="en">{{ quote }}</q> }
         </dd>
       </div>
@@ -32,18 +33,19 @@
           @if (facts().placeNote; as quote) {
             <span class="note alert">{{ 'The listing names other countries:' | tr }}</span><q dir="ltr" lang="en">{{ quote }}</q>
           } @else {
-            <bdi>{{ job().location ? (job().location! | tr) : ('No country is named in the listing.' | tr) }}</bdi>
+            <bdi>{{ job().location ? (job().location! | tr) : ('We found no country rule in the listing. Check the original page.' | tr) }}</bdi>
           }
         </dd>
       </div>
       <div>
-        <dt>{{ 'Experience' | tr }}</dt>
+        <dt>{{ 'What they ask for' | tr }}</dt>
         <dd>
           @if (facts().experienceNote; as quote) {
             <q dir="ltr" lang="en">{{ quote }}</q>
           } @else {
             {{ 'Not written here. Check the original page.' | tr }}
           }
+          @if (facts().notForNote; as quote) { <span class="note alert">{{ 'It does not suit:' | tr }}</span><q dir="ltr" lang="en">{{ quote }}</q> }
           @if (facts().degree) { <span class="note">{{ 'Degree: {0}' | tr: (degree() | tr) }}</span> }
         </dd>
       </div>

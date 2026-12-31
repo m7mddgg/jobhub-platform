@@ -35,6 +35,29 @@ class FactReaderTest {
     }
 
     @Test
+    void saysWhenThePayDependsOnTheCountry() {
+        var japan = read("Japanese Conversation Partner", "- US$12.25 per hour of recorded audio in Japan\n- US$17.50 per hour of recorded audio in the United States",
+                new Pay(new BigDecimal("12.25"), new BigDecimal("12.25"), "hour"));
+        assertTrue(japan.payByPlace());
+        assertEquals("US$12.25 per hour of recorded audio in Japan\nUS$17.50 per hour of recorded audio in the United States", japan.payNote());
+        var home = read("Partner", "US$17.50 per hour of recorded audio in Canada\nUS$7.00 per hour of recorded audio if you live in Egypt",
+                new Pay(new BigDecimal("17.5"), new BigDecimal("17.5"), "hour"));
+        assertEquals("$7 per recorded hour", home.payText());
+        assertFalse(read("We pay our experts over $90/hr. We're a team of 15 based in San Francisco.").payByPlace());
+    }
+
+    @Test
+    void quotesWhoAListingLooksForAndWhoItDoesNotSuit() {
+        var backend = read("""
+                We're looking for backend engineers who have owned the security-critical parts of a production system.
+                This isn't the right role if your work is mainly frontend, data, ML or DevOps.""");
+        assertEquals("We're looking for backend engineers who have owned the security-critical parts of a production system.", backend.experienceNote());
+        assertEquals("This isn't the right role if your work is mainly frontend, data, ML or DevOps.", backend.notForNote());
+        assertNull(backend.years());
+        assertNull(read("We are looking for people in three tracks:").experienceNote());
+    }
+
+    @Test
     void findsPayThatTheWebsiteLost() {
         var found = read("Interview", "We pay for your time. You earn $300 as a one-time payment for a research interview. There is a $50 referral bonus.", null);
         assertEquals("$300 for the project", found.payText());

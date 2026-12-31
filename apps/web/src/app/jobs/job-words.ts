@@ -33,6 +33,7 @@ export class JobWords {
       !!reportedClosed && {text: this.language.text('Reported closed by {0}', reportedClosed), tone: 'warn'},
       !!facts.placeNote && {text: this.language.text('For other countries'), tone: 'warn'},
       facts.paidPerTask && {text: this.language.text('Paid per accepted task'), tone: 'warn'},
+      facts.payByPlace && {text: this.language.text('Pay depends on the country'), tone: 'warn'},
       facts.signUp && {text: this.language.text('General registration'), tone: 'warn'},
       !!job.postedBefore && {text: this.language.text('Posted before'), tone: 'warn'},
       facts.once && {text: this.language.text('One time only'), tone: 'plain'},

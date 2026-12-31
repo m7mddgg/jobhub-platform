@@ -21,6 +21,10 @@ final class JobFinder {
     private static final Pattern EXPERIENCED = Pattern.compile("(?i)\\b(senior|sr|lead|principal|staff|head|director|manager|architect"
             + "|owner|expert|professional|attorney|lawyers?|physicians?|doctors?|ph\\.?d|cpa|cfa)\\b");
 
+    // The listing asks for people who already did this work.
+    private static final Pattern ASKS_FOR_EXPERTS = Pattern.compile("(?i)\\b(?:experienced|seasoned|senior|experts?|licen[cs]ed|proven|extensive|significant"
+            + "|hands-on|professionals?|strong (?:[\\w-]+ ){0,3}(?:background|experience)|who(?:'ve| have) (?:owned|led|built|run|managed|worked|shipped))\\b");
+
     private JobFinder() {}
 
     // Websites rarely state a level, but titles and tags such as "Expert" do.
@@ -28,7 +32,8 @@ final class JobFinder {
         var facts = job.facts();
         // "Native Zaza Expert" only asks for the language.
         if (facts != null && facts.beginner() || job.title().startsWith("Native ")) return false;
-        if (facts != null && (facts.years() != null || facts.degree() != null)) return true;
+        if (facts != null && (facts.years() != null || facts.degree() != null || facts.notForNote() != null
+                || facts.experienceNote() != null && ASKS_FOR_EXPERTS.matcher(facts.experienceNote()).find())) return true;
         return EXPERIENCED.matcher(job.title() + " | " + (job.facts() != null && job.facts().language() != null ? "" : String.join(" | ", job.tags()))).find();
     }
 
@@ -37,13 +42,16 @@ final class JobFinder {
                 .map(JobFinder::pattern).toList();
         record Found(ExternalJob job, int score) {}
         // Equal scores keep the order of the page, which mixes the websites.
-        return jobs.stream().filter(job -> kind == Kind.ANY || (kind == Kind.AI_TRAINING) == (job.source() == Source.AiTrainer))
+        var best = jobs.stream().filter(job -> kind == Kind.ANY || (kind == Kind.AI_TRAINING) == (job.source() == Source.AiTrainer))
                 .filter(job -> openTo(job, country))
                 .map(job -> new Found(job, patterns.stream().mapToInt(word -> score(job, word)).sum()))
                 .filter(found -> patterns.isEmpty() || found.score() > 0)
                 .sorted(Comparator.<Found>comparingInt(found -> beginner && experienced(found.job()) ? 1 : 0)
                         .thenComparing(Comparator.comparingInt(Found::score).reversed()))
                 .limit(limit).map(Found::job).toList();
+        // A beginner only sees jobs for experienced people when there is hardly anything else.
+        var fitting = best.stream().filter(job -> !experienced(job)).toList();
+        return beginner && fitting.size() >= 3 ? fitting : best;
     }
 
     static boolean openTo(ExternalJob job, String country) {

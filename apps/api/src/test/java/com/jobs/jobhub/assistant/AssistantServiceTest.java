@@ -5,6 +5,7 @@ import com.jobs.jobhub.assistant.JobFinder.Kind;
 import com.jobs.jobhub.model.SavedJob.Source;
 import com.jobs.jobhub.service.RemoteJobService;
 import com.jobs.jobhub.source.ExternalJob;
+import com.jobs.jobhub.source.Facts;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -142,6 +143,32 @@ class AssistantServiceTest {
         assertEquals(List.of("Bearer hidden-key", "Bearer hidden-key", "Bearer spare-key"), keys);
         assertTrue(requests.get(2).path("reasoning_effort").isMissingNode());
         assertFalse(new ChatModel(Map.of("JOBHUB_AI_KEY", "a-key", "JOBHUB_AI_MODEL", "a-model")::get).enabled());
+    }
+
+    @Test
+    void answersInTheLanguageOfTheLastMessage() {
+        answers.add(text("Hello"));
+        assistant.answer(List.of(new Message(true, "عايز شغل", List.of()), new Message(false, "بتعرف إيه؟", List.of()), new Message(true, "I know React", List.of())));
+        answers.add(text("أهلا"));
+        assistant.answer(List.of(new Message(true, "I know React", List.of()), new Message(false, "Which level?", List.of()), new Message(true, "مبتدئ في React", List.of())));
+        String english = requests.get(0).path("messages").get(0).path("content").asString();
+        String arabic = requests.get(1).path("messages").get(0).path("content").asString();
+        assertTrue(english.contains("an English message gets an English answer") && !english.contains("لقيتلك"));
+        assertTrue(arabic.contains("The visitor writes Arabic") && arabic.contains("لقيتلك"));
+    }
+
+    @Test
+    void keepsJobsForExpertsAwayFromBeginners() {
+        var jobs = new ArrayList<ExternalJob>();
+        for (int i = 1; i < 4; i++) jobs.add(job(Source.Freelancer, i, "React page " + i, null, "react"));
+        var facts = new Facts(null, null, null, null, false, null, false, null, null, false,
+                "We're looking for engineers who have owned a production system.", "Not for you if your work is mainly frontend.", null, null, null, null, false, false);
+        var hard = job(Source.AiTrainer, 9, "React engineer", null, "react").withFacts(facts, "");
+        jobs.add(0, hard);
+        assertTrue(JobFinder.experienced(hard));
+        assertFalse(JobFinder.find(jobs, List.of("react"), Kind.ANY, "Egypt", true, 8).contains(hard));
+        assertTrue(JobFinder.find(jobs, List.of("react"), Kind.ANY, "Egypt", false, 8).contains(hard));
+        assertTrue(JobFinder.find(jobs.subList(0, 2), List.of("react"), Kind.ANY, "Egypt", true, 8).contains(hard));
     }
 
     @Test
