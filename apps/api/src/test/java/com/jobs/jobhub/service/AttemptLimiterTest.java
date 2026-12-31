@@ -23,6 +23,14 @@ class AttemptLimiterTest {
     }
 
     @Test
+    void aFloodOfNewKeysNeverUnblocksAnOldOne() {
+        var window = Duration.ofMinutes(15);
+        for (int i = 0; i < 3; i++) limiter.use("guessed", 3, window);
+        for (int i = 0; i < 60_000; i++) limiter.use("flood " + i, 3, window);
+        assertThrows(ResponseStatusException.class, () -> limiter.use("guessed", 3, window));
+    }
+
+    @Test
     void startsAgainAfterTheWindow() {
         limiter.use("a", 1, Duration.ZERO);
         assertDoesNotThrow(() -> limiter.use("a", 1, Duration.ZERO));

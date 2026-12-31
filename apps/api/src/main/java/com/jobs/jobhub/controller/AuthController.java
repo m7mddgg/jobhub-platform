@@ -46,7 +46,7 @@ public class AuthController {
     }
 
     public record Login(@NotBlank @Size(max=255) @Pattern(regexp=UserService.NO_NUL) String email, @NotBlank @Size(max=255) String password) {}
-    public record Confirmation(@NotBlank @Size(max=100) String token) {}
+    public record Confirmation(@NotBlank @Size(max=100) String token, @NotBlank @Size(max=255) String password) {}
     public record ForgotPassword(@NotBlank @Email @Size(max=255) @Pattern(regexp=UserService.NO_NUL) String email) {}
     public record NewPassword(@NotBlank @Size(max=100) String token, @NotBlank @Size(min=8, max=72) String password) {}
     public record Session(Profile user, Instant expiresAt, String sessionId) {}
@@ -66,9 +66,10 @@ public class AuthController {
     }
 
     @PostMapping("/confirm-email")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void confirmEmail(@Valid @RequestBody Confirmation form) {
-        signUps.confirm(form.token());
+    public Session confirmEmail(@Valid @RequestBody Confirmation form, HttpServletRequest request,
+                                HttpServletResponse response) {
+        Profile user = signUps.confirm(form.token(), form.password());
+        return signedIn(user, sessions.start(user.id()), request, response);
     }
 
     @PostMapping("/login")
@@ -81,9 +82,13 @@ public class AuthController {
         limiter.use(visitor, 10, window);
         // Guesses for one account from many addresses. Higher, so a stranger cannot easily lock the owner out.
         limiter.use("login " + email, 50, window);
-        Profile user = users.authenticate(form.email(), form.password());
+        var login = users.authenticate(form.email(), form.password());
+        Jwt jwt = sessions.start(login);
         limiter.forget(visitor);
-        Jwt jwt = sessions.start(user.id());
+        return signedIn(login.user(), jwt, request, response);
+    }
+
+    private Session signedIn(Profile user, Jwt jwt, HttpServletRequest request, HttpServletResponse response) {
         cookies.signIn(request, response, jwt);
         return new Session(user, jwt.getExpiresAt(), jwt.getId());
     }

@@ -8,7 +8,8 @@ async function jobs() {
   if (feed && Date.now() - readAt < 10 * 60_000) return feed;
   try {
     // The API can take half a minute to wake up.
-    const answer = await fetch(process.env.JOBHUB_API_ORIGIN + '/api/jobs/external', {signal: AbortSignal.timeout(50_000)});
+    const answer = await fetch(process.env.JOBHUB_API_ORIGIN + '/api/jobs/external', {
+      headers: {'X-JobHub-Proxy-Key': process.env.JOBHUB_PROXY_KEY ?? ''}, signal: AbortSignal.timeout(50_000)});
     const list = answer.ok ? (await answer.json()).jobs : [];
     if (list.length) [feed, readAt] = [list, Date.now()];
   } catch {

@@ -3,11 +3,13 @@ package com.jobs.jobhub.service;
 import com.jobs.jobhub.model.PendingAccount;
 import com.jobs.jobhub.repository.PendingAccountRepository;
 import com.jobs.jobhub.service.UserService.NewAccount;
+import com.jobs.jobhub.service.UserService.Profile;
 import com.jobs.jobhub.service.UserService.ProfileUpdate;
 import com.jobs.jobhub.service.UserService.Registration;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.ObjectMapper;
@@ -26,14 +28,16 @@ public class SignUpService {
     private final PendingAccountRepository pending;
     private final AccountMail mail;
     private final AttemptLimiter limiter;
+    private final PasswordEncoder passwords;
     private final ObjectMapper json;
 
     public SignUpService(UserService users, PendingAccountRepository pending, AccountMail mail,
-                         AttemptLimiter limiter, ObjectMapper json) {
+                         AttemptLimiter limiter, PasswordEncoder passwords, ObjectMapper json) {
         this.users = users;
         this.pending = pending;
         this.mail = mail;
         this.limiter = limiter;
+        this.passwords = passwords;
         this.json = json;
     }
 
@@ -42,7 +46,7 @@ public class SignUpService {
         NewAccount account = users.prepare(form);
         if (!mail.enabled()) {
             // Without an email script, as in local development, accounts work at once.
-            users.create(account);
+            users.create(account, false);
             return false;
         }
         limiter.use("confirm " + account.email(), 3, Duration.ofHours(1));
@@ -65,17 +69,26 @@ public class SignUpService {
     }
 
     // Several links can wait for one address. The first one opened decides, and the others stop working.
-    public void confirm(String token) {
-        var account = pending.findById(EmailToken.hash(token))
+    // The password proves that the owner of the mailbox is also the person who signed up. Without it, a stranger
+    // could sign up with someone's address, wait for the click and share the account.
+    public Profile confirm(String token, String password) {
+        String hash = EmailToken.hash(token);
+        var account = pending.findById(hash)
                 .filter(found -> found.getExpiresAt().isAfter(Instant.now()))
                 .orElseThrow(SignUpService::invalidLink);
+        limiter.use("open " + hash, 10, LIFETIME);
+        if (UserServiceImpl.tooLong(password) || !passwords.matches(password, account.getPassword())) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Wrong password");
+        }
+        Profile user;
         try {
-            users.create(new NewAccount(account.getEmail(), account.getPassword(),
-                    json.readValue(account.getDetails(), ProfileUpdate.class)));
+            user = users.create(new NewAccount(account.getEmail(), account.getPassword(),
+                    json.readValue(account.getDetails(), ProfileUpdate.class)), true);
         } catch (ResponseStatusException registered) {
             throw invalidLink();
         }
         pending.deleteForEmail(account.getEmail());
+        return user;
     }
 
     private static ResponseStatusException invalidLink() {

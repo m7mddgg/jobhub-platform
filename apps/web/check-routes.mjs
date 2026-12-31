@@ -12,6 +12,9 @@ const missing = config.routes.at(-1);
 
 assert.equal(config.routes[api].dest, '${JOBHUB_API_ORIGIN}/api/$1');
 assert.deepEqual(config.routes[api].env, ['JOBHUB_API_ORIGIN']);
+const [key] = config.routes[api].transforms;
+assert.deepEqual([key.type, key.op, key.target.key, key.args, key.env[0]],
+  ['request.headers', 'set', 'x-jobhub-proxy-key', '$JOBHUB_PROXY_KEY', 'JOBHUB_PROXY_KEY'], 'The API refuses requests without the key');
 assert(api >= 0 && api < files, 'API requests must never reach the Angular page');
 assert.equal(pages.dest, '/index.html');
 assert.deepEqual(missing, { src: '/(.*)', status: 404, dest: '/index.html' });

@@ -41,7 +41,7 @@ public class SecurityConfig {
 
     @Bean
     PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder(12);
+        return new LimitedPasswordEncoder(new BCryptPasswordEncoder(12));
     }
 
     private BearerTokenAuthenticationToken fromCookie(HttpServletRequest request) {

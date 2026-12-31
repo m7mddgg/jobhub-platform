@@ -17,6 +17,7 @@ import com.jobs.jobhub.service.SessionService;
 import com.jobs.jobhub.service.SocialClient;
 import com.jobs.jobhub.service.SocialClient.Person;
 import com.jobs.jobhub.service.SocialProvider;
+import com.jobs.jobhub.service.UserService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -61,6 +62,8 @@ class AccountIsolationTest {
     @Autowired UserRepository users;
     @Autowired PasswordResetRepository resets;
     @Autowired PendingAccountRepository pending;
+    @Autowired UserService accounts;
+    @Autowired SessionService sessions;
     @MockitoBean RemoteJobService remotive;
     @MockitoBean AccountMail mail;
     @MockitoBean SocialClient social;
@@ -184,19 +187,49 @@ class AccountIsolationTest {
                 new Person("l-1", "social@example.org", true, "Titi", "Example")));
         assertEquals(id, other.get(PROFILE, 200).get("id").intValue());
 
+        String email = "password-owner@example.org";
+        when(mail.enabled()).thenReturn(true);
         var owner = new Browser();
-        int ownerId = owner.join("password-owner@example.org");
-        assertEquals("/jobs", signInWith(new Browser(), SocialProvider.google,
-                new Person("g-2", "password-owner@example.org", true, "X", "Y")));
-        assertEquals(ownerId, owner.login("password-owner@example.org"));
+        owner.post("/auth/confirm-email", Map.of("token", confirmation(owner, registration(email)), "password", PASSWORD), 200);
+        int ownerId = owner.get(PROFILE, 200).get("id").intValue();
+        assertEquals("/jobs", signInWith(new Browser(), SocialProvider.google, new Person("g-2", email, true, "X", "Y")));
+        assertEquals(ownerId, owner.login(email));
         assertEquals("Member", owner.get(PROFILE, 200).get("firstName").asString());
+    }
+
+    @Test
+    void anAccountPreparedByAStrangerBelongsToTheOwnerOfTheEmailAfterGoogleSignIn() throws Exception {
+        String email = "prepared@example.org";
+        var stranger = new Browser();
+        int id = stranger.join(email);
+        var owner = new Browser();
+        assertEquals("/jobs", signInWith(owner, SocialProvider.google, new Person("g-3", email, true, "X", "Y")));
+        assertEquals(id, owner.get(PROFILE, 200).get("id").intValue());
+        stranger.get(PROFILE, 401);
+        stranger.post("/auth/login", Map.of("email", email, "password", PASSWORD), 401);
+        // Later sign-ins change nothing.
+        assertEquals("/jobs", signInWith(new Browser(), SocialProvider.google, new Person("g-3", email, true, "X", "Y")));
+        owner.get(PROFILE, 200);
+    }
+
+    @Test
+    void aPasswordChangeAlsoStopsASignInThatWasAlreadyBeingChecked() throws Exception {
+        String email = "racing@example.org";
+        new Browser().join(email);
+        var checked = accounts.authenticate(email, PASSWORD);
+        var user = users.findAccounts(email).get(0);
+        user.setPassword("changed meanwhile");
+        users.saveAndFlush(user);
+        assertThrows(ResponseStatusException.class, () -> sessions.start(checked));
     }
 
     @Test
     void socialSignInNeedsAConfirmedEmailAndTheBrowserThatStartedIt() throws Exception {
         String email = "target@example.org";
         new Browser().join(email);
-        for (var person : List.of(new Person("l-9", email, false, "A", "B"), new Person("l-9", "", true, "A", "B"))) {
+        for (var person : List.of(new Person("l-9", email, false, "A", "B"), new Person("l-9", "", true, "A", "B"),
+                new Person("l-9", email + ",x@example.org", true, "A", "B"),
+                new Person("l-9", "\u212Aelvin@example.org", true, "A", "B"))) {
             var thief = new Browser();
             assertEquals("/login?notice=email", signInWith(thief, SocialProvider.linkedin, person));
             thief.get(PROFILE, 401);
@@ -240,11 +273,17 @@ class AccountIsolationTest {
         owner.post("/auth/login", Map.of("email", email, "password", PASSWORD), 401);
         assertTrue(users.findAccounts(email).isEmpty());
 
-        owner.send("POST", "/auth/confirm-email", Map.of("token", link), false, 403);
-        owner.post("/auth/confirm-email", Map.of("token", link.substring(1)), 410);
-        owner.post("/auth/confirm-email", Map.of("token", link), 204);
-        owner.post("/auth/confirm-email", Map.of("token", link), 410);
-        stranger.post("/auth/confirm-email", Map.of("token", strangersLink), 410);
+        var answer = Map.of("token", link, "password", PASSWORD);
+        owner.send("POST", "/auth/confirm-email", answer, false, 403);
+        owner.post("/auth/confirm-email", Map.of("token", link), 400);
+        owner.post("/auth/confirm-email", Map.of("token", link.substring(1), "password", PASSWORD), 410);
+        // Clicking the link of a stranger's sign-up is not enough. Only the stranger knows its password.
+        owner.post("/auth/confirm-email", Map.of("token", strangersLink, "password", PASSWORD), 401);
+        assertTrue(users.findAccounts(email).isEmpty());
+        owner.post("/auth/confirm-email", answer, 200);
+        assertEquals(email, owner.get(PROFILE, 200).get("email").asString());
+        owner.post("/auth/confirm-email", answer, 410);
+        stranger.post("/auth/confirm-email", Map.of("token", strangersLink, "password", "stranger-Password-1"), 410);
         stranger.post("/auth/login", Map.of("email", email, "password", "stranger-Password-1"), 401);
         owner.login(email);
         assertEquals("Member", owner.get(PROFILE, 200).get("firstName").asString());
@@ -266,8 +305,12 @@ class AccountIsolationTest {
         assertFalse(row.getPassword().contains(PASSWORD));
         pending.save(new PendingAccount(row.getTokenHash(), email, row.getPassword(), row.getDetails(),
                 Instant.now().minusSeconds(1)));
-        client.post("/auth/confirm-email", Map.of("token", link), 410);
-        client.post("/auth/register", registration(email), 202);
+        client.post("/auth/confirm-email", Map.of("token", link, "password", PASSWORD), 410);
+        String next = confirmation(client, registration(email));
+        for (int i = 0; i < 10; i++) {
+            client.post("/auth/confirm-email", Map.of("token", next, "password", "guess-" + i), 401);
+        }
+        client.post("/auth/confirm-email", Map.of("token", next, "password", PASSWORD), 429);
         client.post("/auth/register", registration(email), 429);
     }
 

@@ -13,6 +13,7 @@ CREATE TABLE dbo.users (
     last_name nvarchar(100) NOT NULL,
     email nvarchar(255) NOT NULL,
     password nvarchar(255) NOT NULL,
+    email_confirmed bit NOT NULL DEFAULT 0,
     phone nvarchar(20),
     specialization nvarchar(150),
     skills nvarchar(500),

@@ -41,11 +41,6 @@ export class UserService {
       map(response => response.status === 202));
   }
 
-  confirmEmail(token: string): Observable<void> {
-    return this.auth.restore().pipe(
-      switchMap(() => this.http.post<void>(this.api + '/auth/confirm-email', {token})));
-  }
-
   getProfile(): Observable<UserProfile> {
     return this.http.get<UserProfile>(this.me);
   }

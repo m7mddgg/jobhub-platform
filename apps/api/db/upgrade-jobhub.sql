@@ -16,6 +16,9 @@ BEGIN TRANSACTION;
 IF COL_LENGTH(N'dbo.jobs', N'closed_at') IS NULL
     ALTER TABLE dbo.jobs ADD closed_at datetime2(7) NULL;
 
+IF COL_LENGTH(N'dbo.users', N'email_confirmed') IS NULL
+    ALTER TABLE dbo.users ADD email_confirmed bit NOT NULL DEFAULT 0;
+
 IF OBJECT_ID(N'dbo.login_sessions', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.login_sessions (

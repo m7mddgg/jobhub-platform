@@ -21,7 +21,7 @@ All routes start with `/api`. The server resolves ownership from the signed-in s
 | Route | Methods | Purpose |
 | --- | --- | --- |
 | `/auth/csrf`, `/auth/session` | GET | Obtain the write token or restore the session |
-| `/auth/register`, `/auth/confirm-email` | POST | Email a confirmation link, then create the user from it |
+| `/auth/register`, `/auth/confirm-email` | POST | Email a confirmation link, then create the user from the link and the password |
 | `/auth/login`, `/auth/logout` | POST | Start a session or revoke it |
 | `/auth/social/{google or linkedin}`, `…/callback` | GET | Send the visitor to the provider, then sign them in |
 | `/auth/forgot-password`, `/auth/reset-password` | POST | Email a reset link, then set a new password with it |
@@ -64,12 +64,12 @@ A close operation sets `closed_at`. Active listings exclude that row. A private 
 
 After login the browser sends the HttpOnly JWT cookie for the `/api` path. The API validates the live session, JWT and current role. The client sends the expected session ID in `X-JobHub-Session` to avoid stale tabs writing to another account. For mutations the interceptor reads a CSRF token and sends it in `X-XSRF-TOKEN`. The server revokes the session on logout.
 
-A sign-up waits in `pending_accounts` with a hashed password for up to 24 hours. The user row appears only after someone opens the emailed link and presses the button, so nobody can hold an account under another person's address. The first link opened for an address decides, and its other links stop working.
+A sign-up waits in `pending_accounts` with a hashed password for up to 24 hours. The user row appears only after someone opens the emailed link and enters the password from the sign-up. The link proves who owns the mailbox and the password proves who signed up, so nobody can hold or share an account under another person's address. The first link opened for an address decides, and its other links stop working.
 
-Google and LinkedIn sign-in uses the authorization code flow on the server. A short-lived cookie ties the answer to the browser that started it. `social_logins` stores the provider's account number, so a later change of email keeps the same account. The first sign-in joins an existing account only when the provider confirmed the email address. Both providers share a name and an email address, and nothing about skills or experience.
+Google and LinkedIn sign-in uses the authorization code flow on the server. A short-lived cookie ties the answer to the browser that started it. `social_logins` stores the provider's account number, so a later change of email keeps the same account. The first sign-in joins an existing account only when the provider confirmed the email address. If nobody ever confirmed that address on JobHub, the old password and sessions stop working, because a stranger may have made the account. Both providers share a name and an email address, and nothing about skills or experience.
 
 A password reset link works once, for 30 minutes. The database keeps only the SHA-256 of its code. The code sits after `#` in the address, so it never appears in server logs. The API answers before it looks for the account, so neither the answer nor its speed shows who is registered. A new password revokes every session and every other link of that account. Emails never contain text from a form, because a stranger can type someone else's address there.
 
-`AttemptLimiter` counts sign-in and sign-up attempts in memory: 10 per address and email in 15 minutes, 50 per email from all addresses, 10 new accounts per address in an hour, and 3 emails of each kind per account in an hour. JSON bodies are limited to 256 KB, and the server handles 30 requests at a time, so large or parallel requests cannot use up its memory. [vercel.json](../apps/web/vercel.json) sets a content security policy that only allows scripts from the site itself.
+`AttemptLimiter` counts sign-in and sign-up attempts in memory: 10 per address and email in 15 minutes, 50 per email from all addresses, 10 new accounts per address in an hour, and 3 emails of each kind per account in an hour. JSON bodies are limited to 256 KB, and the server handles 30 requests at a time, so large or parallel requests cannot use up its memory. [vercel.json](../apps/web/vercel.json) sets a content security policy that only allows scripts from the site itself. At most 8 password checks run at once, so a flood of sign-ins cannot stop the other pages. The visitor address comes from a header that Vercel sets, and `WebsiteOnlyFilter` refuses callers without the [website's key](deploy.md#only-the-website-may-call-the-api).
 
 The [backend tests](../apps/api/src/test/java/com/jobs/jobhub/) exercise independent accounts over HTTP. The [web tests](../apps/web/src/app/) exercise routing, loading and failure states, editing, saved jobs and status changes.

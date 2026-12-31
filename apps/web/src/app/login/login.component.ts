@@ -25,8 +25,7 @@ export class LoginComponent {
   errorMessage = history.state?.expired ? 'Your session ended. Sign in again.'
     : NOTICES[inject(ActivatedRoute).snapshot.queryParamMap.get('notice') ?? ''] ?? '';
   notice = history.state?.registered ? 'Account created. Sign in with your email and password.'
-    : history.state?.passwordChanged ? 'Password changed. Sign in with your new password.'
-    : history.state?.confirmed ? 'Email confirmed. Sign in to start.' : '';
+    : history.state?.passwordChanged ? 'Password changed. Sign in with your new password.' : '';
   loading = false;
 
   constructor(readonly auth: AuthService, private router: Router) {}

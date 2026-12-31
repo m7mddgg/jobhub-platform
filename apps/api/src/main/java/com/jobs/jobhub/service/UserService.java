@@ -10,10 +10,13 @@ import jakarta.validation.constraints.Size;
 public interface UserService {
     // PostgreSQL cannot store the NUL character.
     String NO_NUL = "[^\\x00]*";
+    // One plain address. Some letters from other alphabets turn into English ones in lower case, so they could
+    // open someone else's account.
+    String EMAIL = "[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9.-]+";
 
     record Registration(@NotBlank @Size(max=100) @Pattern(regexp=NO_NUL) String firstName,
                         @NotBlank @Size(max=100) @Pattern(regexp=NO_NUL) String lastName,
-                        @NotBlank @Email @Size(max=255) @Pattern(regexp=NO_NUL) String email,
+                        @NotBlank @Email @Size(max=255) @Pattern(regexp=EMAIL) String email,
                         @NotBlank @Size(min=8, max=72) String password,
                         @Size(max=20) @Pattern(regexp=NO_NUL) String phone,
                         @Size(max=150) @Pattern(regexp=NO_NUL) String specialization,
@@ -39,9 +42,12 @@ public interface UserService {
     // A checked sign-up. The password is already hashed.
     record NewAccount(String email, String passwordHash, ProfileUpdate details) {}
 
+    // The hash shows later whether the password changed while it was being checked.
+    record Checked(Profile user, String passwordHash) {}
+
     NewAccount prepare(Registration form);
-    void create(NewAccount account);
-    Profile authenticate(String email, String password);
+    Profile create(NewAccount account, boolean emailConfirmed);
+    Checked authenticate(String email, String password);
     Profile profile(int id);
     Profile update(int id, ProfileUpdate changes);
 }

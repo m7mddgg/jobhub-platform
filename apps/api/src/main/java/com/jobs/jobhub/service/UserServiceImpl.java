@@ -39,11 +39,12 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public void create(NewAccount account) {
+    public Profile create(NewAccount account, boolean emailConfirmed) {
         if (!users.findAccounts(account.email()).isEmpty()) throw duplicateEmail();
         User user = new User();
         user.setEmail(account.email());
         user.setPassword(account.passwordHash());
+        user.setEmailConfirmed(emailConfirmed);
         user.setRole(Role.USER);
         applyChanges(user, account.details());
         try {
@@ -52,6 +53,7 @@ public class UserServiceImpl implements UserService {
             if (!users.findAccounts(account.email()).isEmpty()) throw duplicateEmail();
             throw conflict;
         }
+        return Profile.from(user);
     }
 
     private static ResponseStatusException duplicateEmail() {
@@ -59,14 +61,14 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public Profile authenticate(String email, String password) {
+    public Checked authenticate(String email, String password) {
         var matches = users.findAccounts(normalize(email));
         var user = matches.size() == 1 ? matches.get(0) : null;
         String hash = user != null ? user.getPassword() : dummyHash;
         if (tooLong(password) || !passwords.matches(password, hash) || user == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid email or password");
         }
-        return Profile.from(user);
+        return new Checked(Profile.from(user), hash);
     }
 
     static boolean tooLong(String password) {

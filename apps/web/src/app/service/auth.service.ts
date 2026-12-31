@@ -49,9 +49,18 @@ export class AuthService {
   }
 
   login(email: string, password: string): Observable<Session> {
+    return this.signIn('/auth/login', {email: email.trim(), password});
+  }
+
+  // Creates the account that waits for this emailed link and signs in to it.
+  confirmEmail(token: string, password: string): Observable<Session> {
+    return this.signIn('/auth/confirm-email', {token, password});
+  }
+
+  private signIn(path: string, body: object): Observable<Session> {
     // Finish the session check first, so its late answer cannot replace the new session.
     return this.restore().pipe(
-      switchMap(() => this.http.post<Session>(API + '/auth/login', {email: email.trim(), password})),
+      switchMap(() => this.http.post<Session>(API + path, body)),
       tap(session => {
         this.setSession(session);
         this.changes?.postMessage('changed');

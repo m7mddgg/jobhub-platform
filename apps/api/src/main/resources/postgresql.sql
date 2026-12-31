@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS users (
     last_name varchar(100) NOT NULL,
     email varchar(255) NOT NULL,
     password varchar(255) NOT NULL,
+    email_confirmed boolean NOT NULL DEFAULT false,
     phone varchar(20),
     specialization varchar(150),
     skills varchar(500),

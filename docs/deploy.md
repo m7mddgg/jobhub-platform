@@ -19,7 +19,16 @@ The hosted profile supports PostgreSQL 17 on Neon. Local SQL Server and the Wind
 4. Set `JOBHUB_DB_USER`, `JOBHUB_DB_PASSWORD`, `JOBHUB_JWT_SECRET`, `JOBHUB_COOKIE_SECURE=true` and the exact `JOBHUB_WEB_ORIGIN` on Railway as described in the Java settings below. For a small service, set `JAVA_TOOL_OPTIONS` to `-Xms64m -Xmx256m -XX:+UseSerialGC -XX:ActiveProcessorCount=2` and `SERVER_TOMCAT_THREADS_MAX` to `24`. Keep usage within the account's free limits.
 5. Generate an HTTPS domain for the Railway service. Set its origin on Vercel as `JOBHUB_API_ORIGIN`. Follow the web and acceptance steps below. The first request after idle time can take longer while the backend wakes up.
 
-For a Neon database created before the freelance sources were added, run [neon-add-sources.sql](../apps/api/db/neon-add-sources.sql) as the owner before deploying the new API. Without it, saving a project from a new website fails. Run [neon-add-password-resets.sql](../apps/api/db/neon-add-password-resets.sql) and [neon-add-pending-accounts.sql](../apps/api/db/neon-add-pending-accounts.sql) the same way if the database has no `password_resets` or `pending_accounts` table. Without them, the API does not start.
+For a Neon database created before the freelance sources were added, run [neon-add-sources.sql](../apps/api/db/neon-add-sources.sql) as the owner before deploying the new API. Without it, saving a project from a new website fails. Run [neon-add-password-resets.sql](../apps/api/db/neon-add-password-resets.sql) and [neon-add-pending-accounts.sql](../apps/api/db/neon-add-pending-accounts.sql) the same way if the database has no `password_resets` or `pending_accounts` table, and [neon-add-email-confirmed.sql](../apps/api/db/neon-add-email-confirmed.sql) if `users` has no `email_confirmed` column. Without them, the API does not start.
+
+## Only the website may call the API
+
+The Java service has a public address. Someone who calls it directly could invent a visitor address and get around the limits on sign-in attempts. To prevent this, set the same long random value as `JOBHUB_PROXY_KEY` on both sides:
+
+1. On Vercel, for the web project. Deploy it again. It now sends the value as `X-JobHub-Proxy-Key` with every request.
+2. On the Java service, after that. It then answers `403` to every request without the value, except the health check `GET /api/auth/session`.
+
+To change it, remove it from the Java service first, then repeat both steps. Without the variable, the service accepts every caller, which suits local development.
 
 ## Account emails
 
@@ -65,6 +74,7 @@ Select a host for a long-running Java 17 process with outbound HTTPS access to t
 | `JOBHUB_JWT_SECRET` | A stable Base64-encoded value with at least 32 random bytes from a secret manager |
 | `JOBHUB_COOKIE_SECURE` | `true` |
 | `JOBHUB_WEB_ORIGIN` | The exact HTTPS origin of the web preview, with no trailing slash or path |
+| `JOBHUB_PROXY_KEY` | The value from [Only the website may call the API](#only-the-website-may-call-the-api) |
 | `JOBHUB_MAIL_URL` | Optional. The Apps Script address from [Account emails](#account-emails) |
 | `PORT` | Assigned by the host. Defaults to 8080 |
 

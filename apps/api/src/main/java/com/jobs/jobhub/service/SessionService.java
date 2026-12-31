@@ -4,6 +4,9 @@ import com.jobs.jobhub.Config.JwtConfig;
 import com.jobs.jobhub.enums.Role;
 import com.jobs.jobhub.model.LoginSession;
 import com.jobs.jobhub.repository.LoginSessionRepository;
+import com.jobs.jobhub.repository.UserRepository;
+import com.jobs.jobhub.service.UserService.Checked;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.*;
@@ -11,6 +14,7 @@ import org.springframework.security.oauth2.server.resource.InvalidBearerTokenExc
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -23,11 +27,22 @@ public class SessionService {
     public static final Duration LIFETIME = Duration.ofHours(1);
     public static final String COOKIE = "JOBHUB_SESSION";
     private final LoginSessionRepository sessions;
+    private final UserRepository users;
     private final JwtEncoder encoder;
 
-    public SessionService(LoginSessionRepository sessions, JwtEncoder encoder) {
+    public SessionService(LoginSessionRepository sessions, UserRepository users, JwtEncoder encoder) {
         this.sessions = sessions;
+        this.users = users;
         this.encoder = encoder;
+    }
+
+    // The password may have changed while it was being checked. A change that comes later waits for the lock and
+    // then ends this session too.
+    @Transactional
+    public Jwt start(Checked login) {
+        users.lock(login.user().id()).filter(user -> user.getPassword().equals(login.passwordHash()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid email or password"));
+        return start(login.user().id());
     }
 
     @Transactional

@@ -33,6 +33,10 @@ public class User {
     @Column(name = "password", nullable = false, length = 255)
     private String password;
 
+    // True when the owner of the mailbox also chose the password.
+    @Column(name = "email_confirmed", nullable = false)
+    private boolean emailConfirmed;
+
     @Nationalized
     @Column(name = "phone", length = 20)
     private String phone;

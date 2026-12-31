@@ -30,6 +30,19 @@
       "dest": "${JOBHUB_API_ORIGIN}/api/$1",
       "env": [
         "JOBHUB_API_ORIGIN"
+      ],
+      "transforms": [
+        {
+          "type": "request.headers",
+          "op": "set",
+          "target": {
+            "key": "x-jobhub-proxy-key"
+          },
+          "args": "$JOBHUB_PROXY_KEY",
+          "env": [
+            "JOBHUB_PROXY_KEY"
+          ]
+        }
       ]
     },
     {

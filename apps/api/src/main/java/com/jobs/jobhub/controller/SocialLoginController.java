@@ -71,8 +71,10 @@ public class SocialLoginController {
         try {
             String address = SessionCookies.address(request);
             if (address != null) limiter.use("social " + address, 30, Duration.ofMinutes(15));
+            var person = client.person(provider, code, parts[2]);
+            // Counts real accounts only, so made-up codes cannot stop everyone else from signing in.
             limiter.use("social", 300, Duration.ofHours(1));
-            var member = logins.signIn(provider, client.person(provider, code, parts[2]));
+            var member = logins.signIn(provider, person);
             if (member.isEmpty()) return page("/login?notice=email");
             cookies.signIn(request, response, sessions.start(member.get().userId()));
             return page(member.get().created() ? "/profile?welcome=" + provider : "/jobs");

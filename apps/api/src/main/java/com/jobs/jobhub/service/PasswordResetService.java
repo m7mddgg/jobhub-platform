@@ -86,6 +86,7 @@ public class PasswordResetService {
         if (resets.use(hash) == 0) throw invalidLink();
         var user = users.findById(link.getUserId()).orElseThrow(PasswordResetService::invalidLink);
         user.setPassword(passwords.encode(password));
+        user.setEmailConfirmed(true);
         users.saveAndFlush(user);
         // Whoever knew the old password loses access everywhere.
         resets.deleteForUser(user.getId());
