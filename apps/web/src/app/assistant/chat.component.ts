@@ -46,6 +46,11 @@ export class ChatComponent {
     this.chat.send(this.language.text(idea));
   }
 
+  // An Arabic sentence can start with an English name, so the first letter does not decide.
+  direction(text: string): 'rtl' | 'ltr' {
+    return /[\u0600-\u06ff]/.test(text) ? 'rtl' : 'ltr';
+  }
+
   enter(event: Event): void {
     // While someone picks a word on some keyboards, Enter belongs to the keyboard.
     if ((event as KeyboardEvent).isComposing) return;

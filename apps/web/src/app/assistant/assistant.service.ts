@@ -6,7 +6,7 @@ import { RemoteJob } from '../service/job.model';
 import { jobKey } from '../service/saved-jobs.service';
 
 // A part with a job is a card, and its text says why the job fits.
-export interface Part { text: string; job?: RemoteJob | null }
+export interface Part { text: string; job?: RemoteJob | null; experienced?: boolean }
 export interface Message { visitor: boolean; parts: Part[] }
 
 // Keeps the conversation while the visitor moves between pages. It is gone after a reload, and the server never stores it.

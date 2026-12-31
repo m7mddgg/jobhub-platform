@@ -36,12 +36,13 @@ describe('AssistantComponent', () => {
     expect(page.querySelector('.typing')).toBeTruthy();
     const first = http.expectOne(url);
     expect(first.request.body).toEqual({messages: [{visitor: true, text: 'I am a beginner. Where do I start?', jobs: []}]});
-    first.flush({parts: [{text: 'Try this', job: null}, {text: 'It needs no experience', job}]});
+    first.flush({parts: [{text: 'Try this', job: null}, {text: 'It needs no experience', job, experienced: true}]});
     fixture.detectChanges();
     expect(page.querySelector('.typing')).toBeNull();
     const card = page.querySelector('.job')!;
     expect(card.textContent).toContain('It needs no experience');
     expect(card.textContent).toContain('$20/hr');
+    expect(card.querySelector('.level')!.textContent).toContain('experienced');
     expect(card.querySelector('a')!.href).toBe('https://work.mercor.com/jobs/3');
     expect(card.querySelector('a')!.textContent).toContain('Apply on Mercor');
 

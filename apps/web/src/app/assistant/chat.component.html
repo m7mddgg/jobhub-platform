@@ -29,13 +29,16 @@
           @if (part.job; as job) {
             <article class="job">
               @if (part.text) {
-                <p class="why" dir="auto">{{ part.text }}</p>
+                <p class="why" [dir]="direction(part.text)">{{ part.text }}</p>
               }
               <div class="job-top">
                 <app-site-logo [job]="job"/>
                 <div>
                   <h3 dir="auto">{{ job.title }}</h3>
                   <p dir="auto"><bdi>{{ job.applyUrl ? job.company : names[job.source] }}</bdi> · <strong><bdi>{{ job.salary || ('Budget not stated' | tr) }}</bdi></strong></p>
+                  @if (part.experienced) {
+                    <span class="level">{{ 'For experienced people' | tr }}</span>
+                  }
                 </div>
               </div>
               <a [href]="job.applyUrl || job.url" target="_blank" rel="noopener noreferrer">
@@ -43,7 +46,7 @@
               </a>
             </article>
           } @else {
-            <p class="bubble" dir="auto">{{ part.text }}</p>
+            <p class="bubble" [dir]="direction(part.text)">{{ part.text }}</p>
           }
         }
       </div>

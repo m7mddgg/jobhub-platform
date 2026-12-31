@@ -315,6 +315,7 @@ export const ARABIC = new Map(Object.entries({
   'I write and translate': 'بكتب وبترجم',
   'I want AI training work from Egypt': 'عايز شغل في تدريب الذكاء الاصطناعي من مصر',
   'The assistant is looking…': 'المساعد بيدوّر…',
+  'For experienced people': 'لأصحاب الخبرة',
   'Write your message': 'اكتب رسالتك',
   'Send': 'ابعت',
   'This is AI and it can be wrong. Read the project before you apply, and do not share private details.':

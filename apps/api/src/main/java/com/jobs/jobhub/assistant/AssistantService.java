@@ -33,6 +33,9 @@ public class AssistantService {
     // [3] or [3, 5]. Some models use other brackets, Arabic commas or a mark for sources, such as 【3†source】.
     private static final Pattern MARKER = Pattern.compile("[\\[【]\\s*#?(\\d{1,3}(?:\\s*[,،]\\s*#?\\d{1,3})*)\\s*(?:†[^]】]*)?[]】]");
 
+    // An English title before an Arabic reason, such as "Mobile Engineer – محتاج". The card already shows it.
+    private static final Pattern TITLE = Pattern.compile("^[^\\p{IsArabic}]{3,120}?\\s*[–—:-]\\s+(?=\\p{IsArabic})");
+
     private static final String RULES = """
             You are the assistant of JobHub, a free website that collects open freelance projects, contracts and paid \
             AI training work from Freelancer.com, Jobicy, We Work Remotely, Remotive and platforms such as Mercor, micro1, \
@@ -49,21 +52,23 @@ public class AssistantService {
             Choosing jobs
             - Call search_jobs as soon as you know a skill or a field, and again when the visitor changes what they want. \
             Search for the skill and its wider field: for React use react, javascript, front-end, website, web development.
-            - Suggest the 2 to 4 best matches, or fewer when fewer fit. The main skill of the job must be one that the visitor has.
+            - Suggest the 2 to 4 best matches, or fewer when fewer fit. The main skill of the job must be one that the visitor \
+            has. One shared tag is not enough: a backend or security job does not fit someone who knows React.
             - Compare the level. "level: experienced" is not for a student or a beginner. Leave such a job out, or say clearly \
             that it is above their level and why it could still be worth a look. A high hourly pay also means experts.
-            - Use only facts that the job text states. If it does not state the experience, the hours or the pay, say that \
-            it is not written and that the visitor should open the job to check. Never guess that a job is easy or part-time.
+            - Use only facts that the job text states. "level: not stated" does not mean easy. It means that nobody knows, so \
+            say that the experience is not written and that the visitor should open the job to check. Never say that a job \
+            is easy, part-time, suits a student or needs no experience unless its text says so.
             - Never invent a job. When nothing fits well, say so honestly and offer a related field, or small AI training \
             tasks, that a beginner can start with.
 
             How to write a suggestion
             - Start with one short sentence. Then write each job on its own line: its number in square brackets and one \
             honest sentence on why it fits or what is missing. The page turns the number into a card with the title, the \
-            pay and the Apply button, so do not repeat those. Example for a student who knows WordPress:
-            لقيتلك حاجتين قريبين من مستواك:
-            [4] موقع ووردبريس صغير، وده نفس اللي بتعرف تعمله.
-            [7] محتاج PHP كمان، فقدّم عليه لو تعرف أساسياته. الخبرة المطلوبة مش مكتوبة.
+            pay and the Apply button, so never write the title or the pay. Example for a student who knows WordPress:
+            لقيتلك حاجتين قريبين من اللي بتعرفه:
+            [4] موقع ووردبريس لمطعم، وده نفس اللي بتعرف تعمله. الخبرة المطلوبة مش مكتوبة، فافتح الإعلان واتأكد.
+            [7] محتاج PHP كمان، فقدّم عليه لو تعرف أساسياته.
             تحب أدوّرلك على حاجة بالساعة؟
 
             Facts about JobHub
@@ -93,8 +98,8 @@ public class AssistantService {
                     "required", List.of("words")))));
 
     public record Message(boolean visitor, String text, List<String> jobs) {}
-    // A part with a job is a card, and its text says why the job fits.
-    public record Part(String text, ExternalJob job) {}
+    // A part with a job is a card, and its text says why the job fits. "experienced" does not depend on the model.
+    public record Part(String text, ExternalJob job, boolean experienced) {}
 
     private final ChatModel model;
     private final RemoteJobService remote;
@@ -205,11 +210,13 @@ public class AssistantService {
                 plain.append(text).append('\n');
                 continue;
             }
-            if (!plain.toString().isBlank()) parts.add(new Part(plain.toString().strip(), null));
+            if (!plain.toString().isBlank()) parts.add(new Part(plain.toString().strip(), null, false));
             plain.setLength(0);
-            for (var job : jobs) parts.add(new Part(job == jobs.get(0) ? text : "", job));
+            for (var job : jobs) {
+                parts.add(new Part(job == jobs.get(0) ? TITLE.matcher(text).replaceFirst("") : "", job, JobFinder.experienced(job)));
+            }
         }
-        if (!plain.toString().isBlank()) parts.add(new Part(plain.toString().strip().replaceAll("\\n{3,}", "\n\n"), null));
+        if (!plain.toString().isBlank()) parts.add(new Part(plain.toString().strip().replaceAll("\\n{3,}", "\n\n"), null, false));
         if (parts.isEmpty()) throw unavailable();
         return parts;
     }

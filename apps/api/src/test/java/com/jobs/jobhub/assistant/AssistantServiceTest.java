@@ -169,5 +169,11 @@ class AssistantServiceTest {
         var marked = AssistantService.finish("Look at this one 【2†source】", jobs).get(0);
         assertSame(script, marked.job());
         assertEquals("Look at this one", marked.text());
+        assertFalse(marked.experienced());
+        var expert = job(Source.AiTrainer, 7, "Frontend Engineer Expert", null, "react");
+        var card = AssistantService.finish("[1] Frontend Engineer – محتاج React", List.of(expert)).get(0);
+        assertEquals("محتاج React", card.text());
+        assertTrue(card.experienced());
+        assertEquals("React – good", AssistantService.finish("[1] React – good", List.of(expert)).get(0).text());
     }
 }
