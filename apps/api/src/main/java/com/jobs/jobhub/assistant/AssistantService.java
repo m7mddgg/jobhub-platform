@@ -57,7 +57,7 @@ public class AssistantService {
             - Compare the level. "EXPERIENCED people" is not for a student or a beginner, whatever the skills are. Leave such a \
             job out, or say clearly that it is above their level. High hourly pay or a budget of thousands of dollars also \
             means experts. Never suggest a job when "NOT for" describes the visitor.
-            - Use only facts that the job text states. Never add a skill that it does not name. "asks for: not written" does not mean that none is needed. Tell a \
+            - Use only facts that the job text states. Never add a skill that it does not name. "asks for: NOT WRITTEN" does not mean that none is needed. Tell a \
             beginner that it is not written and that they should open the job to check. Never say that a job is easy, \
             part-time, suits a student or needs no experience unless its text says so.
             - Never invent a job. When nothing fits well, say so honestly and offer a related field, or small AI training \
@@ -108,6 +108,9 @@ public class AssistantService {
                             "ai_training: paid work that teaches AI models. freelance: projects and contracts from clients."),
                     "country", Map.of("type", "string", "description",
                             "Where the visitor lives, in English. Egypt unless they say otherwise."),
+                    "languages", Map.of("type", "array", "items", Map.of("type", "string"), "description",
+                            "Languages that the visitor said they speak, in English, for example [\"Arabic\", \"French\"]. "
+                                    + "Never guess one. Jobs that need any other language are left out."),
                     "beginner", Map.of("type", "boolean", "description",
                             "true for a student or someone without work experience. Jobs for experienced people then come last.")),
                     "required", List.of("words")))));
@@ -189,9 +192,12 @@ public class AssistantService {
             case "ai_training" -> Kind.AI_TRAINING;
             default -> Kind.ANY;
         };
+        // People in Egypt speak Arabic, and every project text here is in English.
+        var languages = new ArrayList<>(List.of("English", "Arabic"));
+        for (var name : input.path("languages")) if (name.isString()) languages.add(limit(name.asString(), 30));
         String country = input.path("country").asString("").strip();
         var found = JobFinder.find(feed, words, kind, country.isEmpty() ? "Egypt" : limit(country, 40),
-                input.path("beginner").asBoolean(false), RESULTS);
+                languages, input.path("beginner").asBoolean(false), RESULTS);
         if (found.isEmpty()) return "No open jobs match. Try broader or related English words.";
         var text = new StringBuilder();
         for (var job : found) {
@@ -223,7 +229,7 @@ public class AssistantService {
         return "[" + number + "] " + job.title() + " | " + job.company() + " | pay: " + value(job.salary())
                 + " | type: " + value(job.jobType()) + " | asks for: "
                 + (JobFinder.experienced(job) ? "EXPERIENCED people. " : "") + (facts != null && facts.experienceNote() != null ? "\"" + limit(facts.experienceNote(), 160) + "\""
-                : JobFinder.experienced(job) ? "" : "not written") + more + " | open to: " + (job.location() == null ? "everyone" : limit(job.location(), 60))
+                : JobFinder.experienced(job) ? "" : "NOT WRITTEN, so say that they must open the job to check") + more + " | open to: " + (job.location() == null ? "everyone" : limit(job.location(), 60))
                 + " | skills: " + limit(String.join(", ", job.tags()), 80)
                 + (job.description() == null ? "" : " | " + limit(job.description(), 140));
     }

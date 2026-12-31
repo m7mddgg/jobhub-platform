@@ -166,21 +166,37 @@ class AssistantServiceTest {
         var hard = job(Source.AiTrainer, 9, "React engineer", null, "react").withFacts(facts, "");
         jobs.add(0, hard);
         assertTrue(JobFinder.experienced(hard));
-        assertFalse(JobFinder.find(jobs, List.of("react"), Kind.ANY, "Egypt", true, 8).contains(hard));
-        assertTrue(JobFinder.find(jobs, List.of("react"), Kind.ANY, "Egypt", false, 8).contains(hard));
-        assertTrue(JobFinder.find(jobs.subList(0, 2), List.of("react"), Kind.ANY, "Egypt", true, 8).contains(hard));
+        assertFalse(JobFinder.find(jobs, List.of("react"), Kind.ANY, "Egypt", List.of("English", "Arabic"), true, 8).contains(hard));
+        assertTrue(JobFinder.find(jobs, List.of("react"), Kind.ANY, "Egypt", List.of("English", "Arabic"), false, 8).contains(hard));
+        assertTrue(JobFinder.find(jobs.subList(0, 2), List.of("react"), Kind.ANY, "Egypt", List.of("English", "Arabic"), true, 8).contains(hard));
+    }
+
+    @Test
+    void leavesOutJobsInLanguagesThatTheVisitorDoesNotSpeak() {
+        var danish = spoken(1, "Danish Transcriber", "Danish");
+        var egyptian = spoken(2, "Conversation Partner", "Egyptian Arabic");
+        var writing = job(Source.AiTrainer, 3, "Writer", null, "writing");
+        var jobs = List.of(danish, writing, egyptian);
+        var arabic = List.of("English", "Arabic");
+        assertEquals(List.of(egyptian, writing), JobFinder.find(jobs, List.of(), Kind.AI_TRAINING, "Egypt", arabic, true, 8));
+        assertTrue(JobFinder.find(jobs, List.of(), Kind.ANY, "Egypt", List.of("English", "danish"), true, 8).contains(danish));
+    }
+
+    private static ExternalJob spoken(long id, String title, String language) {
+        return job(Source.AiTrainer, id, title, null, "audio").withFacts(new Facts(null, null, null, null, false, null, false, null,
+                null, false, null, null, null, language, null, null, false, false), "");
     }
 
     @Test
     void ranksTitlesFirstAndRespectsKindAndCountry() {
         var all = List.of(script, writer, java, abroad);
-        assertEquals(List.of(java), JobFinder.find(all, List.of("Java"), Kind.ANY, "Egypt", false, 5));
-        assertEquals(List.of(java, abroad), JobFinder.find(all, List.of("java"), Kind.ANY, "USA", false, 5));
-        assertEquals(List.of(writer), JobFinder.find(all, List.of(), Kind.AI_TRAINING, "Egypt", false, 5));
-        assertEquals(List.of(writer), JobFinder.find(all, List.of("write", "writer", "C++ ("), Kind.ANY, "Egypt", false, 5));
+        assertEquals(List.of(java), JobFinder.find(all, List.of("Java"), Kind.ANY, "Egypt", List.of("English", "Arabic"), false, 5));
+        assertEquals(List.of(java, abroad), JobFinder.find(all, List.of("java"), Kind.ANY, "USA", List.of("English", "Arabic"), false, 5));
+        assertEquals(List.of(writer), JobFinder.find(all, List.of(), Kind.AI_TRAINING, "Egypt", List.of("English", "Arabic"), false, 5));
+        assertEquals(List.of(writer), JobFinder.find(all, List.of("write", "writer", "C++ ("), Kind.ANY, "Egypt", List.of("English", "Arabic"), false, 5));
         var senior = job(Source.Jobicy, 6, "Senior Java Lead", null, "java");
-        assertEquals(List.of(senior, java), JobFinder.find(List.of(senior, java), List.of("java"), Kind.ANY, "Egypt", false, 5));
-        assertEquals(List.of(java, senior), JobFinder.find(List.of(senior, java), List.of("java"), Kind.ANY, "Egypt", true, 5));
+        assertEquals(List.of(senior, java), JobFinder.find(List.of(senior, java), List.of("java"), Kind.ANY, "Egypt", List.of("English", "Arabic"), false, 5));
+        assertEquals(List.of(java, senior), JobFinder.find(List.of(senior, java), List.of("java"), Kind.ANY, "Egypt", List.of("English", "Arabic"), true, 5));
         assertFalse(JobFinder.openTo(job(Source.Jobicy, 5, "Singer (Europe)", "Worldwide"), "Egypt"));
     }
 

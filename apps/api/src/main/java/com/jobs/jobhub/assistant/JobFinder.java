@@ -37,21 +37,33 @@ final class JobFinder {
         return EXPERIENCED.matcher(job.title() + " | " + (job.facts() != null && job.facts().language() != null ? "" : String.join(" | ", job.tags()))).find();
     }
 
-    static List<ExternalJob> find(List<ExternalJob> jobs, List<String> words, Kind kind, String country, boolean beginner, int limit) {
+    static List<ExternalJob> find(List<ExternalJob> jobs, List<String> words, Kind kind, String country,
+                                  List<String> languages, boolean beginner, int limit) {
         var patterns = words.stream().map(String::strip).filter(word -> !word.isEmpty()).distinct().limit(10)
                 .map(JobFinder::pattern).toList();
-        record Found(ExternalJob job, int score) {}
+        record Found(ExternalJob job, int score, boolean spoken) {}
         // Equal scores keep the order of the page, which mixes the websites.
         var best = jobs.stream().filter(job -> kind == Kind.ANY || (kind == Kind.AI_TRAINING) == (job.source() == Source.AiTrainer))
-                .filter(job -> openTo(job, country))
-                .map(job -> new Found(job, patterns.stream().mapToInt(word -> score(job, word)).sum()))
+                .filter(job -> openTo(job, country) && (language(job) == null || speaks(job, languages)))
+                .map(job -> new Found(job, patterns.stream().mapToInt(word -> score(job, word)).sum(), language(job) != null))
                 .filter(found -> patterns.isEmpty() || found.score() > 0)
                 .sorted(Comparator.<Found>comparingInt(found -> beginner && experienced(found.job()) ? 1 : 0)
+                        // A job that needs the visitor's own language has far fewer people to compete with.
+                        .thenComparing(found -> found.spoken() ? 0 : 1)
                         .thenComparing(Comparator.comparingInt(Found::score).reversed()))
                 .limit(limit).map(Found::job).toList();
         // A beginner only sees jobs for experienced people when there is hardly anything else.
         var fitting = best.stream().filter(job -> !experienced(job)).toList();
         return beginner && fitting.size() >= 3 ? fitting : best;
+    }
+
+    // Nobody can record Danish conversations without Danish, so such a job needs the language to be named.
+    private static String language(ExternalJob job) {
+        return job.facts() == null ? null : job.facts().language();
+    }
+
+    private static boolean speaks(ExternalJob job, List<String> languages) {
+        return languages.stream().anyMatch(name -> !name.isBlank() && language(job).toLowerCase().contains(name.strip().toLowerCase()));
     }
 
     static boolean openTo(ExternalJob job, String country) {
