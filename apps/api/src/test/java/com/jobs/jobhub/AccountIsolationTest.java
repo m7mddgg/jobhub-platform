@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.junit.jupiter.api.Assertions.*;
@@ -74,6 +75,20 @@ class AccountIsolationTest {
         client.post("/auth/logout", Map.of(), 204);
         client.get(PROFILE, 401);
         client.get(MINE, 401);
+    }
+
+    @Test
+    void stopsPasswordGuessingAndRefusesHugeOrUnstorableInput() throws Exception {
+        var client = new Browser();
+        String email = "guessed@example.org";
+        client.join(email);
+        client.write("PUT", PROFILE, Map.of("firstName", "a\u0000b", "lastName", "Example"), 400);
+        client.post("/auth/login", Map.of("email", email, "password", "A".repeat(300_000)), 400);
+        for (int i = 0; i < 10; i++) {
+            client.post("/auth/login", Map.of("email", email, "password", "wrong-password"), 401);
+        }
+        client.post("/auth/login", Map.of("email", email, "password", PASSWORD), 429);
+        client.get(PROFILE, 200);
     }
 
     @Test
@@ -470,6 +485,8 @@ class AccountIsolationTest {
 
     private final class Browser {
         private final CookieManager cookies = new CookieManager();
+        // Each browser is a separate visitor for the sign-up and login limits.
+        private final String address = UUID.randomUUID().toString();
         private final HttpClient http = HttpClient.newBuilder().cookieHandler(cookies).build();
 
         void register(String email) throws Exception {
@@ -508,7 +525,7 @@ class AccountIsolationTest {
         HttpResponse<byte[]> send(String method, String path, Object body, boolean csrf,
                                   Integer... expected) throws Exception {
             var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api" + path))
-                    .timeout(Duration.ofSeconds(15));
+                    .timeout(Duration.ofSeconds(15)).header("X-Vercel-Forwarded-For", address);
             if (csrf) request.header("X-XSRF-TOKEN", get("/auth/csrf", 200).get("token").asString());
             if (body instanceof byte[] bytes) {
                 request.header("Content-Type", "application/pdf").method(method, HttpRequest.BodyPublishers.ofByteArray(bytes));

@@ -54,6 +54,7 @@ export class RegisterComponent {
           this.submitting = false;
           this.errorMessage = error.status === 409
             ? 'This email address is already registered. Sign in or use a different address.'
+            : error.status === 429 ? 'Too many new accounts from this network. Try again in an hour.'
             : error.status === 400
               ? 'Check your registration details and try again.'
               : 'Unable to create your account right now. Please try again.';

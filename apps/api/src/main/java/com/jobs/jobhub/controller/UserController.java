@@ -7,6 +7,7 @@ import com.jobs.jobhub.service.UserService.Profile;
 import com.jobs.jobhub.service.UserService.ProfileUpdate;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.*;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -46,7 +47,13 @@ public class UserController {
         if (pdf.length < 5 || !new String(pdf, 0, 5, StandardCharsets.US_ASCII).equals("%PDF-")) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Expected a PDF");
         }
-        resumes.save(new Resume(Integer.parseInt(jwt.getSubject()), pdf));
+        var resume = new Resume(Integer.parseInt(jwt.getSubject()), pdf);
+        try {
+            resumes.save(resume);
+        } catch (DataIntegrityViolationException sameTime) {
+            // Two first uploads arrived together. The row exists now, so this one replaces it.
+            resumes.save(resume);
+        }
     }
 
     @GetMapping("/cv")

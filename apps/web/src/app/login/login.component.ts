@@ -35,6 +35,7 @@ export class LoginComponent {
         this.loading = false;
         this.errorMessage = error.status === 401 || error.status === 400
           ? 'Incorrect email or password.'
+          : error.status === 429 ? 'Too many attempts. Wait 15 minutes and try again.'
           : 'Unable to sign in right now. Please try again.';
       }
     });

@@ -101,7 +101,7 @@ describe('JobsComponent', () => {
     fixture.detectChanges();
     expect(page.results().map(job => job.company)).toEqual(['Mercor']);
     expect(dom.querySelector('a.external').href).toBe(applyUrl);
-    expect(dom.querySelector('a.external').textContent).toContain('apply on Mercor');
+    expect(dom.querySelector('a.external').textContent).toContain('Apply on Mercor');
     expect(dom.querySelector('a.job-id').href).toBe(role.url);
     page.chooseSource('AiTrainer/micro1');
     fixture.detectChanges();

@@ -2,11 +2,9 @@
   <section class="jobs-hero">
     <div class="hero-content">
       @if (savedOnly) {
-        <span class="hero-badge">JOBHUB / MY ACCOUNT</span>
         <h1>Saved <span>Projects</span></h1>
         <p>Only you can see this list. <a routerLink="/jobs">Browse more projects →</a></p>
       } @else {
-        <span class="hero-badge">JOBHUB / FREELANCE SEARCH</span>
         <h1>Freelance work, <span>one search.</span></h1>
         <p>
           New projects and contracts from several websites. You apply on the original website.
@@ -75,104 +73,87 @@
     <p role="status">Some results are a few hours old because a website is not responding.</p>
   }
 
-  <div class="jobs-grid" [class.jobs-pair]="results().length === 2">
+  <div class="jobs-grid">
     @for (job of visible(); track key(job)) {
       @let id = key(job);
       <article class="job-card">
         <header class="job-header">
           <div class="company-logo" aria-hidden="true">{{ job.company.charAt(0) | uppercase }}</div>
-          <p class="company"><bdi>{{ job.company }}</bdi></p>
+          <div class="job-heading">
+            <h3><bdi>{{ job.title }}</bdi></h3>
+            <p class="company">
+              @if (job.source === 'JobHub' || job.source === 'AiTrainer' || job.company !== names[job.source] + ' client') {
+                <bdi>{{ job.company }}</bdi> ·
+              }
+              @if (job.source === 'AiTrainer') {
+                <a class="job-id" [href]="job.url" target="_blank" rel="noopener noreferrer">{{ names[job.source] }}</a>
+              } @else {
+                <span class="job-id">{{ job.source === 'JobHub' ? 'JobHub' : names[job.source] }}</span>
+              }
+            </p>
+          </div>
           @if (auth.isLoggedIn()) {
             @let bookmarked = saved.isSaved(job);
-            @let saving = saved.isPending(job);
             <button type="button" class="bookmark" [attr.aria-pressed]="bookmarked"
                     [attr.aria-label]="bookmarked ? 'Remove ' + job.title + ' from saved projects' : 'Save ' + job.title"
                     [title]="bookmarked ? 'Remove from saved projects' : 'Save project'"
-                    [disabled]="saved.loading() || saved.loadError() || saving"
+                    [disabled]="saved.loading() || saved.loadError() || saved.isPending(job)"
                     (click)="saved.toggle(job)">
-              <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor"
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor"
                    stroke-width="2" stroke-linejoin="round" [attr.fill]="bookmarked ? 'currentColor' : 'none'">
                 <path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1Z"/>
               </svg>
-              <span>{{ saving ? '…' : savedOnly ? 'Remove' : bookmarked ? 'Saved' : 'Save' }}</span>
             </button>
           }
-          <h3><bdi>{{ job.title }}</bdi></h3>
           @if (saved.error(job); as message) {
             <p class="error-message" role="alert">{{ message }}</p>
           }
         </header>
-        <div class="job-tags">
+        <p class="job-meta">
+          <strong><bdi>{{ job.salary || 'Budget not stated' }}</bdi></strong>
           <span class="job-type" [class.freelance]="job.jobType?.toUpperCase() === 'FREELANCE'">
             {{ (job.jobType || 'Not specified').split('_').join(' ') | titlecase }}
           </span>
-          @if (job.source === 'AiTrainer') {
-            <a class="job-id" [href]="job.url" target="_blank" rel="noopener noreferrer">{{ names[job.source] }}</a>
-          } @else {
-            <span class="job-id">{{ job.source === 'JobHub' ? 'JobHub' : names[job.source] }}</span>
+          @if (job.source !== 'JobHub' && job.postedAt) {
+            <time [attr.datetime]="job.postedAt" [title]="job.postedAt | date:'MMM d, y, h:mm a'">{{ timeAgo(job.postedAt) }}</time>
           }
-        </div>
-        <div class="job-details">
-          <div class="detail-item">
-            <div>
-              <span class="detail-label">Budget</span>
-              <strong><bdi>{{ job.salary || 'Not specified' }}</bdi></strong>
-            </div>
-          </div>
-          <div class="detail-item">
-            <div>
-              @if (job.source !== 'JobHub' && job.postedAt) {
-                <span class="detail-label">Posted</span>
-                <strong><time [attr.datetime]="job.postedAt">{{ job.postedAt | date:'MMM d, h:mm a' }}</time></strong>
-              } @else {
-                <span class="detail-label">Location</span>
-                <strong>{{ job.location || 'Not specified' }}</strong>
-              }
-            </div>
-          </div>
-        </div>
-        <div class="description-section">
-          @if (job.description) {
-            <h4>About the project</h4>
-            @let open = expanded().has(id);
-            @let long = job.description.length > 145;
-            <p class="job-description" dir="auto" [id]="'description-' + id"
-               [class.preview]="long && !open">{{ job.description }}</p>
-            @if (long) {
-              <button type="button" class="show-description" [attr.aria-expanded]="open"
-                      [attr.aria-controls]="'description-' + id" (click)="toggleDescription(id)">
-                {{ open ? 'Show less' : 'Read more' }}
-              </button>
-            }
-          } @else if (job.source !== 'JobHub') {
-            <h4>Category</h4>
-            <p class="job-description">{{ job.category || 'Other' }}</p>
-          }
-          @if (job.source !== 'JobHub' && job.postedAt && job.location) {
-            <p class="job-location">Open to: {{ job.location }}</p>
-          }
-        </div>
-        <div class="skills-section">
-          <h4>Skills</h4>
-          <div class="skills-list">
-            @for (skill of skills(job).slice(0, 5); track $index) {
+        </p>
+        @let open = expanded().has(id);
+        @if (job.description) {
+          <p class="job-description" dir="auto" [id]="'description-' + id" [class.preview]="!open">{{ job.description }}</p>
+        } @else if (job.source !== 'JobHub' && job.category) {
+          <p class="job-description">{{ job.category }}</p>
+        }
+        @if (job.location) {
+          <p class="job-location" [title]="job.location">Open to: {{ job.location }}</p>
+        }
+        @let tags = skills(job);
+        @if (tags.length) {
+          <div class="skills-list" [title]="tags.join(', ')">
+            @for (skill of tags.slice(0, 5); track $index) {
               <span class="skill-tag">{{ skill }}</span>
-            } @empty {
-              <p class="no-skills">Not specified</p>
             }
           </div>
-        </div>
+        }
         <div class="card-footer">
           @if (job.savedAt) {
             <p class="saved-date">Saved <time [attr.datetime]="job.savedAt">{{ job.savedAt | date:'MMM d, y' }}</time></p>
           }
-          @if (job.source !== 'JobHub') {
-            <a class="apply-button external" [href]="job.applyUrl || job.url" target="_blank" rel="noopener noreferrer">
-              View &amp; apply on {{ job.applyUrl ? job.company : names[job.source] }}
-            </a>
-          } @else {
-            <p class="closed">JobHub no longer lists its own jobs.</p>
-          }
+          <div class="actions">
+            @if (job.description && job.description.length > 90) {
+              <button type="button" class="show-description" [attr.aria-expanded]="open"
+                      [attr.aria-controls]="'description-' + id" (click)="toggleDescription(id)">
+                {{ open ? 'Less' : 'More' }}
+              </button>
+            }
+            @if (job.source !== 'JobHub') {
+              <a class="apply-button external" [href]="job.applyUrl || job.url" target="_blank" rel="noopener noreferrer">
+                Apply on {{ job.applyUrl ? job.company : names[job.source] }}
+              </a>
+            } @else {
+              <p class="closed">JobHub no longer lists its own jobs.</p>
+            }
+          </div>
         </div>
       </article>
     }

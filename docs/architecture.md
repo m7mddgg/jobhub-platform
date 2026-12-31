@@ -56,4 +56,6 @@ A close operation sets `closed_at`. Active listings exclude that row. A private 
 
 After login the browser sends the HttpOnly JWT cookie for the `/api` path. The API validates the live session, JWT and current role. The client sends the expected session ID in `X-JobHub-Session` to avoid stale tabs writing to another account. For mutations the interceptor reads a CSRF token and sends it in `X-XSRF-TOKEN`. The server revokes the session on logout.
 
+`AttemptLimiter` counts sign-in and sign-up attempts in memory: 10 per address and email in 15 minutes, 50 per email from all addresses, and 20 new accounts per address in an hour. JSON bodies are limited to 256 KB, and the server handles 30 requests at a time, so large or parallel requests cannot use up its memory. [vercel.json](../apps/web/vercel.json) sets a content security policy that only allows scripts from the site itself.
+
 The [backend tests](../apps/api/src/test/java/com/jobs/jobhub/) exercise independent accounts over HTTP. The [web tests](../apps/web/src/app/) exercise routing, loading and failure states, editing, saved jobs and status changes.

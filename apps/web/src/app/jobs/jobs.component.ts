@@ -13,6 +13,7 @@ type JobCard = Listing & { savedAt?: string; unavailable?: boolean };
 
 const PAGE_SIZE = 24;
 const REFRESH_AFTER = 15 * 60_000;
+const AGO = new Intl.RelativeTimeFormat('en', {style: 'narrow'});
 
 @Component({
   imports: [CommonModule, FormsModule, RouterLink],
@@ -116,6 +117,14 @@ export class JobsComponent implements OnInit {
     return job.source === 'JobHub'
       ? (job.requiredSkills || '').split(',').map(skill => skill.trim()).filter(Boolean)
       : job.tags;
+  }
+
+  // For example "5m ago", "3h ago" or "2d ago".
+  timeAgo(date: string): string {
+    const minutes = Math.max(0, Math.round((Date.now() - Date.parse(date)) / 60_000));
+    if (minutes < 60) return AGO.format(-minutes, 'minute');
+    if (minutes < 24 * 60) return AGO.format(-Math.round(minutes / 60), 'hour');
+    return AGO.format(-Math.round(minutes / 60 / 24), 'day');
   }
 
   sourceNames(sources: ExternalSource[]): string {

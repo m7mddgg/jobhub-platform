@@ -35,7 +35,7 @@
 }
 
 .page-header p {
-  color: #64748b;
+  color: #52627b;
   font-size: 14px;
 }
 
@@ -135,7 +135,7 @@
 }
 
 .profile-email {
-  color: #64748b;
+  color: #52627b;
   font-size: 13px;
 }
 
@@ -204,7 +204,7 @@
 }
 
 .section-header p {
-  color: #64748b;
+  color: #52627b;
   font-size: 12px;
 }
 
@@ -264,7 +264,7 @@
 
 .form-group small {
   display: block;
-  color: #64748b;
+  color: #52627b;
   font-size: 11px;
   margin-top: 8px;
 }
@@ -282,7 +282,7 @@
 }
 
 .professional-header p {
-  color: #64748b;
+  color: #52627b;
   font-size: 13px;
 }
 
@@ -388,7 +388,7 @@
 
 .upload-area p:not([role]),
 .download-area p:not([role]) {
-  color: #64748b;
+  color: #52627b;
   font-size: 12px;
   line-height: 1.7;
 }
@@ -508,7 +508,7 @@
 .profile-footer {
   margin-top: 35px;
   padding: 15px 0;
-  color: #64748b;
+  color: #52627b;
   font-size: 12px;
   text-align: center;
 }

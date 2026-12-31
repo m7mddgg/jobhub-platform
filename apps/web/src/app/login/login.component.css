@@ -233,7 +233,7 @@
 }
 
 .subtitle {
-  color: #64748b;
+  color: #52627b;
   font-size: 14px;
   line-height: 1.7;
   margin-bottom: 35px;
@@ -264,7 +264,7 @@
   top: 50%;
   left: 15px;
   transform: translateY(-50%);
-  color: #64748b;
+  color: #52627b;
   pointer-events: none;
 }
 
@@ -404,7 +404,7 @@
   margin-top: 24px;
   padding-top: 20px;
   border-top: 1px solid #e2e8f0;
-  color: #64748b;
+  color: #52627b;
   text-align: center;
   font-size: 13px;
 }
