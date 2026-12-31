@@ -52,6 +52,8 @@ A listing disappears when its website stops returning it, or 60 days after it wa
 
 Every card names its source and links to the original page. An aitrainer.work card opens the platform itself from the Apply button and keeps a link to its aitrainer.work page, which their terms require. Only add a website that offers an official feed or API and allows this use.
 
+The projects page searches and filters in the browser, in [find-jobs.ts](../apps/web/src/app/jobs/find-jobs.ts). It hides projects whose countries leave out Egypt until the visitor clears **Open to Egypt**. A project without countries counts as open. Search looks for whole words, so "react" does not find "reactor".
+
 ## Pages for search engines
 
 The Angular app needs JavaScript and a running API, so a Vercel function serves plain pages for each field and AI training platform. They list projects from all sources with links to the original page. There is no page per job and no job markup for Google Jobs: the feeds hold only a summary, Remotive forbids sending its jobs to Google Jobs, and copied job pages count as spam. A page with fewer than three projects asks search engines to skip it.
@@ -65,8 +67,6 @@ A close operation sets `closed_at`. Active listings exclude that row. A private 
 After login the browser sends the HttpOnly JWT cookie for the `/api` path. The API validates the live session, JWT and current role. The client sends the expected session ID in `X-JobHub-Session` to avoid stale tabs writing to another account. For mutations the interceptor reads a CSRF token and sends it in `X-XSRF-TOKEN`. The server revokes the session on logout.
 
 A sign-up waits in `pending_accounts` with a hashed password for up to 24 hours. The user row appears only after someone opens the emailed link and enters the password from the sign-up. The link proves who owns the mailbox and the password proves who signed up, so nobody can hold or share an account under another person's address. The first link opened for an address decides, and its other links stop working.
-
-The projects page searches and filters in the browser, in [find-jobs.ts](../apps/web/src/app/jobs/find-jobs.ts). It hides projects whose countries leave out Egypt until the visitor clears **Open to Egypt**. A project without countries counts as open. Search looks for whole words, so "react" does not find "reactor".
 
 Google and LinkedIn sign-in uses the authorization code flow on the server. The two icons come from [Devicon](https://github.com/devicons/devicon) (MIT license). A short-lived cookie ties the answer to the browser that started it. `social_logins` stores the provider's account number, so a later change of email keeps the same account. The first sign-in joins an existing account only when the provider confirmed the email address. If nobody ever confirmed that address on JobHub, the old password and sessions stop working, because a stranger may have made the account. Both providers share a name and an email address, and nothing about skills or experience.
 
