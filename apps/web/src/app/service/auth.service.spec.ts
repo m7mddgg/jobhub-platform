@@ -42,6 +42,10 @@ describe('AuthService', () => {
 
   it('uses only server-provided identity after successful login', () => {
     auth.login(' admin@example.org ', 'not-a-real-password').subscribe();
+    http.expectNone(API + '/auth/login');
+    expect(auth.checking()).toBe(true);
+    http.expectOne(API + '/auth/session').flush(null);
+    expect(auth.checking()).toBe(false);
     const req = http.expectOne(API + '/auth/login');
     expect(req.request.body).toEqual({email: 'admin@example.org', password: 'not-a-real-password'});
     expect(auth.isLoggedIn()).toBe(false);
@@ -52,6 +56,7 @@ describe('AuthService', () => {
 
   it('keeps an invalid login signed out', () => {
     auth.login('no@example.org', 'wrong').subscribe({error: () => {}});
+    http.expectOne(API + '/auth/session').flush(null);
     http.expectOne(API + '/auth/login').flush({}, {status: 401, statusText: 'Unauthorized'});
     expect(auth.isLoggedIn()).toBe(false);
   });

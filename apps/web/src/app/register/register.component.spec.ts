@@ -35,6 +35,7 @@ describe('RegisterComponent', () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     component.register();
     component.register();
+    http.expectOne('http://localhost:8080/api/auth/session').flush(null);
     http.expectOne('http://localhost:8080/api/auth/csrf').flush({token: 'csrf'});
     const req = http.expectOne({ method: 'POST', url: register });
     expect(req.request.body.email).toBe('sam@example.com');
@@ -46,6 +47,7 @@ describe('RegisterComponent', () => {
 
   it('lets the user correct an already registered address', () => {
     component.register();
+    http.expectOne('http://localhost:8080/api/auth/session').flush(null);
     http.expectOne('http://localhost:8080/api/auth/csrf').flush({token: 'csrf'});
     http.expectOne(register).flush(null, { status: 409, statusText: 'Conflict' });
     expect(component.submitting).toBe(false);

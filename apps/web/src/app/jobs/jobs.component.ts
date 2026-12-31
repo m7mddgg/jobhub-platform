@@ -1,6 +1,6 @@
-import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, OnInit, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { finalize } from 'rxjs';
+import { finalize, switchMap } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -65,15 +65,21 @@ export class JobsComponent implements OnInit {
     ];
   });
 
+  constructor() {
+    // The page can open before the saved session arrives.
+    effect(() => {
+      if (this.auth.sessionId()) untracked(() => this.saved.load());
+    });
+  }
+
   ngOnInit(): void {
-    if (this.auth.isLoggedIn()) this.saved.load();
     if (!this.savedOnly) this.loadJobs();
   }
 
   loadJobs(): void {
     this.failed.set(false);
     this.loading.set(true);
-    this.jobService.getRemoteJobs().pipe(takeUntilDestroyed(this.destroyRef),
+    this.auth.restore().pipe(switchMap(() => this.jobService.getRemoteJobs()), takeUntilDestroyed(this.destroyRef),
       finalize(() => this.loading.set(false))).subscribe({
         next: feed => {
           this.jobs.set(feed.jobs);

@@ -18,7 +18,7 @@ export class LoginComponent {
   registered = !!history.state?.registered;
   loading = false;
 
-  constructor(private auth: AuthService, private router: Router) {}
+  constructor(readonly auth: AuthService, private router: Router) {}
 
   login(): void {
     if (this.loading || !this.email.trim() || !this.password) return;

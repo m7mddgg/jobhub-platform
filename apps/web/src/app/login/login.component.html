@@ -12,17 +12,17 @@
     <div class="brand-content">
 
       <span class="brand-badge">
-        YOUR FUTURE STARTS HERE
+        FREELANCE WORK, ONE SEARCH
       </span>
 
       <h1>
-        Your next opportunity
+        Your next project
         <span>is waiting.</span>
       </h1>
 
       <p>
-        Discover exciting career opportunities, connect with
-        companies and take the next step toward your goals.
+        See new freelance projects and contracts from several
+        websites in one place, and save the ones you like.
       </p>
 
       <div class="features">
@@ -43,8 +43,8 @@
           </span>
 
           <div>
-            <h4>Discover Opportunities</h4>
-            <p>Find jobs that match your skills.</p>
+            <h4>Discover Projects</h4>
+            <p>Search four websites at the same time.</p>
           </div>
         </div>
 
@@ -66,7 +66,7 @@
 
           <div>
             <h4>Build Your Profile</h4>
-            <p>Showcase your skills and experience.</p>
+            <p>Keep your skills and CV in one place.</p>
           </div>
 
         </div>
@@ -88,8 +88,8 @@
           </span>
 
           <div>
-            <h4>Track Applications</h4>
-            <p>Stay updated on your career progress.</p>
+            <h4>Save What You Like</h4>
+            <p>Your saved projects are private to you.</p>
           </div>
 
         </div>
@@ -211,6 +211,10 @@
           </div>
         }
 
+        @if (loading && auth.checking()) {
+          <p class="subtitle" role="status">The server is waking up. This can take up to a minute.</p>
+        }
+
         <!-- Login Button -->
 
         <button
@@ -244,7 +248,7 @@
       <div class="auth-footer">
 
         <div>New to JobHub? <a routerLink="/register">Create Account</a></div>
-        <a routerLink="/jobs">Browse remote jobs as a guest&nbsp;→</a>
+        <a routerLink="/jobs">Browse projects as a guest&nbsp;→</a>
 
       </div>
 

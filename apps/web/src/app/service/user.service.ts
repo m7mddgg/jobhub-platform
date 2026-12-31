@@ -1,7 +1,8 @@
 import { API } from './api';
-import { Injectable } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, switchMap } from 'rxjs';
+import { AuthService } from './auth.service';
 
 export interface ProfileFields {
   firstName: string;
@@ -28,10 +29,13 @@ export class UserService {
   private readonly api = API;
   private readonly me = this.api + '/users/me';
 
+  private readonly auth = inject(AuthService);
+
   constructor(private http: HttpClient) {}
 
   register(data: Registration): Observable<void> {
-    return this.http.post<void>(this.api + '/auth/register', data);
+    // The session check also waits for a sleeping server to wake up.
+    return this.auth.restore().pipe(switchMap(() => this.http.post<void>(this.api + '/auth/register', data)));
   }
 
   getProfile(): Observable<UserProfile> {

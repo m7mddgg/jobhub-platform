@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
+import { AuthService } from '../service/auth.service';
 import { Registration, UserService } from '../service/user.service';
 
 @Component({
@@ -12,6 +13,7 @@ import { Registration, UserService } from '../service/user.service';
 })
 export class RegisterComponent {
   private readonly destroyRef = inject(DestroyRef);
+  readonly auth = inject(AuthService);
   user: Registration = {
     firstName: '', lastName: '', email: '', password: '',
     phone: '', specialization: '', skills: '', experience: ''

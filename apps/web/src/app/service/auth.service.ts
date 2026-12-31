@@ -1,8 +1,8 @@
 import { DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { catchError, map, Observable, of, shareReplay, tap } from 'rxjs';
-import { UserProfile } from './user.service';
+import { catchError, finalize, map, Observable, of, shareReplay, switchMap, tap } from 'rxjs';
+import type { UserProfile } from './user.service';
 import { API } from './api';
 
 interface Session {
@@ -16,6 +16,8 @@ export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   private readonly session = signal<Session | null>(null);
+  // True while the first request waits for the server, which may be waking up.
+  readonly checking = signal(false);
   private initialCheck?: Observable<void>;
   private expiry?: ReturnType<typeof setTimeout>;
   private readonly changes = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('jobhub-auth');
@@ -30,8 +32,10 @@ export class AuthService {
   }
 
   restore(): Observable<void> {
+    if (this.initialCheck) return this.initialCheck;
+    this.checking.set(true);
     // A sleeping backend can take longer than a normal request to restore a session.
-    return this.initialCheck ??= this.http.get<Session | null>(API + '/auth/session', { timeout: 42000 }).pipe(
+    return this.initialCheck = this.http.get<Session | null>(API + '/auth/session', { timeout: 42000 }).pipe(
       tap(session => this.setSession(session)),
       map(() => undefined),
       catchError(() => {
@@ -39,12 +43,15 @@ export class AuthService {
         this.initialCheck = undefined;
         return of(undefined);
       }),
+      finalize(() => this.checking.set(false)),
       shareReplay(1)
     );
   }
 
   login(email: string, password: string): Observable<Session> {
-    return this.http.post<Session>(API + '/auth/login', {email: email.trim(), password}).pipe(
+    // Finish the session check first, so its late answer cannot replace the new session.
+    return this.restore().pipe(
+      switchMap(() => this.http.post<Session>(API + '/auth/login', {email: email.trim(), password})),
       tap(session => {
         this.setSession(session);
         this.changes?.postMessage('changed');

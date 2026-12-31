@@ -6,10 +6,14 @@ import { AuthService } from '../service/auth.service';
 export const publicPage: CanActivateFn = route => {
   const auth = inject(AuthService);
   const router = inject(Router);
-  return auth.restore().pipe(map(() => {
-    if (route.routeConfig?.path !== 'jobs' && auth.isLoggedIn()) return router.createUrlTree(['/jobs']);
-    return true;
-  }));
+  if (auth.isLoggedIn()) return route.routeConfig?.path === 'jobs' || router.createUrlTree(['/jobs']);
+  // Show the page now and check for a saved session in the background.
+  auth.restore().subscribe(() => {
+    if (auth.isLoggedIn() && /^\/(login|register)/.test(router.url)) {
+      void router.navigate(['/jobs'], {replaceUrl: true});
+    }
+  });
+  return true;
 };
 
 @Injectable({ providedIn: 'root' })

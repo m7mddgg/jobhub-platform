@@ -2,6 +2,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
+import { of } from 'rxjs';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { AuthService } from '../service/auth.service';
 import { JobsComponent } from './jobs.component';
@@ -29,7 +30,9 @@ describe('JobsComponent', () => {
       imports: [JobsComponent],
       providers: [
         provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
-        {provide: AuthService, useValue: {isLoggedIn: () => signedIn, sessionId: session}}
+        {provide: AuthService, useValue: {
+          isLoggedIn: () => signedIn, sessionId: session, restore: () => of(undefined), checking: () => false
+        }}
       ]
     });
     http = TestBed.inject(HttpTestingController);
@@ -165,6 +168,17 @@ describe('JobsComponent', () => {
     http.expectOne(remove).flush(null, {status: 204, statusText: 'No Content'});
     fixture.detectChanges();
     expect(first.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('loads saved projects when the session arrives after the page opens', () => {
+    const fixture = openFeed();
+    expect(fixture.nativeElement.querySelector('.bookmark')).toBeNull();
+    signedIn = true;
+    session.set('member');
+    fixture.detectChanges();
+    http.expectOne({method: 'GET', url: base + 'saved-jobs'}).flush([savedFreelancer]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.bookmark').getAttribute('aria-pressed')).toBe('true');
   });
 
   it('opens the saved list, including older bookmarks, without loading the feed', () => {

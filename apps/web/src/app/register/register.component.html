@@ -19,13 +19,13 @@
       </span>
 
       <h1>
-        Great careers
-        <span>start here.</span>
+        Freelance work
+        <span>starts here.</span>
       </h1>
 
       <p>
-        Join JobHub and discover new opportunities
-        that match your skills, experience and ambitions.
+        Join JobHub to follow new projects from several
+        websites and save the ones that match your skills.
       </p>
 
       <div class="features">
@@ -74,8 +74,8 @@
           </span>
 
           <div>
-            <h4>Explore Career Opportunities</h4>
-            <p>Discover jobs and freelance projects.</p>
+            <h4>Explore Freelance Projects</h4>
+            <p>Search four websites at the same time.</p>
           </div>
 
         </div>
@@ -124,8 +124,8 @@
           </span>
 
           <div>
-            <h4>Track Your Applications</h4>
-            <p>Follow every step of your career journey.</p>
+            <h4>Save What You Like</h4>
+            <p>Your saved projects are private to you.</p>
           </div>
 
         </div>
@@ -137,7 +137,7 @@
         <span class="quote-mark" aria-hidden="true">“</span>
 
         <p>
-          Every great career begins with a single opportunity.
+          Every great career begins with a single project.
         </p>
 
       </div>
@@ -411,6 +411,10 @@
             role="alert">
             {{ errorMessage }}
           </p>
+        }
+
+        @if (submitting && auth.checking()) {
+          <p role="status">The server is waking up. This can take up to a minute.</p>
         }
 
         <!-- Register Button -->

@@ -54,7 +54,10 @@
   </div>
 
   @if (busy()) {
-    <p class="loading" role="status">{{ savedOnly ? 'Loading saved projects…' : 'Collecting projects from all websites…' }}</p>
+    <p class="loading" role="status">
+      {{ savedOnly ? 'Loading saved projects…' : 'Collecting projects from all websites…' }}
+      @if (auth.checking()) { The server is waking up. This can take up to a minute. }
+    </p>
   }
   @if (auth.isLoggedIn() && saved.loadError()) {
     <p class="error-message" role="alert">Could not load your saved projects.
