@@ -5,7 +5,10 @@ import com.jobs.jobhub.enums.Role;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.Nationalized;
+
+import java.time.Instant;
 
 @Entity
 @Table(name = "users", uniqueConstraints = @UniqueConstraint(name = "uq_users_email", columnNames = "email"))
@@ -36,6 +39,11 @@ public class User {
     // True when the owner of the mailbox also chose the password.
     @Column(name = "email_confirmed", nullable = false)
     private boolean emailConfirmed;
+
+    // Empty for accounts that are older than this column.
+    @CreationTimestamp
+    @Column(name = "created_at", updatable = false)
+    private Instant createdAt;
 
     @Nationalized
     @Column(name = "phone", length = 20)

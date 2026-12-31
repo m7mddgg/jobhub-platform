@@ -19,4 +19,8 @@ public interface SavedJobRepository extends JpaRepository<SavedJob, Long> {
     @Modifying
     @Query("delete from SavedJob s where s.userId = :userId and s.source = :source and s.jobId = :jobId")
     void remove(int userId, Source source, long jobId);
+
+    @Modifying
+    @Query("delete from SavedJob x where x.userId = :userId")
+    void deleteForUser(int userId);
 }

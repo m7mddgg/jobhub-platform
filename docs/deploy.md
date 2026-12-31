@@ -19,7 +19,7 @@ The hosted profile supports PostgreSQL 17 on Neon. Local SQL Server and the Wind
 4. Set `JOBHUB_DB_USER`, `JOBHUB_DB_PASSWORD`, `JOBHUB_JWT_SECRET`, `JOBHUB_COOKIE_SECURE=true` and the exact `JOBHUB_WEB_ORIGIN` on Railway as described in the Java settings below. For a small service, set `JAVA_TOOL_OPTIONS` to `-Xms64m -Xmx256m -XX:+UseSerialGC -XX:ActiveProcessorCount=2` and `SERVER_TOMCAT_THREADS_MAX` to `24`. Keep usage within the account's free limits.
 5. Generate an HTTPS domain for the Railway service. Set its origin on Vercel as `JOBHUB_API_ORIGIN`. Follow the web and acceptance steps below. The first request after idle time can take longer while the backend wakes up.
 
-For a Neon database created before the freelance sources were added, run [neon-add-sources.sql](../apps/api/db/neon-add-sources.sql) as the owner before deploying the new API. Without it, saving a project from a new website fails. Run [neon-add-password-resets.sql](../apps/api/db/neon-add-password-resets.sql) and [neon-add-pending-accounts.sql](../apps/api/db/neon-add-pending-accounts.sql) the same way if the database has no `password_resets` or `pending_accounts` table, and [neon-add-email-confirmed.sql](../apps/api/db/neon-add-email-confirmed.sql) if `users` has no `email_confirmed` column. Without them, the API does not start.
+For a Neon database created before the freelance sources were added, run [neon-add-sources.sql](../apps/api/db/neon-add-sources.sql) as the owner before deploying the new API. Without it, saving a project from a new website fails. Run [neon-add-password-resets.sql](../apps/api/db/neon-add-password-resets.sql) and [neon-add-pending-accounts.sql](../apps/api/db/neon-add-pending-accounts.sql) the same way if the database has no `password_resets` or `pending_accounts` table, and [neon-add-email-confirmed.sql](../apps/api/db/neon-add-email-confirmed.sql) if `users` has no `email_confirmed` column, and [neon-add-admin-page.sql](../apps/api/db/neon-add-admin-page.sql) if there is no `sent_emails` table. Without them, the API does not start.
 
 ## Only the website may call the API
 
@@ -60,7 +60,7 @@ The following scripts apply only to SQL Server installations.
 
 - **New installation** — provision a dedicated, empty SQL Server database. Select it explicitly and run [bootstrap.sql](../apps/api/db/bootstrap.sql) as a schema administrator. The script refuses system databases and databases with user tables. It creates no users, sample records or credentials.
 - **Existing Windows installation** — back up the installation. Use [upgrade-jobhub.sql](../apps/api/db/upgrade-jobhub.sql) only for a pre-existing `jobhub_db` with the three original tables. Review existing column types and unique keys first. Do not run both scripts on a new installation.
-- Use a separate runtime login with the minimum data access needed for the nine application tables. Require encrypted connections with a valid server certificate. Restrict database network access to the Java host. Use the dbo default schema. Keep backups and exported rows outside Git.
+- Use a separate runtime login with the minimum data access needed for the ten application tables. Require encrypted connections with a valid server certificate. Restrict database network access to the Java host. Use the dbo default schema. Keep backups and exported rows outside Git.
 
 ## 1. Java service
 
@@ -94,7 +94,7 @@ See [Vercel project configuration](https://vercel.com/docs/project-configuration
 
 - Reload each application route including `/saved-jobs` and `/applications`. Check that `/api/auth/csrf` returns a token and a secure cookie, not the HTML shell.
 - Create two synthetic users. Sign in, reload, update one profile and upload a test PDF. The other user should have an independent profile, CV, history and saved list.
-- Have a trusted administrator grant a verified test account the ADMIN role. Publish a local listing, save it, apply once, change the status and close it. Verify the title and decision persist in the applicant's history.
+- Have a trusted database administrator set `role` to `ADMIN` for one verified test account. Open `/admin`, check the numbers, search for the other test account and delete it. That account's session ends at once. Without the role, `/admin` leads back to the projects.
 - Save and remove a listing from each source. Check attribution and the external application link. Confirm every feed's current terms before opening a commercial service.
 - Sign out and verify private requests fail. Inspect response headers for private caching and confirm logs contain no tokens or PDFs.
 

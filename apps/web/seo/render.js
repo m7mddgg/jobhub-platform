@@ -193,7 +193,7 @@ const PRIVACY = {
 <p class="lead">You can browse every project without an account. This page explains what JobHub stores if you create one.</p>
 <h2>What JobHub stores</h2>
 <ul>
-<li>Your name and email address, and a scrambled (hashed) form of your password.</li>
+<li>Your name and email address, the day you joined, and a scrambled (hashed) form of your password.</li>
 <li>What you choose to add: phone number, specialization, skills, experience, a CV in PDF, and the projects you save.</li>
 <li>If you sign in with Google or LinkedIn: your name, your email address and the account number they give JobHub. JobHub never sees your Google or LinkedIn password and cannot post or read anything in those accounts.</li>
 </ul>
@@ -204,7 +204,7 @@ const PRIVACY = {
 <h2>Where it is kept</h2>
 <p>The website runs on Vercel, the server on Railway and the database on Neon, in Germany. Emails are sent through Google. Fonts load from Google Fonts, which receives your IP address. Your IP address also reaches the server, which keeps it in memory for a short time to stop password guessing. These companies may keep short technical logs.</p>
 <h2>Who can see it</h2>
-<p>Other members cannot see your profile, CV or saved projects. When you apply for a project, you leave JobHub, and the other website's own rules apply.</p>
+<p>Other members cannot see your profile, CV or saved projects. The administrator of JobHub has a page with each member's name, email address and joining date, to help members and delete accounts on request. When you apply for a project, you leave JobHub, and the other website's own rules apply.</p>
 <h2>Deleting your data</h2>
 <p>Reply to any email that JobHub sent you and ask for your account to be deleted. Sign-ups that are never confirmed are removed after 24 hours or at the next sign-up after that.</p>
 <p class="credit">Last changed on 31 December 2026.</p>
@@ -214,7 +214,7 @@ const PRIVACY = {
 <p class="lead">تقدر تشوف كل المشاريع من غير حساب. الصفحة دي بتشرح JobHub بيحفظ إيه لو عملت حساب.</p>
 <h2>JobHub بيحفظ إيه</h2>
 <ul>
-<li>اسمك وإيميلك، ونسخة مشفّرة من كلمة السر (hash) مش كلمة السر نفسها.</li>
+<li>اسمك وإيميلك ويوم ما سجّلت، ونسخة مشفّرة من كلمة السر (hash) مش كلمة السر نفسها.</li>
 <li>اللي تختار تضيفه: رقم الموبايل والتخصص والمهارات والخبرة وملف CV بصيغة PDF والمشاريع اللي تحفظها.</li>
 <li>لو دخلت بحساب Google أو LinkedIn: اسمك وإيميلك ورقم الحساب اللي بيدّوه لـJobHub. JobHub مش بيشوف كلمة سر Google أو LinkedIn، ومش بيقدر يقرا أو ينشر أي حاجة في الحسابات دي.</li>
 </ul>
@@ -225,7 +225,7 @@ const PRIVACY = {
 <h2>البيانات فين</h2>
 <p>الموقع على Vercel، والسيرفر على Railway، وقاعدة البيانات على Neon في ألمانيا. الإيميلات بتتبعت عن طريق Google. الخطوط بتتحمّل من Google Fonts، فعنوان الـIP بتاعك بيوصلها. وبيوصل كمان للسيرفر، وبيفضل في الذاكرة وقت قصير عشان نمنع تخمين كلمات السر. الشركات دي ممكن تحتفظ بسجلات تقنية لفترة قصيرة.</p>
 <h2>مين بيشوفها</h2>
-<p>الأعضاء التانيين مش بيشوفوا بروفايلك ولا الـCV ولا المشاريع المحفوظة. لما تقدّم على مشروع بتخرج من JobHub، وساعتها بتطبّق قواعد الموقع التاني.</p>
+<p>الأعضاء التانيين مش بيشوفوا بروفايلك ولا الـCV ولا المشاريع المحفوظة. مدير JobHub عنده صفحة فيها اسم كل عضو وإيميله ويوم تسجيله، عشان يساعد الأعضاء ويمسح الحسابات لما أصحابها يطلبوا. لما تقدّم على مشروع بتخرج من JobHub، وساعتها بتطبّق قواعد الموقع التاني.</p>
 <h2>مسح بياناتك</h2>
 <p>رد على أي إيميل وصلك من JobHub واطلب مسح حسابك. التسجيلات اللي ماتأكدتش بتتمسح بعد 24 ساعة أو مع أول تسجيل بعدها.</p>
 <p class="credit">آخر تعديل 31 ديسمبر 2026.</p>

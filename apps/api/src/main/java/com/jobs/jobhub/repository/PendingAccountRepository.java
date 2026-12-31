@@ -9,6 +9,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 
 public interface PendingAccountRepository extends JpaRepository<PendingAccount, String> {
+    long countByExpiresAtAfter(Instant time);
+
     @Transactional
     @Modifying
     @Query("delete from PendingAccount p where p.expiresAt <= :now")

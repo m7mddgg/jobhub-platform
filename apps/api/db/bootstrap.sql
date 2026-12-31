@@ -14,6 +14,7 @@ CREATE TABLE dbo.users (
     email nvarchar(255) NOT NULL,
     password nvarchar(255) NOT NULL,
     email_confirmed bit NOT NULL DEFAULT 0,
+    created_at datetimeoffset(7),
     phone nvarchar(20),
     specialization nvarchar(150),
     skills nvarchar(500),
@@ -70,6 +71,12 @@ CREATE INDEX ix_pending_email ON dbo.pending_accounts(email);
 CREATE TABLE dbo.social_logins (
     id varchar(300) NOT NULL PRIMARY KEY,
     user_id int NOT NULL REFERENCES dbo.users(id)
+);
+
+CREATE TABLE dbo.sent_emails (
+    id bigint IDENTITY PRIMARY KEY,
+    kind varchar(20) NOT NULL CHECK (kind IN ('SIGN_UP', 'RESET')),
+    sent_at datetimeoffset(7) NOT NULL
 );
 
 CREATE TABLE dbo.user_resumes (

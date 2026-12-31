@@ -8,9 +8,14 @@ import com.jobs.jobhub.model.PendingAccount;
 import com.jobs.jobhub.repository.JobRepository;
 import com.jobs.jobhub.repository.PasswordResetRepository;
 import com.jobs.jobhub.repository.PendingAccountRepository;
+import com.jobs.jobhub.repository.SavedJobRepository;
+import com.jobs.jobhub.repository.SentEmailRepository;
 import com.jobs.jobhub.repository.UserRepository;
+import com.jobs.jobhub.model.SavedJob;
 import com.jobs.jobhub.model.SavedJob.Source;
+import com.jobs.jobhub.model.SentEmail;
 import com.jobs.jobhub.service.AccountMail;
+import com.jobs.jobhub.service.EmailQuota;
 import com.jobs.jobhub.service.RemoteJobService;
 import com.jobs.jobhub.source.ExternalJob;
 import com.jobs.jobhub.service.SessionService;
@@ -64,6 +69,9 @@ class AccountIsolationTest {
     @Autowired PendingAccountRepository pending;
     @Autowired UserService accounts;
     @Autowired SessionService sessions;
+    @Autowired SavedJobRepository savedJobs;
+    @Autowired SentEmailRepository sentEmails;
+    @Autowired EmailQuota quota;
     @MockitoBean RemoteJobService remotive;
     @MockitoBean AccountMail mail;
     @MockitoBean SocialClient social;
@@ -703,6 +711,70 @@ class AccountIsolationTest {
         browser.write("PUT", path, null, 200);
         browser.send("DELETE", path, null, false, 403);
         assertEquals(1, browser.get(SAVED, 200).size());
+    }
+
+    @Test
+    void onlyAdministratorsSeeMembersAndDeleteAccounts() throws Exception {
+        when(mail.enabled()).thenReturn(false);
+        var member = new Browser();
+        String email = "leaving_member@example.org";
+        int id = member.join(email);
+        var other = new Browser();
+        other.join("leavingXmember@example.org");
+        for (String path : List.of("/admin/overview", "/admin/members", "/admin/members?search=a")) {
+            new Browser().get(path, 401);
+            member.get(path, 403);
+        }
+        member.write("DELETE", "/admin/members/" + id, null, 403);
+
+        var admin = administrator("page-admin@example.org");
+        int adminId = admin.get(PROFILE, 200).get("id").intValue();
+        var overview = admin.get("/admin/overview", 200);
+        assertEquals(users.count(), overview.get("members").longValue());
+        assertTrue(overview.get("newMembers").longValue() >= 3);
+        assertEquals(50, overview.at("/signUpEmails/limit").intValue());
+
+        // An underscore is a letter here, not a wildcard.
+        var found = admin.get("/admin/members?search=LEAVING_member", 200);
+        assertEquals(1, found.get("total").intValue());
+        var row = found.at("/members/0");
+        assertEquals(email, row.get("email").asString());
+        assertEquals("Member Test", row.get("name").asString());
+        assertFalse(row.get("joined").isNull());
+        assertEquals(6, row.size(), "The list must not grow private fields");
+        assertEquals(0, admin.get("/admin/members?search=%25%25", 200).get("total").intValue());
+        admin.get("/admin/members?page=-1", 400);
+        admin.get("/admin/members?search=" + "a".repeat(101), 400);
+
+        // Fill every table that points to the account.
+        member.send("PUT", CV, "%PDF-1.4 test".getBytes(UTF_8), true, 204);
+        int job = createJob("Before leaving");
+        member.post(APPLY, Map.of("jobId", job), 201);
+        savedJobs.save(new SavedJob(id, Source.Remotive, 55, "{}"));
+        assertEquals("/jobs", signInWith(new Browser(), SocialProvider.google, new Person("g-gone", email, true, "X", "Y")));
+        resets.save(new PasswordReset("a".repeat(64), id, Instant.now().plusSeconds(60)));
+
+        admin.send("DELETE", "/admin/members/" + id, null, false, 403);
+        admin.write("DELETE", "/admin/members/" + adminId, null, 409);
+        admin.write("DELETE", "/admin/members/999999", null, 404);
+        admin.write("DELETE", "/admin/members/" + id, null, 204);
+        assertTrue(users.findById(id).isEmpty());
+        member.get(PROFILE, 401);
+        member.post("/auth/login", Map.of("email", email, "password", PASSWORD), 401);
+        other.get(PROFILE, 200);
+        assertNotEquals(id, new Browser().join(email));
+    }
+
+    @Test
+    void theDailyEmailLimitIsKeptInTheDatabase() {
+        sentEmails.deleteAll();
+        sentEmails.save(new SentEmail(SentEmail.Kind.RESET, Instant.now().minus(Duration.ofHours(25))));
+        for (int i = 0; i < 40; i++) quota.use(SentEmail.Kind.RESET);
+        assertThrows(ResponseStatusException.class, () -> quota.use(SentEmail.Kind.RESET));
+        assertEquals(40, quota.sent(SentEmail.Kind.RESET));
+        assertEquals(40, sentEmails.count(), "Older rows must not pile up");
+        assertDoesNotThrow(() -> quota.use(SentEmail.Kind.SIGN_UP));
+        sentEmails.deleteAll();
     }
 
     private Map<String, Object> registration(String email) {

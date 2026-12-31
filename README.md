@@ -10,7 +10,7 @@ Search new freelance projects and contracts from several websites in one Angular
 | --- | --- | --- |
 | Guests can browse and filter every source. A website that is down does not hide the others. | Save any project to a private list. Its details stay there after it leaves the feed. | Every card links to the original website, where you apply. The same search opens on Upwork and Mostaql, which have no open feed. |
 
-Members can edit a profile and store a private PDF résumé up to 2 MiB. The API still includes the original internal listings, applications and administrator tools, but the web app no longer shows internal jobs.
+Members can edit a profile and store a private PDF résumé up to 2 MiB. Administrators have a page with the number of members, the state of each job website and account deletion. The API still includes the original internal listings and applications, but the web app no longer shows them.
 
 ## Project map
 

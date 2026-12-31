@@ -106,7 +106,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/applications").hasRole("USER")
                         .requestMatchers(HttpMethod.GET, "/api/applications/job/*").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/api/applications/*").hasRole("ADMIN")
-                        .requestMatchers("/api/jobs/**").hasRole("ADMIN")
+                        .requestMatchers("/api/jobs/**", "/api/admin/**").hasRole("ADMIN")
                         .anyRequest().denyAll())
                 .build();
     }

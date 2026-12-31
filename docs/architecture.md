@@ -35,6 +35,8 @@ All routes start with `/api`. The server resolves ownership from the signed-in s
 | `/applications/me`, `/applications/me/page` | GET | Private application history |
 | `/applications/job/{jobId}` | GET | Review a job's applicants as an administrator |
 | `/applications/{id}` | PATCH | Change an application decision as an administrator |
+| `/admin/overview` | GET | Member, email and job source numbers for an administrator |
+| `/admin/members`, `/admin/members/{id}` | GET, DELETE | Search accounts by name or email, or delete one with all its data |
 
 ## Job sources
 
@@ -56,7 +58,7 @@ The projects page searches and filters in the browser, in [find-jobs.ts](../apps
 
 ## Languages
 
-The app is in English and Egyptian Arabic. [language.ts](../apps/web/src/app/language/language.ts) picks the language from a `?lang=ar` link, the visitor's last choice or the browser, and sets the page direction. The English text is the key of its Arabic version in [arabic.ts](../apps/web/src/app/language/arabic.ts). `npm run check:text` fails when a page has a text without one. Projects stay in the language of their website. Emails, `/applications` and `/admin` are in English.
+The app is in English and Egyptian Arabic. [language.ts](../apps/web/src/app/language/language.ts) picks the language from a `?lang=ar` link, the visitor's last choice or the browser, and sets the page direction. The English text is the key of its Arabic version in [arabic.ts](../apps/web/src/app/language/arabic.ts). `npm run check:text` fails when a page has a text without one. Projects stay in the language of their website. Emails and the old `/applications` page are in English.
 
 ## Pages for search engines
 
@@ -76,6 +78,6 @@ Google and LinkedIn sign-in uses the authorization code flow on the server. The 
 
 A password reset link works once, for 30 minutes. The database keeps only the SHA-256 of its code. The code sits after `#` in the address, so it never appears in server logs. The API answers before it looks for the account, so neither the answer nor its speed shows who is registered. A new password revokes every session and every other link of that account. Emails never contain text from a form, because a stranger can type someone else's address there.
 
-`AttemptLimiter` counts sign-in and sign-up attempts in memory: 10 per address and email in 15 minutes, 50 per email from all addresses, 10 new accounts per address in an hour, and 3 emails of each kind per account in an hour. JSON bodies are limited to 256 KB, and the server handles 30 requests at a time, so large or parallel requests cannot use up its memory. [vercel.json](../apps/web/vercel.json) sets a content security policy that only allows scripts from the site itself. At most 8 password checks run at once, so a flood of sign-ins cannot stop the other pages. The visitor address comes from a header that Vercel sets, and `WebsiteOnlyFilter` refuses callers without the [website's key](deploy.md#only-the-website-may-call-the-api).
+`AttemptLimiter` counts sign-in and sign-up attempts in memory: 10 per address and email in 15 minutes, 50 per email from all addresses, 10 new accounts per address in an hour, and 3 emails of each kind per account in an hour. `EmailQuota` counts the emails of the last 24 hours in `sent_emails`, at most 50 sign-ups and 40 resets, so the limit survives a restart. JSON bodies are limited to 256 KB, and the server handles 30 requests at a time, so large or parallel requests cannot use up its memory. [vercel.json](../apps/web/vercel.json) sets a content security policy that only allows scripts from the site itself. At most 8 password checks run at once, so a flood of sign-ins cannot stop the other pages. The visitor address comes from a header that Vercel sets, and `WebsiteOnlyFilter` refuses callers without the [website's key](deploy.md#only-the-website-may-call-the-api).
 
 The [backend tests](../apps/api/src/test/java/com/jobs/jobhub/) exercise independent accounts over HTTP. The [web tests](../apps/web/src/app/) exercise routing, loading and failure states, editing, saved jobs and status changes.

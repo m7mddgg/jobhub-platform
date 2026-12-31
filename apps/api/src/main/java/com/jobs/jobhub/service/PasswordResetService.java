@@ -1,6 +1,7 @@
 package com.jobs.jobhub.service;
 
 import com.jobs.jobhub.model.PasswordReset;
+import com.jobs.jobhub.model.SentEmail.Kind;
 import com.jobs.jobhub.repository.LoginSessionRepository;
 import com.jobs.jobhub.repository.PasswordResetRepository;
 import com.jobs.jobhub.repository.UserRepository;
@@ -24,26 +25,24 @@ import java.util.concurrent.TimeUnit;
 public class PasswordResetService {
     private static final Logger log = LoggerFactory.getLogger(PasswordResetService.class);
     private static final Duration LIFETIME = Duration.ofMinutes(30);
-    // A personal Gmail account can send 100 emails a day. Sign-ups use up to 50 of them.
-    private static final int EMAILS_PER_DAY = 40;
 
     private final UserRepository users;
     private final PasswordResetRepository resets;
     private final LoginSessionRepository sessions;
     private final PasswordEncoder passwords;
-    private final AttemptLimiter limiter;
+    private final EmailQuota quota;
     private final AccountMail mail;
     // The work happens after the answer, so neither the answer nor its speed shows whether an account exists.
     private final ThreadPoolExecutor worker =
             new ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS, new ArrayBlockingQueue<>(100));
 
     public PasswordResetService(UserRepository users, PasswordResetRepository resets, LoginSessionRepository sessions,
-                                PasswordEncoder passwords, AttemptLimiter limiter, AccountMail mail) {
+                                PasswordEncoder passwords, EmailQuota quota, AccountMail mail) {
         this.users = users;
         this.resets = resets;
         this.sessions = sessions;
         this.passwords = passwords;
-        this.limiter = limiter;
+        this.quota = quota;
         this.mail = mail;
     }
 
@@ -61,7 +60,7 @@ public class PasswordResetService {
             var matches = users.findAccounts(email);
             if (matches.size() != 1) return;
             var user = matches.get(0);
-            limiter.use("reset emails", EMAILS_PER_DAY, Duration.ofDays(1));
+            quota.use(Kind.RESET);
             Instant now = Instant.now();
             resets.deleteExpired(now);
             String token = EmailToken.create();

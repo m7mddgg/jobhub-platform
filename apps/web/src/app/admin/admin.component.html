@@ -1,435 +1,102 @@
-<div class="admin-container" dir="ltr" lang="en">
-
-  <!-- Page Header -->
+<div class="admin-container">
 
   <header class="page-header">
-
     <div>
-      <span class="eyebrow">MANAGEMENT PORTAL</span>
-      <h1>Admin Dashboard</h1>
-      <p>Manage job opportunities and review applications.</p>
+      <h1>{{ 'Admin Dashboard' | tr }}</h1>
+      <p>{{ 'Members, emails and the websites that send projects.' | tr }}</p>
     </div>
-
-    <span class="admin-badge">
-      <span class="online-dot"></span>
-      Administrator
-    </span>
-
+    <button type="button" class="refresh" [disabled]="loading()" (click)="load()">
+      {{ (loading() ? 'Updating…' : 'Update') | tr }}
+    </button>
   </header>
 
-  <!-- Messages -->
-
-  @if (message) {
-    <p class="success-message" role="status">
-      {{ message }}
-    </p>
+  @if (failed()) {
+    <p class="error-message" role="alert">{{ 'Could not load the numbers. Please try again.' | tr }}</p>
   }
 
-  @if (errorMessage) {
-    <p class="error-message" role="alert">
-      {{ errorMessage }}
-    </p>
+  @if (numbers(); as cards) {
+    <dl class="numbers">
+      @for (card of cards; track card.name) {
+        <div>
+          <dt>{{ card.name | tr }}</dt>
+          <dd><bdi dir="ltr">{{ card.value }}</bdi><small>{{ card.note | tr: card.count }}</small></dd>
+        </div>
+      }
+    </dl>
+
+    <section class="panel">
+      <h2>{{ 'Project websites' | tr }}</h2>
+      <ul class="sources">
+        @for (item of overview()!.sources; track item.source) {
+          <li>
+            <span class="state" [class.off]="!item.working">{{ (item.working ? 'Working' : 'Not responding') | tr }}</span>
+            <strong><bdi>{{ names[item.source] }}</bdi></strong>
+            <span>{{ 'Projects: {0}' | tr: item.jobs }}</span>
+            <span class="time">
+              {{ item.fetchedAt ? ('Last update {0}' | tr: format(item.fetchedAt, {dateStyle: 'medium', timeStyle: 'short'})) : ('No update yet' | tr) }}
+            </span>
+          </li>
+        }
+      </ul>
+    </section>
+  } @else if (loading()) {
+    <p role="status">{{ 'Loading…' | tr }}</p>
   }
 
-  <!-- Statistics -->
-
-  <div class="stats-grid">
-
-    <div class="stat-card blue">
-      <span class="stat-label">Total Jobs</span>
-      <h2>{{ jobs.length }}</h2>
-      <p>Listed opportunities</p>
+  <section class="panel">
+    <div class="panel-header">
+      <h2>{{ 'Members' | tr }}</h2>
+      <input type="search" maxlength="100" [placeholder]="'Name or email' | tr" [attr.aria-label]="'Search members' | tr"
+             [ngModel]="query()" (ngModelChange)="search($event)">
     </div>
 
-    <div class="stat-card purple">
-      <span class="stat-label">Applications</span>
-      <h2>{{ applications.length }}</h2>
-      <p>Selected job applications</p>
-    </div>
+    @if (deleted()) {
+      <p class="success-message" role="status">{{ 'The account {0} was deleted.' | tr: deleted() }}</p>
+    }
+    @if (searchFailed()) {
+      <p class="error-message" role="alert">{{ 'Could not load the members. Please try again.' | tr }}
+        <button type="button" class="link" (click)="loadMembers()">{{ 'Retry' | tr }}</button>
+      </p>
+    }
 
-    <div class="stat-card orange">
-      <span class="stat-label">Pending</span>
-      <h2>{{ getApplicationsCount('PENDING') }}</h2>
-      <p>Awaiting review</p>
-    </div>
-
-    <div class="stat-card green">
-      <span class="stat-label">Accepted</span>
-      <h2>{{ getApplicationsCount('ACCEPTED') }}</h2>
-      <p>Successful applications</p>
-    </div>
-
-  </div>
-
-  <!-- Manage Jobs -->
-
-  <section class="admin-section">
-
-    <div class="section-header">
-
-      <div>
-        <h2>{{ job.id ? 'Update Job' : 'Create New Job' }}</h2>
-        <p>Manage your job listing details.</p>
-      </div>
-
-      <span class="section-badge">
-        {{ job.id ? 'Editing' : 'New Listing' }}
-      </span>
-
-    </div>
-
-    <form
-      (ngSubmit)="jobForm.valid && saveJob()"
-      #jobForm="ngForm">
-
-      <fieldset class="form-grid" [disabled]="savingJob">
-
-        <div class="form-group">
-
-          <label for="title">Job Title *</label>
-
-          <input
-            id="title"
-            type="text"
-            name="title"
-            maxlength="150"
-            placeholder="e.g. Senior Java Developer"
-            [(ngModel)]="job.title"
-            required>
-
-        </div>
-
-        <div class="form-group">
-
-          <label for="company">Company *</label>
-
-          <input
-            id="company"
-            type="text"
-            name="company"
-            maxlength="150"
-            placeholder="Company name"
-            [(ngModel)]="job.company"
-            required>
-
-        </div>
-
-        <div class="form-group full-width">
-
-          <label for="description">Job Description *</label>
-
-          <textarea
-            id="description"
-            name="description"
-            maxlength="2000"
-            placeholder="Describe the role and responsibilities..."
-            [(ngModel)]="job.description"
-            required>
-          </textarea>
-
-        </div>
-
-        <div class="form-group full-width">
-
-          <label for="requiredSkills">Required Skills</label>
-
-          <input
-            id="requiredSkills"
-            type="text"
-            name="requiredSkills"
-            maxlength="500"
-            placeholder="Java, Spring Boot, SQL..."
-            [(ngModel)]="job.requiredSkills">
-
-        </div>
-
-        <div class="form-group">
-
-          <label for="salary">Salary</label>
-
-          <input
-            id="salary"
-            type="number"
-            name="salary"
-            min="0" max="9999999999.99" step="0.01"
-            placeholder="Enter salary"
-            [(ngModel)]="job.salary">
-          @if (invalidSalary) {
-            <small role="alert">Use 0 to 9,999,999,999.99 with up to two decimal places.</small>
+    <ul class="members" [attr.aria-busy]="searching()">
+      @for (member of members(); track member.id) {
+        <li>
+          <div class="who">
+            <strong><bdi>{{ member.name }}</bdi></strong>
+            <bdi class="email">{{ member.email }}</bdi>
+          </div>
+          <span class="about">
+            {{ member.joined ? ('Joined {0}' | tr: format(member.joined, {day: 'numeric', month: 'short', year: 'numeric'})) : ('Joined before this page existed' | tr) }}
+            @if (member.social) { · Google }
+          </span>
+          @if (member.admin) {
+            <span class="badge">{{ 'Administrator' | tr }}</span>
+          } @else if (chosen() !== member.id) {
+            <button type="button" class="delete" [disabled]="deleting()" (click)="choose(member)"
+                    [attr.aria-label]="'Delete {0}' | tr: member.email">{{ 'Delete' | tr }}</button>
+          } @else {
+            <div class="confirm" role="alert">
+              <p>{{ 'Delete this account with its profile, CV and saved projects? This cannot be undone.' | tr }}</p>
+              @if (deleteFailed()) {
+                <p class="error-message">{{ 'The account was not deleted. Please try again.' | tr }}</p>
+              }
+              <button type="button" class="delete sure" [disabled]="deleting()" (click)="remove(member)">
+                {{ (deleting() ? 'Deleting…' : 'Delete forever') | tr }}
+              </button>
+              <button type="button" class="refresh" [disabled]="deleting()" (click)="choose(null)">{{ 'Cancel' | tr }}</button>
+            </div>
           }
+        </li>
+      }
+    </ul>
 
-        </div>
-
-        <div class="form-group">
-
-          <label for="location">Location</label>
-
-          <input
-            id="location"
-            type="text"
-            name="location"
-            maxlength="150"
-            placeholder="e.g. Cairo, Egypt"
-            [(ngModel)]="job.location">
-
-        </div>
-
-        <div class="form-group">
-
-          <label for="jobType">Job Type *</label>
-
-          <select
-            id="jobType"
-            name="jobType"
-            [(ngModel)]="job.jobType"
-            required>
-
-            <option value="">Select job type</option>
-            <option value="FULL_TIME">Full Time</option>
-            <option value="PART_TIME">Part Time</option>
-            <option value="FREELANCE">Freelance</option>
-
-          </select>
-
-        </div>
-
-      </fieldset>
-
-      <div class="form-actions">
-
-        @if (job.id) {
-          <button
-            type="button"
-            class="btn btn-secondary"
-            [disabled]="savingJob"
-            (click)="resetJobForm()">
-            Cancel
-          </button>
-        }
-
-        <button
-          type="submit"
-          class="btn btn-primary"
-          [disabled]="jobForm.invalid || invalidSalary || busy || loadingJobs || jobsFailed">
-
-          {{ savingJob ? 'Saving…' : job.id ? 'Save Changes' : '+ Create Job' }}
-
-        </button>
-
-      </div>
-
-    </form>
-
+    @if (!members().length && !searching() && !searchFailed()) {
+      <p>{{ 'No members match.' | tr }}</p>
+    }
+    @if (total() > members().length) {
+      <button type="button" class="refresh more" [disabled]="searching()" (click)="loadMembers(true)">{{ 'Show more' | tr }}</button>
+    }
   </section>
-
-  <!-- Jobs Table -->
-
-  <section class="admin-section">
-
-    <div class="section-header">
-
-      <div>
-        <h2>All Jobs</h2>
-        <p>View and manage published opportunities.</p>
-      </div>
-
-      <span class="count-badge">
-        {{ jobs.length }} {{ jobs.length === 1 ? 'Job' : 'Jobs' }}
-      </span>
-
-    </div>
-
-    @if (loadingJobs) {
-      <p role="status">Loading jobs…</p>
-    } @else if (jobsFailed) {
-      <p class="error-message" role="alert">Unable to load jobs.</p>
-      <button class="btn btn-secondary" (click)="getAllJobs()">Retry</button>
-    } @else if (jobs.length > 0) {
-      <div class="table-container">
-        <table aria-label="All jobs">
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Job Title</th>
-              <th>Company</th>
-              <th>Location</th>
-              <th>Job Type</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (item of jobs; track item.id) {
-              <tr>
-                <td class="id-cell" data-label="Job ID">#{{ item.id }}</td>
-                <td class="job-title" data-label="Job title">
-                  {{ item.title }}
-                </td>
-                <td data-label="Company">{{ item.company }}</td>
-                <td data-label="Location">{{ item.location || 'Not specified' }}</td>
-                <td data-label="Job type">
-                  <span class="type-badge">
-                    {{ (item.jobType || 'Not specified').split('_').join(' ') | titlecase }}
-                  </span>
-                </td>
-                <td>
-                  <div class="table-actions">
-                    <button
-                      class="btn btn-edit"
-                      [disabled]="busy"
-                      (click)="editJob(item)">
-                      Edit
-                    </button>
-                    <button
-                      class="btn btn-danger"
-                      [disabled]="busy"
-                      (click)="closeJob(item.id)">
-                      {{ closingId === item.id ? 'Closing…' : 'Close Job' }}
-                    </button>
-                    <button
-                      class="btn btn-view"
-                      [disabled]="busy"
-                      (click)="getApplicationsByJobId(item.id)">
-                      View Applicants
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    }
-
-    @if (!loadingJobs && !jobsFailed && jobs.length === 0) {
-      <div class="empty-state">
-        <h3>No jobs available</h3>
-        <p>Create a new job to get started.</p>
-      </div>
-    }
-
-  </section>
-
-  <!-- Applications -->
-
-  <section class="admin-section">
-
-    <div class="section-header">
-
-      <div>
-
-        <h2>Job Applications</h2>
-
-        @if (selectedJobId !== null) {
-          <p>
-            Reviewing applications for job #{{ selectedJobId }}
-          </p>
-        }
-
-        @if (selectedJobId === null) {
-          <p>
-            Select a job to review its applicants.
-          </p>
-        }
-
-      </div>
-
-      <span class="count-badge">
-        {{ applications.length }} {{ applications.length === 1 ? 'Applicant' : 'Applicants' }}
-      </span>
-
-    </div>
-
-    @if (statusError) {
-      <p class="error-message" role="alert">{{ statusError }}</p>
-    }
-    @if (loadingApplicants) {
-      <p role="status">Loading applicants…</p>
-    } @else if (applicantsFailed && selectedJobId !== null) {
-      <p class="error-message" role="alert">Unable to load applicants.</p>
-      <button class="btn btn-secondary" [disabled]="busy" (click)="getApplicationsByJobId(selectedJobId)">Retry</button>
-    } @else if (applications.length > 0) {
-      <div class="table-container">
-        <table aria-label="Job applications">
-          <thead>
-            <tr>
-              <th>Application ID</th>
-              <th>User ID</th>
-              <th>Job ID</th>
-              <th>Status</th>
-              <th>Applied At</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (application of applications; track application.id) {
-              <tr>
-                <td class="id-cell" data-label="Application ID">
-                  #{{ application.id }}
-                </td>
-                <td data-label="User ID">{{ application.userId }}</td>
-                <td data-label="Job ID">{{ application.jobId }}</td>
-                <td data-label="Status">
-                  <span
-                    class="status"
-                    [ngClass]="application.status.toLowerCase()">
-                    {{ application.status }}
-                  </span>
-                </td>
-                <td data-label="Applied on">
-                  {{ application.appliedAt | date:'MMM d, y' }}
-                </td>
-                <td>
-                  <div class="table-actions">
-                    <button
-                      class="btn btn-accept"
-                      (click)="updateApplicationStatus(application.id, 'ACCEPTED')"
-                      [disabled]="busy || application.status === 'ACCEPTED'">
-                      Accept
-                    </button>
-                    <button
-                      class="btn btn-danger"
-                      (click)="updateApplicationStatus(application.id, 'REJECTED')"
-                      [disabled]="busy || application.status === 'REJECTED'">
-                      Reject
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    }
-
-    @if (selectedJobId === null) {
-      <div
-        class="empty-state"
-        >
-        <div class="empty-icon" aria-hidden="true">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-               stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="9" cy="8" r="4"/>
-            <path d="M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 4.5a4 4 0 0 1 0 7M18 14.5a5 5 0 0 1 4 5V21"/>
-          </svg>
-        </div>
-        <h3>No job selected</h3>
-        <p>Click View Applicants next to any job.</p>
-      </div>
-    }
-
-    @if (selectedJobId !== null && !loadingApplicants && !applicantsFailed && applications.length === 0) {
-      <div
-        class="empty-state"
-        >
-        <h3>No applications yet</h3>
-        <p>This job has not received any applications.</p>
-      </div>
-    }
-
-  </section>
-
-  <footer class="dashboard-footer">
-    JobHub &copy; 2026 — Administration Portal
-  </footer>
 
 </div>

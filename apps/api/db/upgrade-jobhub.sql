@@ -19,6 +19,18 @@ IF COL_LENGTH(N'dbo.jobs', N'closed_at') IS NULL
 IF COL_LENGTH(N'dbo.users', N'email_confirmed') IS NULL
     ALTER TABLE dbo.users ADD email_confirmed bit NOT NULL DEFAULT 0;
 
+IF COL_LENGTH(N'dbo.users', N'created_at') IS NULL
+    ALTER TABLE dbo.users ADD created_at datetimeoffset(7) NULL;
+
+IF OBJECT_ID(N'dbo.sent_emails', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.sent_emails (
+        id bigint IDENTITY(1, 1) NOT NULL PRIMARY KEY,
+        kind varchar(20) NOT NULL CHECK (kind IN ('SIGN_UP', 'RESET')),
+        sent_at datetimeoffset(7) NOT NULL
+    );
+END;
+
 IF OBJECT_ID(N'dbo.login_sessions', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.login_sessions (

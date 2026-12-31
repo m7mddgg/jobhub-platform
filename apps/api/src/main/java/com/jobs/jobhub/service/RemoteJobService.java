@@ -58,12 +58,23 @@ public class RemoteJobService {
                 .build();
     }
 
+    public record SourceStatus(Source source, int jobs, Instant fetchedAt, boolean working) {}
+
+    public List<SourceStatus> status() {
+        refresh(clock.instant());
+        return sources.stream().map(source -> new SourceStatus(source.origin.source(), source.jobs.size(),
+                source.fetchedAt, source.fetchedAt != null && !source.failed)).toList();
+    }
+
     // Ask all websites at the same time. One that is down does not hide the others.
-    public Feed getFeed() {
-        Instant now = clock.instant();
+    private void refresh(Instant now) {
         sources.stream().map(source -> CompletableFuture.runAsync(() -> source.refresh(now)))
                 .toList().forEach(CompletableFuture::join);
+    }
 
+    public Feed getFeed() {
+        Instant now = clock.instant();
+        refresh(now);
         var jobs = new ArrayList<ExternalJob>();
         var unavailable = new ArrayList<Source>();
         boolean stale = false;

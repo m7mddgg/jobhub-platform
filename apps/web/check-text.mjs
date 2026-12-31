@@ -4,9 +4,9 @@ import { readdirSync, readFileSync } from 'node:fs';
 
 const root = new URL('./src/app/', import.meta.url);
 const read = file => readFileSync(new URL(file, root), 'utf8').replaceAll('\r', '');
-// The pages without a link in the menu stay in English.
+// The old page without a link in the menu stays in English.
 const files = readdirSync(root, {recursive: true}).map(file => file.replaceAll('\\', '/'))
-  .filter(file => !/^(admin|applications|language)\/|\.spec\.ts$/.test(file));
+  .filter(file => !/^(applications|language)\/|\.spec\.ts$/.test(file));
 const STRING = /'((?:[^'\\\n]|\\.)*)'/g;
 const strings = text => [...text.matchAll(STRING)].map(match => match[1]);
 
@@ -26,14 +26,14 @@ for (const template of templates) {
     .replace(/@(if|else|for|let|switch|case)[^{\n]*[{;]/g, '\n');
   for (const line of plain.split('\n')) {
     const text = line.trim();
-    if (/[A-Za-z]{2}/.test(text) && !/^(JobHub|aitrainer\.work|\(?CC BY 4\.0\)?|&(copy|nbsp|zwnj);.*)/.test(text)) missing.add('(not translated) ' + text);
+    if (/[A-Za-z]{2}/.test(text) && !/^(JobHub|· Google|aitrainer\.work|\(?CC BY 4\.0\)?|&(copy|nbsp|zwnj);.*)/.test(text)) missing.add('(not translated) ' + text);
   }
   for (const [, name, text] of template.matchAll(/\s(placeholder|title|aria-label|alt)="([^"]*[A-Za-z]{2}[^"]*)"/g)) {
     if (!/^(JobHub|name@example\.com)/.test(text)) missing.add(`(not translated) ${name}: ${text}`);
   }
 }
 // Messages and page names that the code hands to a page.
-for (const [, line] of code.matchAll(/^(.*(?:essage|rror|otice|title:|waiting \?|\? '|: ').*)$/gm)) {
+for (const [, line] of code.matchAll(/^(.*(?:essage|rror|otice|title:|name:|waiting \?|\? '|: ').*)$/gm)) {
   for (const text of strings(line)) if (/^[A-Z][^/]* [^/]*[.?]$/.test(text) && !arabic.has(text)) missing.add(text);
 }
 for (const [, title] of code.matchAll(/title: '([^']+)'/g)) if (!arabic.has(title) && title !== 'My Applications') missing.add(title);

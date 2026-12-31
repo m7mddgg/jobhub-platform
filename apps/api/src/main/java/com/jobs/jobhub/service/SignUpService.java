@@ -1,6 +1,7 @@
 package com.jobs.jobhub.service;
 
 import com.jobs.jobhub.model.PendingAccount;
+import com.jobs.jobhub.model.SentEmail.Kind;
 import com.jobs.jobhub.repository.PendingAccountRepository;
 import com.jobs.jobhub.service.UserService.NewAccount;
 import com.jobs.jobhub.service.UserService.Profile;
@@ -21,22 +22,22 @@ import java.time.Instant;
 public class SignUpService {
     private static final Logger log = LoggerFactory.getLogger(SignUpService.class);
     private static final Duration LIFETIME = Duration.ofHours(24);
-    // Together with the password resets this stays below the 100 emails a day of a personal Gmail account.
-    private static final int EMAILS_PER_DAY = 50;
 
     private final UserService users;
     private final PendingAccountRepository pending;
     private final AccountMail mail;
     private final AttemptLimiter limiter;
+    private final EmailQuota quota;
     private final PasswordEncoder passwords;
     private final ObjectMapper json;
 
     public SignUpService(UserService users, PendingAccountRepository pending, AccountMail mail,
-                         AttemptLimiter limiter, PasswordEncoder passwords, ObjectMapper json) {
+                         AttemptLimiter limiter, EmailQuota quota, PasswordEncoder passwords, ObjectMapper json) {
         this.users = users;
         this.pending = pending;
         this.mail = mail;
         this.limiter = limiter;
+        this.quota = quota;
         this.passwords = passwords;
         this.json = json;
     }
@@ -50,7 +51,7 @@ public class SignUpService {
             return false;
         }
         limiter.use("confirm " + account.email(), 3, Duration.ofHours(1));
-        limiter.use("sign-up emails", EMAILS_PER_DAY, Duration.ofDays(1));
+        quota.use(Kind.SIGN_UP);
         Instant now = Instant.now();
         pending.deleteExpired(now);
         String token = EmailToken.create();
