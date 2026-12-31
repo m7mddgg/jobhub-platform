@@ -16,6 +16,7 @@ export const SIGN_IN_WITH: (keyof typeof PROVIDERS)[] = ['google'];
         <div class="buttons">
           @for (provider of providers; track provider) {
             <a [href]="address + provider" [attr.aria-busy]="opening() === provider" (click)="opening.set(provider)">
+              <img [src]="'assets/' + provider + '.svg'" width="20" height="20" alt="">
               {{ opening() === provider ? 'Opening ' + names[provider] + '…' : 'Continue with ' + names[provider] }}
             </a>
           }

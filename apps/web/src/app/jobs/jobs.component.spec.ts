@@ -86,6 +86,25 @@ describe('JobsComponent', () => {
     expect(page.results().map(job => job.title)).toEqual(['Online store']);
   });
 
+  it('hides projects for other countries until the visitor asks for them', () => {
+    const american = {...jobicy, id: 9, title: 'Illustrator', location: 'USA'};
+    const fixture = openFeed(false, {...feed, jobs: [american, ...feed.jobs]});
+    const dom = fixture.nativeElement;
+    const titles = () => [...dom.querySelectorAll('article h3')].map((title: any) => title.textContent);
+    expect(titles()).toEqual(['Online store', 'Designer']);
+    expect(dom.textContent).toContain('1 for other countries is hidden');
+    fixture.componentInstance.search('illustrator');
+    fixture.detectChanges();
+    expect(dom.textContent).toContain('Nothing open to Egypt here');
+    dom.querySelector('.empty-state button').click();
+    fixture.detectChanges();
+    expect(titles()).toEqual(['Illustrator']);
+    fixture.componentInstance.search('');
+    fixture.detectChanges();
+    expect(titles().length).toBe(3);
+    expect(dom.textContent).not.toContain('hidden');
+  });
+
   it('filters AI training roles by platform', () => {
     const role = {...jobicy, source: 'AiTrainer', url: 'https://aitrainer.work/jobs/mercor/designer'};
     const applyUrl = 'https://work.mercor.com/explore?listingId=2';
@@ -218,8 +237,10 @@ describe('JobsComponent', () => {
     const fixture = openPage(true, true);
     const dom = fixture.nativeElement;
     expect(dom.textContent).toContain('Loading saved projects');
-    http.expectOne(base + 'saved-jobs').flush([savedFreelancer, savedRemotive]);
+    // Saved projects stay visible whatever country they are for.
+    http.expectOne(base + 'saved-jobs').flush([savedFreelancer, {...savedRemotive, job: {...oldRemotive, location: 'USA'}}]);
     fixture.detectChanges();
+    expect(dom.querySelector('.egypt')).toBeNull();
     expect(dom.querySelector('h1').textContent).toContain('Saved Projects');
     const links = [...dom.querySelectorAll('a.external')] as HTMLAnchorElement[];
     expect(links.map(link => link.href)).toEqual([freelancer.url, oldRemotive.url]);

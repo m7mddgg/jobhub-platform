@@ -13,7 +13,9 @@ export interface ProfileFields {
   experience: string | null;
 }
 
-export interface Registration extends ProfileFields {
+export interface Registration {
+  firstName: string;
+  lastName: string;
   email: string;
   password: string;
 }

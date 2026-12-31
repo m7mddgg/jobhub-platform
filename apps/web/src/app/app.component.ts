@@ -15,11 +15,16 @@ export class AppComponent {
   loggingOut = false;
   logoutError = false;
 
-  constructor(public authService: AuthService, router: Router) {
+  constructor(public authService: AuthService, private router: Router) {
     // After a new release, a page that was already open can ask for a file that is gone. Load the new version.
     router.events.subscribe(event => {
       if (event instanceof NavigationError && performance.now() > 10_000) location.assign(event.url);
     });
+  }
+
+  // The other pages for guests are forms with their own logo.
+  get browsing(): boolean {
+    return /^\/jobs\b/.test(this.router.url);
   }
 
   logout(): void {

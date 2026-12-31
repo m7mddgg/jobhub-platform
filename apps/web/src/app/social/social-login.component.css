@@ -21,8 +21,10 @@
 
 .buttons a {
   flex: 1 1 190px;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
   min-height: 48px;
   padding: 10px 14px;
   background: #ffffff;

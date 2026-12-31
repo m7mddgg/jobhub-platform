@@ -56,6 +56,19 @@
       <p role="alert" class="error-message">Couldn’t sign out. Check your connection and try again.</p>
     }
   </nav>
+} @else if (browsing) {
+  <header class="main-navbar">
+    <div class="navbar-container guest">
+      <a routerLink="/jobs" class="brand">
+        <span class="brand-icon" aria-hidden="true">J</span>
+        <span>JobHub</span>
+      </a>
+      <div class="guest-links" [class.checking]="authService.checking()">
+        <a routerLink="/login">Sign In</a>
+        <a routerLink="/register" class="join">Create Account</a>
+      </div>
+    </div>
+  </header>
 }
 
 <main class="page-container">

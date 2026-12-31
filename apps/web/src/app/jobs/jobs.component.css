@@ -441,9 +441,27 @@ a.job-id { text-decoration: underline; text-underline-offset: 2px; }
 .search-field { position: relative; flex: 1; min-width: 0; }
 .search-field svg { position: absolute; top: 50%; left: 14px; transform: translateY(-50%); color: #52627b; pointer-events: none; }
 .filters select { max-width: 165px; }
-.filters input, .filters select { height: 46px; }
-.filters input { padding-inline-start: 42px; }
-.filters input::placeholder { color: #52627b; }
+.search-field input, .filters select { height: 46px; }
+.egypt {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  flex: none;
+  margin: 0;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 9px;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.egypt:hover { background: rgba(255, 255, 255, 0.08); }
+.egypt input { width: 18px; height: 18px; accent-color: #3b82f6; cursor: pointer; }
+.search-field input { padding-inline-start: 42px; }
+.search-field input::placeholder { color: #52627b; }
 .hero-content a { color: #fff; text-decoration: underline; white-space: nowrap; text-underline-offset: 3px; }
 .error-message button, .empty-state button {
   background: transparent;
@@ -466,9 +484,11 @@ a.job-id { text-decoration: underline; text-underline-offset: 2px; }
 }
 .show-more:hover { background: #eff6ff; }
 @media (max-width: 768px) {
-  .filters input, .filters select { font-size: 16px; }
+  .search-field input, .filters select { font-size: 16px; }
 }
 @media (max-width: 550px) {
-  .filters { flex-direction: column; }
-  .filters select { max-width: none; }
+  .filters { flex-wrap: wrap; }
+  .search-field { flex-basis: 100%; }
+  .filters select { flex: 1; min-width: 130px; max-width: none; }
+  .egypt { padding: 0 12px; }
 }

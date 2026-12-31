@@ -8,7 +8,6 @@
         <h1>Freelance work, <span>one search.</span></h1>
         <p>
           New projects and contracts from several websites. You apply on the original website.
-          @if (!auth.isLoggedIn()) { <a routerLink="/login">Sign in</a> to save the ones you like. }
         </p>
       }
       <div class="filters">
@@ -34,6 +33,11 @@
             </optgroup>
           }
         </select>
+        @if (!savedOnly) {
+          <label class="egypt">
+            <input type="checkbox" [ngModel]="egyptOnly()" (ngModelChange)="showEgyptOnly($event)"> Open to Egypt
+          </label>
+        }
       </div>
     </div>
     <div class="hero-decoration"></div>
@@ -46,7 +50,9 @@
         <p>Details are from the day you saved the project. Open the original page to check it is still available.</p>
       }
       @if (checkedAt(); as time) {
-        <p>Updated {{ time | date:'h:mm a' }}. New projects appear and closed ones go automatically.</p>
+        <p>Updated {{ time | date:'h:mm a' }}. New projects appear and closed ones go automatically.
+          @if (hidden()) { {{ hidden() }} for other countries {{ hidden() === 1 ? 'is' : 'are' }} hidden. }
+        </p>
       }
     </div>
     @if (!busy() && !broken()) {
@@ -163,7 +169,11 @@
   }
   @if (!results().length && !busy() && !broken()) {
     <div class="empty-state">
-      @if (query() || source() !== 'All') {
+      @if (hidden()) {
+        <h3>Nothing open to Egypt here</h3>
+        <p>{{ hidden() === 1 ? '1 project matches, but it is' : hidden() + ' projects match, but they are' }} for other countries.</p>
+        <button (click)="showEgyptOnly(false)">Show {{ hidden() === 1 ? 'it' : 'them' }} anyway</button>
+      } @else if (query() || source() !== 'All') {
         <h3>No matching projects</h3>
         <button (click)="search(''); chooseSource('All')">Clear filters</button>
       } @else if (savedOnly) {

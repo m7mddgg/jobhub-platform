@@ -14,10 +14,7 @@ import { Registration, UserService } from '../service/user.service';
 export class RegisterComponent {
   private readonly destroyRef = inject(DestroyRef);
   readonly auth = inject(AuthService);
-  user: Registration = {
-    firstName: '', lastName: '', email: '', password: '',
-    phone: '', specialization: '', skills: '', experience: ''
-  };
+  user: Registration = {firstName: '', lastName: '', email: '', password: ''};
   submitting = false;
   // The account waits for a link that we emailed.
   waiting = false;

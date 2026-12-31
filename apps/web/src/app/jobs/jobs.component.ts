@@ -8,6 +8,7 @@ import { jobKey, SavedJobsService } from '../service/saved-jobs.service';
 import { JobService } from '../service/job.service';
 import { ExternalSource, Listing, RemoteJob, SOURCES } from '../service/job.model';
 import { AuthService } from '../service/auth.service';
+import { findJobs, openToEgypt } from './find-jobs';
 
 type JobCard = Listing & { savedAt?: string; unavailable?: boolean };
 
@@ -42,6 +43,7 @@ export class JobsComponent implements OnInit {
   readonly query = signal('');
   // 'All', a website such as 'Jobicy', or one AI training platform such as 'AiTrainer/Mercor'.
   readonly source = signal('All');
+  readonly egyptOnly = signal(!this.savedOnly);
   readonly limit = signal(PAGE_SIZE);
   readonly expanded = signal<ReadonlySet<string>>(new Set());
 
@@ -52,16 +54,14 @@ export class JobsComponent implements OnInit {
   readonly platforms = computed(() => [...new Set(this.listed()
     .filter(job => job.source === 'AiTrainer').map(job => job.company))].sort((a, b) => a.localeCompare(b)));
 
-  readonly results = computed<JobCard[]>(() => {
-    const words = this.query().toLowerCase().split(/\s+/).filter(Boolean);
+  private readonly matches = computed<JobCard[]>(() => {
     const source = this.source();
-    return this.listed().filter(job => {
-      if (!['All', job.source, job.source + '/' + job.company].includes(source)) return false;
-      const text = [job.title, job.company, job.location, job.description, ...this.skills(job)]
-        .join(' ').toLowerCase();
-      return words.every(word => text.includes(word));
-    });
+    const jobs = this.listed().filter(job => ['All', job.source, job.source + '/' + job.company].includes(source));
+    return findJobs(jobs, this.query(), job => ({title: job.title, text: [job.title, job.company, job.location,
+      job.description, job.source === 'JobHub' ? '' : job.category, ...this.skills(job)].join(' ')}));
   });
+  readonly results = computed(() => this.egyptOnly() ? this.matches().filter(openToEgypt) : this.matches());
+  readonly hidden = computed(() => this.matches().length - this.results().length);
   readonly visible = computed(() => this.results().slice(0, this.limit()));
 
   private lastLoad = 0;
@@ -109,6 +109,11 @@ export class JobsComponent implements OnInit {
 
   chooseSource(source: string): void {
     this.source.set(source);
+    this.limit.set(PAGE_SIZE);
+  }
+
+  showEgyptOnly(on: boolean): void {
+    this.egyptOnly.set(on);
     this.limit.set(PAGE_SIZE);
   }
 

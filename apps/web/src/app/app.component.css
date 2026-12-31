@@ -110,6 +110,29 @@
   border-color: var(--border);
 }
 
+.navbar-container.guest { grid-template-columns: 1fr auto; }
+.guest-links { display: flex; align-items: center; gap: 6px; }
+
+.guest-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 10px;
+  color: var(--primary-dark);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.guest-links a:hover { background: var(--primary-light); }
+.guest-links .join { color: white; background: var(--primary); }
+.guest-links .join:hover { background: var(--primary-dark); }
+
+/* A member who reloads the page should not see these links for a moment. */
+.guest-links.checking { animation: appear .2s 1.5s both; }
+@keyframes appear { from { visibility: hidden; opacity: 0; } to { visibility: visible; opacity: 1; } }
+
 .spinner {
   width: 15px;
   height: 15px;
@@ -163,7 +186,13 @@ router-outlet { display: contents; }
   .nav-links .full-label { display: none; }
   .nav-links a { padding-inline: 3px; font-size: clamp(11px, 3vw, 12px); }
   .logout-button { min-width: 118px; padding-inline: 7px; }
+  .guest-links { gap: 2px; }
+  .guest-links a { padding-inline: 11px; font-size: 13px; }
   .page-container { padding: 15px 3%; }
+}
+
+@media (max-width: 350px) {
+  .guest-links a { padding-inline: 8px; font-size: 12px; }
 }
 
 @media (max-height: 480px) {

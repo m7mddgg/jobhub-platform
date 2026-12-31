@@ -132,16 +132,6 @@
 
       </div>
 
-      <div class="brand-quote">
-
-        <span class="quote-mark" aria-hidden="true">“</span>
-
-        <p>
-          Every great career begins with a single project.
-        </p>
-
-      </div>
-
     </div>
 
     <div class="brand-footer">
@@ -167,7 +157,7 @@
       @if (waiting) {
         <h2>Check your email</h2>
         <p class="subtitle" role="status">
-          We sent a link to <strong>{{ user.email }}</strong>. Open it to finish creating your account.
+          We sent a link to <strong>{{ user.email }}</strong>. Open it and enter your password to finish.
           It works for 24 hours.
         </p>
         <p class="hint">Nothing after a few minutes? Look in your spam folder or send it again.</p>
@@ -187,49 +177,19 @@
       <h2>Create Account</h2>
 
       <p class="subtitle">
-        Enter your details to join JobHub.
+        It’s free and takes less than a minute.
       </p>
 
       <app-social-login [first]="true"/>
 
       <form (ngSubmit)="registerForm.valid && register()" #registerForm="ngForm">
 
-        <!-- Personal Information -->
-
-        <div class="section-heading">
-
-          <div class="section-icon">
-
-            <svg width="20" height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.7"
-              aria-hidden="true">
-
-              <circle cx="12" cy="8" r="4"/>
-              <path d="M4 21v-2a8 8 0 0 1 16 0v2"/>
-
-            </svg>
-
-          </div>
-
-          <div>
-
-            <h3>Personal Information</h3>
-
-            <p>Tell us a little about yourself.</p>
-
-          </div>
-
-        </div>
-
         <div class="form-grid">
 
           <div class="form-group">
 
             <label for="firstName">
-              First Name <span class="required">*</span>
+              First Name
             </label>
 
             <input
@@ -248,7 +208,7 @@
           <div class="form-group">
 
             <label for="lastName">
-              Last Name <span class="required">*</span>
+              Last Name
             </label>
 
             <input
@@ -264,10 +224,10 @@
 
           </div>
 
-          <div class="form-group">
+          <div class="form-group full-width">
 
             <label for="email">
-              Email Address <span class="required">*</span>
+              Email Address
             </label>
 
             <input
@@ -287,10 +247,10 @@
 
           </div>
 
-          <div class="form-group">
+          <div class="form-group full-width">
 
             <label for="password">
-              Password <span class="required">*</span>
+              Password
             </label>
 
             <input
@@ -307,116 +267,6 @@
             @if (passwordTooLong) {
               <small role="alert">Please shorten your password. It exceeds the 72-byte limit.</small>
             }
-
-          </div>
-
-          <div class="form-group full-width">
-
-            <label for="phone">
-              Phone Number
-              <span class="optional">(Optional)</span>
-            </label>
-
-            <input
-              id="phone"
-              type="tel"
-              name="phone"
-              maxlength="20"
-              placeholder="Enter your phone number"
-              autocomplete="tel"
-              [(ngModel)]="user.phone">
-
-          </div>
-
-        </div>
-
-        <!-- Professional Information -->
-
-        <div class="section-heading professional-heading">
-
-          <div class="section-icon">
-
-            <svg width="20" height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.7"
-              aria-hidden="true">
-
-              <rect x="3" y="7" width="18" height="14" rx="2"/>
-              <path d="M8 7V3h8v4M3 13h18"/>
-
-            </svg>
-
-          </div>
-
-          <div>
-
-            <h3>Professional Information</h3>
-
-            <p>Add your skills and experience.</p>
-
-          </div>
-
-        </div>
-
-        <div class="form-grid">
-
-          <div class="form-group full-width">
-
-            <label for="specialization">
-              Specialization
-              <span class="optional">(Optional)</span>
-            </label>
-
-            <input
-              id="specialization"
-              dir="auto"
-              type="text"
-              name="specialization"
-              maxlength="150"
-              placeholder="e.g. Software Engineer"
-              [(ngModel)]="user.specialization">
-
-          </div>
-
-          <div class="form-group full-width">
-
-            <label for="skills">
-              Skills
-              <span class="optional">(Optional)</span>
-            </label>
-
-            <textarea
-              id="skills"
-              dir="auto"
-              name="skills"
-              maxlength="500"
-              placeholder="Java, Spring Boot, Angular, SQL..."
-              [(ngModel)]="user.skills">
-            </textarea>
-
-            <small>
-              List your technical and professional skills.
-            </small>
-
-          </div>
-
-          <div class="form-group full-width">
-
-            <label for="experience">
-              Work Experience
-              <span class="optional">(Optional)</span>
-            </label>
-
-            <textarea
-              id="experience"
-              dir="auto"
-              name="experience"
-              maxlength="1000"
-              placeholder="Tell us about your work experience..."
-              [(ngModel)]="user.experience">
-            </textarea>
 
           </div>
 
@@ -458,13 +308,7 @@
 
         </button>
 
-        <p class="required-note">
-
-          Fields marked with
-          <span class="required">*</span>
-          are required.
-
-        </p>
+        <p class="later">You can add your skills and CV in your profile later.</p>
 
       </form>
       }

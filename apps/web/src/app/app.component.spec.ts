@@ -3,13 +3,16 @@ import { AppModule } from './app.module';
 import { AppComponent } from './app.component';
 import { AuthService } from './service/auth.service';
 import { Subject } from 'rxjs';
+import { ChangeDetectorRef } from '@angular/core';
+import { Router } from '@angular/router';
+import { vi } from 'vitest';
 
 describe('AppComponent', () => {
   function createPage(role: string | null, logout = () => new Subject<void>()) {
     TestBed.configureTestingModule({
       imports: [AppModule],
       providers: [{provide: AuthService, useValue: {
-        isLoggedIn: () => !!role, isAdmin: () => role === 'ADMIN', logout
+        isLoggedIn: () => !!role, checking: () => false, isAdmin: () => role === 'ADMIN', logout
       }}]
     });
     const fixture = TestBed.createComponent(AppComponent);
@@ -25,6 +28,18 @@ describe('AppComponent', () => {
     const dom = render(null);
     expect(dom.querySelector('router-outlet')).toBeTruthy();
     expect(dom.querySelector('nav')).toBeNull();
+    expect(dom.querySelector('a[href="/saved-jobs"]')).toBeNull();
+  });
+
+  it('gives guests who browse projects a way to join', async () => {
+    const fixture = createPage(null);
+    const dom: HTMLElement = fixture.nativeElement;
+    vi.spyOn(TestBed.inject(Router), 'url', 'get').mockReturnValue('/jobs?q=react');
+    fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck();
+    fixture.detectChanges();
+    expect(dom.querySelector('header .brand')?.textContent).toContain('JobHub');
+    expect(dom.querySelector('header a[href="/login"]')).toBeTruthy();
+    expect(dom.querySelector('header a[href="/register"]')).toBeTruthy();
     expect(dom.querySelector('a[href="/saved-jobs"]')).toBeNull();
   });
 

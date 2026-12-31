@@ -38,8 +38,7 @@ describe('RegisterComponent', () => {
     http.expectOne('http://localhost:8080/api/auth/session').flush(null);
     http.expectOne('http://localhost:8080/api/auth/csrf').flush({token: 'csrf'});
     const req = http.expectOne({ method: 'POST', url: register });
-    expect(req.request.body.email).toBe('sam@example.com');
-    expect(req.request.body.role).toBeUndefined();
+    expect(req.request.body).toEqual({firstName: 'Sam', lastName: 'Ali', email: 'sam@example.com', password: 'example-123'});
     req.flush(null, { status: 201, statusText: 'Created' });
     expect(component.user.password).toBe('');
     expect(navigate).toHaveBeenCalledWith(['/login'], { state: { registered: true } });
