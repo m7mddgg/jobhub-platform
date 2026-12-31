@@ -4,13 +4,13 @@
 
 # JobHub
 
-Search jobs, bookmark interesting roles and keep a private record of your applications. JobHub brings employer listings and remote roles from [Remotive](https://remotive.com/) into one Angular workspace.
+Search new freelance projects and contracts from several websites in one Angular workspace and save the ones you like. JobHub reads the official feeds of [Freelancer.com](https://www.freelancer.com/), [Jobicy](https://jobicy.com/), [We Work Remotely](https://weworkremotely.com/) and [Remotive](https://remotive.com/).
 
 | Explore | Shortlist | Follow up |
 | --- | --- | --- |
-| Guests can browse remote roles. Sign in for internal jobs. | Save either source. A closed job stays in the shortlist until you remove it. | Apply once per internal listing and see the latest decision. External applications open at the provider. |
+| Guests can browse and filter every source. A website that is down does not hide the others. | Save any project to a private list. Its details stay there after it leaves the feed. | Every card links to the original website, where you apply. The same search opens on Upwork and Mostaql, which have no open feed. |
 
-Applicants can edit a profile and store a private PDF résumé up to 2 MiB. Administrators can publish, edit and close listings, then review applicants by job. Closing a listing preserves the application history.
+Members can edit a profile and store a private PDF résumé up to 2 MiB. The API still includes the original internal listings, applications and administrator tools, but the web app no longer shows internal jobs.
 
 ## Project map
 
@@ -56,7 +56,7 @@ Open [localhost:4200/jobs](http://localhost:4200/jobs). Register a new account t
 | `apps/web` | `npm test -- --watch=false` | Components, guards, services, session handling |
 | `apps/web` | `npm run build` | Optimized browser bundle |
 
-The [manual checks workflow](.github/workflows/checks.yml) has read-only repository access and no deployment step. The live Remotive check is optional and requires network access. Use `sh mvnw -Djobhub.live=true test` to include it.
+The [manual checks workflow](.github/workflows/checks.yml) has read-only repository access and no deployment step. The live feed check is optional and requires network access. Use `sh mvnw -Djobhub.live=true test` to include it.
 
 ## Going online
 

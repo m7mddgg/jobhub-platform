@@ -3,16 +3,15 @@
     <div class="hero-content">
       @if (savedOnly) {
         <span class="hero-badge">JOBHUB / MY ACCOUNT</span>
-        <h1>Saved <span>Jobs</span></h1>
-        <p>Only you can see this list. <a routerLink="/jobs">Browse more jobs →</a></p>
+        <h1>Saved <span>Projects</span></h1>
+        <p>Only you can see this list. <a routerLink="/jobs">Browse more projects →</a></p>
       } @else {
-        <span class="hero-badge">JOBHUB / JOB SEARCH</span>
-        <h1>Find your <span>next role.</span></h1>
-        @if (!auth.isLoggedIn()) {
-          <p>Browse remote roles from Remotive. <a routerLink="/login">Sign in</a> to save jobs and see JobHub listings too.</p>
-        } @else {
-          <p>Apply here for JobHub roles. For remote listings, follow the link to Remotive.</p>
-        }
+        <span class="hero-badge">JOBHUB / FREELANCE SEARCH</span>
+        <h1>Freelance work, <span>one search.</span></h1>
+        <p>
+          New projects and contracts from several websites. You apply on the original website.
+          @if (!auth.isLoggedIn()) { <a routerLink="/login">Sign in</a> to save the ones you like. }
+        </p>
       }
       <div class="filters">
         <div class="search-field">
@@ -20,83 +19,76 @@
                stroke-width="2" stroke-linecap="round" fill="none">
             <circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/>
           </svg>
-          <input type="search" placeholder="Job, company or skill" aria-label="Search jobs"
-                 [ngModel]="query()" (ngModelChange)="query.set($event)">
+          <input type="search" placeholder="Project, client or skill" aria-label="Search projects"
+                 [ngModel]="query()" (ngModelChange)="search($event)">
         </div>
-        @if (auth.isLoggedIn()) {
-          <select aria-label="Job source" [ngModel]="source()" (ngModelChange)="source.set($event)">
-            <option value="All">All sources</option>
-            <option value="JobHub">JobHub</option>
-            <option value="Remotive">Remotive</option>
-          </select>
-        }
+        <select aria-label="Website" [ngModel]="source()" (ngModelChange)="chooseSource($event)">
+          <option value="All">All websites</option>
+          @for (item of sources; track item) {
+            <option [value]="item">{{ names[item] }}</option>
+          }
+        </select>
       </div>
+      @if (!savedOnly && query().trim()) {
+        <p class="search-links">
+          Same search on
+          @for (link of searchLinks(); track link.name) {
+            <a [href]="link.url" target="_blank" rel="noopener noreferrer"><bdi>{{ link.name }}</bdi> ↗</a>
+          }
+        </p>
+      }
     </div>
     <div class="hero-decoration"></div>
   </section>
 
   <div class="section-header">
     <div>
-      <h2>{{ savedOnly ? 'Recently saved' : auth.isLoggedIn() ? 'Open positions' : 'Remote jobs' }}</h2>
-      @if (showsSavedRemote()) {
-        <p>Remotive details reflect when you saved the job. Check the original listing for availability.</p>
-      } @else if (!savedOnly && source() !== 'JobHub') {
-        <p>Remotive listings appear with a 24-hour delay. External applications are tracked by the provider.</p>
+      <h2>{{ savedOnly ? 'Recently saved' : 'Latest projects' }}</h2>
+      @if (savedOnly && results().length) {
+        <p>Details are from the day you saved the project. Open the original page to check it is still available.</p>
       }
     </div>
-    @if ((!loadingResults() || results().length) && !(savedOnly && saved.loadError())) {
+    @if (!busy() && !broken()) {
       <span class="results-count" role="status">{{ results().length }} {{ results().length === 1 ? 'result' : 'results' }}</span>
     }
   </div>
 
-  @if (savedOnly && saved.loading()) {
-    <p class="loading" role="status">Loading saved jobs…</p>
+  @if (busy()) {
+    <p class="loading" role="status">{{ savedOnly ? 'Loading saved projects…' : 'Collecting projects from all websites…' }}</p>
   }
   @if (auth.isLoggedIn() && saved.loadError()) {
-    <p class="error-message" role="alert">Could not load your saved jobs.
+    <p class="error-message" role="alert">Could not load your saved projects.
       <button (click)="saved.load()">Retry</button>
     </p>
   }
-  @if (source() !== 'Remotive') {
-    @if (loadingLocal()) { <p class="loading" role="status">Loading JobHub listings…</p> }
-    @if (historyError()) {
-      <p class="error-message" role="alert">Could not check previous applications.
-        <button (click)="loadHistory()" [disabled]="pending() !== null">Retry</button>
-      </p>
-    }
-    @if (localError()) {
-      <p class="error-message" role="alert">JobHub listings are unavailable. <button (click)="loadLocal()">Retry</button></p>
-    }
-  }
-  @if (source() !== 'JobHub') {
-    @if (loadingRemote()) { <p class="loading" role="status">Loading Remotive listings…</p> }
-    @if (remoteError()) {
-      <p class="error-message" role="alert">Remotive is temporarily unavailable. <button (click)="loadRemote()">Retry</button></p>
-    } @else if (stale()) {
-      <p role="status">Showing cached Remotive listings while the provider is unavailable.</p>
-    }
+  @if (failed()) {
+    <p class="error-message" role="alert">Projects are temporarily unavailable. <button (click)="loadJobs()">Retry</button></p>
+  } @else if (unavailable().length) {
+    <p role="status">Not responding right now: {{ sourceNames(unavailable()) }}. Showing the other websites.</p>
+  } @else if (stale()) {
+    <p role="status">Some results are a few hours old because a website is not responding.</p>
   }
 
   <div class="jobs-grid" [class.jobs-pair]="results().length === 2">
-    @for (job of results(); track job.source + job.id) {
-      @let unavailable = isUnavailable(job);
+    @for (job of visible(); track key(job)) {
+      @let id = key(job);
       <article class="job-card">
         <header class="job-header">
           <div class="company-logo" aria-hidden="true">{{ job.company.charAt(0) | uppercase }}</div>
           <p class="company"><bdi>{{ job.company }}</bdi></p>
           @if (auth.isLoggedIn()) {
             @let bookmarked = saved.isSaved(job);
-            @let busy = saved.isPending(job);
+            @let saving = saved.isPending(job);
             <button type="button" class="bookmark" [attr.aria-pressed]="bookmarked"
-                    [attr.aria-label]="bookmarked ? 'Remove ' + job.title + ' from saved jobs' : 'Save ' + job.title"
-                    [title]="bookmarked ? 'Remove from saved jobs' : 'Save job'"
-                    [disabled]="saved.loading() || saved.loadError() || busy || (unavailable && !bookmarked)"
+                    [attr.aria-label]="bookmarked ? 'Remove ' + job.title + ' from saved projects' : 'Save ' + job.title"
+                    [title]="bookmarked ? 'Remove from saved projects' : 'Save project'"
+                    [disabled]="saved.loading() || saved.loadError() || saving"
                     (click)="saved.toggle(job)">
               <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor"
                    stroke-width="2" stroke-linejoin="round" [attr.fill]="bookmarked ? 'currentColor' : 'none'">
                 <path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1Z"/>
               </svg>
-              <span>{{ busy ? '…' : savedOnly ? 'Remove' : bookmarked ? 'Saved' : 'Save' }}</span>
+              <span>{{ saving ? '…' : savedOnly ? 'Remove' : bookmarked ? 'Saved' : 'Save' }}</span>
             </button>
           }
           <h3><bdi>{{ job.title }}</bdi></h3>
@@ -105,53 +97,55 @@
           }
         </header>
         <div class="job-tags">
-          <span class="job-type" [class.full-time]="job.jobType?.toUpperCase() === 'FULL_TIME'"
-                [class.part-time]="job.jobType?.toUpperCase() === 'PART_TIME'"
-                [class.freelance]="job.jobType?.toUpperCase() === 'FREELANCE'">
+          <span class="job-type" [class.freelance]="job.jobType?.toUpperCase() === 'FREELANCE'">
             {{ (job.jobType || 'Not specified').split('_').join(' ') | titlecase }}
           </span>
-          <span class="job-id">{{ job.source === 'Remotive' ? 'Remote · Remotive' : 'JobHub #' + job.id }}</span>
+          <span class="job-id">{{ job.source === 'JobHub' ? 'JobHub' : names[job.source] }}</span>
         </div>
         <div class="job-details">
           <div class="detail-item">
             <div>
-              <span class="detail-label">{{ job.source === 'Remotive' ? 'Eligible locations' : 'Location' }}</span>
-              <strong>{{ job.location || 'Not specified' }}</strong>
+              <span class="detail-label">Budget</span>
+              <strong><bdi>{{ job.salary || 'Not specified' }}</bdi></strong>
             </div>
           </div>
           <div class="detail-item">
             <div>
-              <span class="detail-label">Salary</span>
-              @if (job.source === 'Remotive') {
-                <strong>{{ job.salary || 'Not specified' }}</strong>
+              @if (job.source !== 'JobHub' && job.postedAt) {
+                <span class="detail-label">Posted</span>
+                <strong><time [attr.datetime]="job.postedAt">{{ job.postedAt | date:'MMM d, h:mm a' }}</time></strong>
               } @else {
-                <strong>{{ job.salary != null ? (job.salary | number:'1.0-2') : 'Not specified' }}</strong>
+                <span class="detail-label">Location</span>
+                <strong>{{ job.location || 'Not specified' }}</strong>
               }
             </div>
           </div>
         </div>
         <div class="description-section">
-          @if (job.source === 'JobHub') {
-            <h4>About the role</h4>
-            @let expanded = expandedDescriptions().has(job.id);
-            @let longDescription = (job.description || '').length > 145;
-            <p class="job-description" dir="auto" [id]="'description-' + job.id"
-               [class.preview]="longDescription && !expanded">{{ job.description }}</p>
-            @if (longDescription) {
-              <button type="button" class="show-description" [attr.aria-expanded]="expanded"
-                      [attr.aria-controls]="'description-' + job.id" (click)="toggleDescription(job.id)">
-                {{ expanded ? 'Show less' : 'Read full description' }}
+          @if (job.description) {
+            <h4>About the project</h4>
+            @let open = expanded().has(id);
+            @let long = job.description.length > 145;
+            <p class="job-description" dir="auto" [id]="'description-' + id"
+               [class.preview]="long && !open">{{ job.description }}</p>
+            @if (long) {
+              <button type="button" class="show-description" [attr.aria-expanded]="open"
+                      [attr.aria-controls]="'description-' + id" (click)="toggleDescription(id)">
+                {{ open ? 'Show less' : 'Read more' }}
               </button>
             }
-          } @else {
+          } @else if (job.source !== 'JobHub') {
             <h4>Category</h4>
             <p class="job-description">{{ job.category || 'Other' }}</p>
           }
+          @if (job.source !== 'JobHub' && job.postedAt && job.location) {
+            <p class="job-location">Open to: {{ job.location }}</p>
+          }
         </div>
         <div class="skills-section">
-          <h4>{{ job.source === 'JobHub' ? 'Required skills' : 'Tags' }}</h4>
+          <h4>Skills</h4>
           <div class="skills-list">
-            @for (skill of skills(job); track $index) {
+            @for (skill of skills(job).slice(0, 5); track $index) {
               <span class="skill-tag">{{ skill }}</span>
             } @empty {
               <p class="no-skills">Not specified</p>
@@ -162,52 +156,37 @@
           @if (job.savedAt) {
             <p class="saved-date">Saved <time [attr.datetime]="job.savedAt">{{ job.savedAt | date:'MMM d, y' }}</time></p>
           }
-          @if (unavailable) {
-            <p class="closed" role="status">This position is no longer available.</p>
-          } @else if (job.source === 'Remotive') {
+          @if (job.source !== 'JobHub') {
             <a class="apply-button external" [href]="job.url" target="_blank" rel="noopener noreferrer">
-              View &amp; apply on Remotive ↗
+              View &amp; apply on {{ names[job.source] }} ↗
             </a>
-          } @else if (auth.isUser()) {
-            @if (failed() === job.id) {
-              <p class="error-message" role="alert">Could not submit. Check My Applications before retrying.</p>
-            }
-            @if (submitted().has(job.id)) {
-              <p class="success-message" role="status">Application submitted · <a routerLink="/applications">View status</a></p>
-            } @else if (checkingHistory()) {
-              <p role="status">Checking applications…</p>
-            } @else if (historyError()) {
-              <p class="closed">Retry the application history check above to apply.</p>
-            } @else {
-              <button class="apply-button" type="button" (click)="applyForJob(job)" [disabled]="pending() !== null">
-                {{ pending() === job.id ? 'Submitting…' : 'Apply now →' }}
-              </button>
-            }
           } @else {
-            <a routerLink="/admin">Manage jobs →</a>
+            <p class="closed">JobHub no longer lists its own jobs.</p>
           }
         </div>
       </article>
     }
   </div>
-  @if (!results().length && !loadingResults() && !(savedOnly && saved.loadError()) &&
-       !(localError() && source() !== 'Remotive') && !(remoteError() && source() !== 'JobHub')) {
+  @if (results().length > limit()) {
+    <button type="button" class="show-more" (click)="showMore()">Show more projects</button>
+  }
+  @if (!results().length && !busy() && !broken()) {
     <div class="empty-state">
       @if (query() || source() !== 'All') {
-        <h3>No matching jobs</h3>
-        <button (click)="query.set(''); source.set('All')">Clear filters</button>
+        <h3>No matching projects</h3>
+        <button (click)="search(''); chooseSource('All')">Clear filters</button>
       } @else if (savedOnly) {
         <svg class="empty-bookmark" width="48" height="48" viewBox="0 0 24 24" stroke="currentColor"
              fill="none" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true">
           <path d="M7 3h10a2 2 0 0 1 2 2v16l-7-4.5L5 21V5a2 2 0 0 1 2-2Z"/>
           <path d="M9 10h6m-3-3v6"/>
         </svg>
-        <h3>No saved jobs yet</h3>
-        <p>Choose Save on a JobHub or Remotive listing to find it here.</p>
-        <a routerLink="/jobs">Browse jobs →</a>
+        <h3>No saved projects yet</h3>
+        <p>Choose Save on any project to find it here.</p>
+        <a routerLink="/jobs">Browse projects →</a>
       } @else {
-        <h3>No open positions yet</h3>
-        <p>Check back later for new listings.</p>
+        <h3>No projects yet</h3>
+        <p>Check back in a few minutes.</p>
       }
     </div>
   }

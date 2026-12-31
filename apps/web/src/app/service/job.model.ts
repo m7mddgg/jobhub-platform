@@ -9,17 +9,31 @@ export interface Job {
   requiredSkills: string | null;
 }
 
+// Websites that provide an official feed. The keys match the API names.
+export const SOURCES = {
+  Freelancer: 'Freelancer.com',
+  Jobicy: 'Jobicy',
+  WeWorkRemotely: 'We Work Remotely',
+  Remotive: 'Remotive'
+} as const;
+
+export type ExternalSource = keyof typeof SOURCES;
+
 export interface RemoteJob extends Pick<Job, 'id' | 'title' | 'company' | 'jobType' | 'location'> {
+  source: ExternalSource;
   url: string;
   category: string | null;
   tags: string[];
   salary: string | null;
+  description?: string | null;
+  postedAt?: string | null;
 }
 
 export interface RemoteFeed {
   jobs: RemoteJob[];
   fetchedAt: string;
   stale: boolean;
+  unavailable: ExternalSource[];
 }
 
-export type Listing = (Job & {source: 'JobHub'}) | (RemoteJob & {source: 'Remotive'});
+export type Listing = (Job & {source: 'JobHub'}) | RemoteJob;

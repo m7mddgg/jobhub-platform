@@ -7,7 +7,7 @@ flowchart LR
     Visitor["Browser"] -->|HTTPS| Web["Angular on Vercel"]
     Web -->|"/api/*"| API["Spring Boot"]
     API -->|JDBC over TLS| DB[("SQL Server")]
-    API -->|Read jobs| Remote["Remotive"]
+    API -->|Read feeds| Remote["Freelancer.com, Jobicy, We Work Remotely, Remotive"]
     Visitor -.->|External application| Remote
 ```
 
@@ -22,15 +22,28 @@ All routes start with `/api`. The server resolves ownership from the signed-in s
 | `/auth/csrf`, `/auth/session` | GET | Obtain the write token or restore the session |
 | `/auth/register`, `/auth/login`, `/auth/logout` | POST | Create a user, start a session or revoke it |
 | `/users/me`, `/users/me/cv` | GET, PUT | Current profile and a private PDF up to 2 MiB |
-| `/jobs/external` | GET | Public remote job feed |
+| `/jobs/external` | GET | Public feed combined from all sources |
 | `/jobs` | GET, POST | Signed-in listing search and administrator creation |
 | `/jobs/{id}` | PUT, PATCH, DELETE | Edit or close a listing as an administrator |
 | `/saved-jobs` | GET | Current account's saved items |
-| `/saved-jobs/{source}/{jobId}` | PUT, DELETE | Save or remove a JobHub or Remotive listing |
+| `/saved-jobs/{source}/{jobId}` | PUT, DELETE | Save or remove a listing from any source |
 | `/applications` | POST | Submit a local job ID once per user |
 | `/applications/me`, `/applications/me/page` | GET | Private application history |
 | `/applications/job/{jobId}` | GET | Review a job's applicants as an administrator |
 | `/applications/{id}` | PATCH | Change an application decision as an administrator |
+
+## Job sources
+
+Each website is one class that implements [JobSource](../apps/api/src/main/java/com/jobs/jobhub/source/JobSource.java). `RemoteJobService` reads them at the same time, caches each answer in memory and merges the results. To add a website, write another class, add its name to `SavedJob.Source` and to the `job_source` check in the database, then add its label to `SOURCES` in the web app.
+
+| Source | Format | Reused for | Kept |
+| --- | --- | --- | --- |
+| Freelancer.com | Public RSS, 20 newest projects | 15 minutes | Everything seen in the last 24 hours, except adult content |
+| Jobicy | Public API | 2 hours | Contracts |
+| We Work Remotely | Public RSS | 2 hours | Contracts |
+| Remotive | Public API | 6 hours | Contracts and freelance roles |
+
+Every card names its source and links to the original page. Only add a website that offers an official feed or API and allows this use.
 
 ## Why closed jobs remain in history
 

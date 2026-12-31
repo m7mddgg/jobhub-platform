@@ -8,12 +8,16 @@ import { JobsComponent } from './jobs.component';
 
 describe('JobsComponent', () => {
   const base = 'http://localhost:8080/api/';
-  const local = {id: 7, company: 'Local', title: 'Developer', requiredSkills: 'Java, Angular'};
-  const remote = {id: 7, company: 'Remote', title: 'Designer', tags: ['Figma'],
-                  url: 'https://remotive.com/remote-jobs/design/7'};
+  const freelancer = {source: 'Freelancer', id: 7, company: 'Client', title: 'Online store', tags: ['Angular', 'PHP'],
+                      salary: '$30 - $250 USD', postedAt: '2026-12-31T11:00:00Z', description: 'Build a shop. '.repeat(20),
+                      url: 'https://www.freelancer.com/projects/php/store.html'};
+  const jobicy = {source: 'Jobicy', id: 7, company: 'Studio', title: 'Designer', tags: ['Figma'], location: 'Egypt',
+                  url: 'https://jobicy.com/jobs/7'};
+  const {source: _, ...oldRemotive} = {...jobicy, url: 'https://remotive.com/remote-jobs/design/7'};
   const savedAt = '2026-05-14T12:00:00Z';
-  const savedLocal = {source: 'JobHub', job: local, savedAt, unavailable: false};
-  const savedRemote = {source: 'Remotive', job: remote, savedAt, unavailable: false};
+  const feed = {jobs: [freelancer, jobicy], stale: false, unavailable: [] as string[]};
+  const savedFreelancer = {source: 'Freelancer', job: freelancer, savedAt, unavailable: false};
+  const savedRemotive = {source: 'Remotive', job: oldRemotive, savedAt, unavailable: false};
   const session = signal<string | undefined>(undefined);
   let http: HttpTestingController;
   let signedIn: boolean;
@@ -25,9 +29,7 @@ describe('JobsComponent', () => {
       imports: [JobsComponent],
       providers: [
         provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
-        {provide: AuthService, useValue: {
-          isLoggedIn: () => signedIn, isUser: () => signedIn, isAdmin: () => false, sessionId: session
-        }}
+        {provide: AuthService, useValue: {isLoggedIn: () => signedIn, sessionId: session}}
       ]
     });
     http = TestBed.inject(HttpTestingController);
@@ -35,287 +37,185 @@ describe('JobsComponent', () => {
 
   afterEach(() => http.verify());
 
-  function openPage(member = false, applied: number[] = [], savedOnly = false) {
+  function openPage(member = false, savedOnly = false) {
     signedIn = member;
     if (member) session.set('member');
     if (savedOnly) TestBed.inject(ActivatedRoute).snapshot.data = {savedOnly: true};
     const fixture = TestBed.createComponent(JobsComponent);
     fixture.detectChanges();
-    if (member) {
-      http.expectOne({method: 'GET', url: base + 'applications/me'}).flush(applied.map(jobId => ({jobId})));
-      if (!savedOnly) http.expectOne({method: 'GET', url: base + 'saved-jobs'}).flush([]);
-    }
+    if (member && !savedOnly) http.expectOne({method: 'GET', url: base + 'saved-jobs'}).flush([]);
     return fixture;
   }
 
-  it('lets guests follow external links without submitting a local application', () => {
-    const fixture = openPage();
+  function openFeed(member = false, data: object = feed) {
+    const fixture = openPage(member);
+    http.expectOne(base + 'jobs/external').flush(data);
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  it('shows guests every website with a safe link to the original project', () => {
+    const dom = openFeed().nativeElement;
+    const links = [...dom.querySelectorAll('a.external')] as HTMLAnchorElement[];
+    expect(links.map(link => link.href)).toEqual([freelancer.url, jobicy.url]);
+    expect(links[0].textContent).toContain('Freelancer.com');
+    expect(links[0].target).toBe('_blank');
+    expect(links[0].rel).toContain('noopener');
+    expect(dom.textContent).toContain('$30 - $250 USD');
+    expect(dom.querySelector('.bookmark')).toBeNull();
+  });
+
+  it('never asks for internal jobs', () => {
+    openFeed(true);
     http.expectNone(base + 'jobs');
-    const req = http.expectOne(base + 'jobs/external');
-    expect(req.request.headers.has('Authorization')).toBe(false);
-    req.flush({jobs: [remote], stale: false});
-    fixture.detectChanges();
-    const link = fixture.nativeElement.querySelector('a.external');
-    expect(fixture.nativeElement.querySelector('.bookmark')).toBeNull();
-    expect(link.href).toBe(remote.url);
-    expect(link.target).toBe('_blank');
-    expect(link.rel).toContain('noopener');
-    fixture.componentInstance.applyForJob(fixture.componentInstance.results()[0]);
-    http.expectNone(base + 'applications');
+    http.expectNone(base + 'applications/me');
   });
 
-  it('keeps equal IDs from different sources distinct and filters by source and skill', () => {
-    const fixture = openPage(true);
-    const page = fixture.componentInstance;
-    http.expectOne(base + 'jobs').flush([local]);
-    http.expectOne(base + 'jobs/external').flush({jobs: [remote], stale: true});
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelectorAll('article').length).toBe(2);
-    expect(fixture.nativeElement.textContent).toContain('Showing cached');
-    page.applyForJob(page.remote()[0]);
-    http.expectNone(base + 'applications');
-    page.query.set('  figMA ');
-    expect(page.results().map(j => j.source)).toEqual(['Remotive']);
-    page.source.set('JobHub');
+  it('filters by website and by every search word', () => {
+    const page = openFeed().componentInstance;
+    page.search('  FIGMA egypt ');
+    expect(page.results().map(job => job.source)).toEqual(['Jobicy']);
+    page.search('figma php');
     expect(page.results()).toEqual([]);
-    page.query.set('angular');
-    expect(page.results().map(j => j.company)).toEqual(['Local']);
+    page.search('');
+    page.chooseSource('Freelancer');
+    expect(page.results().map(job => job.title)).toEqual(['Online store']);
   });
 
-  it('allows one local submission while Remotive is offline', () => {
-    const fixture = openPage(true);
+  it('opens the same search on websites without a feed', () => {
+    const fixture = openFeed();
+    expect(fixture.nativeElement.querySelector('.search-links')).toBeNull();
+    fixture.componentInstance.search('c# & sql');
+    fixture.detectChanges();
+    const links = [...fixture.nativeElement.querySelectorAll('.search-links a')] as HTMLAnchorElement[];
+    expect(links.map(link => link.href)).toEqual([
+      'https://www.upwork.com/nx/search/jobs/?q=c%23%20%26%20sql',
+      'https://mostaql.com/projects?keyword=c%23%20%26%20sql',
+      'https://www.freelancer.com/search/projects?q=c%23%20%26%20sql'
+    ]);
+  });
+
+  it('shows long lists in steps and starts again after a new search', () => {
+    const jobs = Array.from({length: 60}, (_, i) => ({...jobicy, id: i + 1}));
+    const fixture = openFeed(false, {...feed, jobs});
+    const dom = fixture.nativeElement;
+    expect(dom.querySelectorAll('article').length).toBe(24);
+    dom.querySelector('.show-more').click();
+    fixture.detectChanges();
+    expect(dom.querySelectorAll('article').length).toBe(48);
+    dom.querySelector('.show-more').click();
+    fixture.detectChanges();
+    expect(dom.querySelectorAll('article').length).toBe(60);
+    expect(dom.querySelector('.show-more')).toBeNull();
+    fixture.componentInstance.search('designer');
+    fixture.detectChanges();
+    expect(dom.querySelectorAll('article').length).toBe(24);
+  });
+
+  it('names the websites that are down and keeps the others', () => {
+    const dom = openFeed(false, {jobs: [jobicy], stale: false, unavailable: ['Freelancer', 'WeWorkRemotely']}).nativeElement;
+    expect(dom.textContent).toContain('Not responding right now: Freelancer.com, We Work Remotely');
+    expect(dom.querySelectorAll('article').length).toBe(1);
+  });
+
+  it('offers a retry when all websites are down', () => {
+    const fixture = openPage();
+    const dom = fixture.nativeElement;
     http.expectOne(base + 'jobs/external').flush({}, {status: 503, statusText: 'Offline'});
-    http.expectOne(base + 'jobs').flush([local]);
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Remotive is temporarily unavailable');
-    fixture.nativeElement.querySelector('button.apply-button').click();
-    const page = fixture.componentInstance;
-    page.applyForJob(page.local()[0]);
-    const request = http.expectOne(base + 'applications');
-    expect(request.request.method).toBe('POST');
-    expect(request.request.body).toEqual({jobId: 7});
-    request.flush({});
-    fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Application submitted');
-  });
-
-  it('restores submitted jobs only for the member and source that own them', () => {
-    const fixture = openPage(true, [7]);
-    http.expectOne(base + 'jobs').flush([local]);
-    http.expectOne(base + 'jobs/external').flush({jobs: [remote], stale: false});
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('button.apply-button')).toBeNull();
-    expect(fixture.nativeElement.querySelector('a.external').href).toBe(remote.url);
-    expect(fixture.nativeElement.textContent).toContain('View status');
-    fixture.componentInstance.applyForJob(fixture.componentInstance.local()[0]);
-    http.expectNone(base + 'applications');
-  });
-
-  it('treats an existing submission as applied when a second request conflicts', () => {
-    const fixture = openPage(true);
-    http.expectOne(base + 'jobs').flush([local]);
-    http.expectOne(base + 'jobs/external').flush({jobs: []});
-    fixture.detectChanges();
-    fixture.nativeElement.querySelector('button.apply-button').click();
-    http.expectOne(base + 'applications').flush({}, {status: 409, statusText: 'Conflict'});
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('button.apply-button')).toBeNull();
-    expect(fixture.nativeElement.textContent).toContain('View status');
-  });
-
-  it('blocks applying and saving after a 404 without affecting a remote listing with the same ID', () => {
-    const fixture = openPage(true);
-    const page = fixture.componentInstance;
-    http.expectOne(base + 'jobs').flush([local]);
-    http.expectOne(base + 'jobs/external').flush({jobs: [remote]});
-    fixture.detectChanges();
-    const [internal, external] = fixture.nativeElement.querySelectorAll('article');
-    internal.querySelector('button.apply-button').click();
-    http.expectOne(base + 'applications').flush({}, {status: 404, statusText: 'Not Found'});
-    fixture.detectChanges();
-    expect(internal.textContent).toContain('no longer available');
-    expect(internal.querySelector('button.apply-button')).toBeNull();
-    expect(internal.querySelector('.bookmark').disabled).toBe(true);
-    page.applyForJob(page.local()[0]);
-    http.expectNone(base + 'applications');
-    expect(external.querySelector('a.external').href).toBe(remote.url);
-    expect(external.querySelector('.bookmark').disabled).toBe(false);
-  });
-
-  it('lets the user remove a saved job that closed while the page was open', () => {
-    const fixture = openPage(true, [], true);
-    const dom = fixture.nativeElement;
-    http.expectOne(base + 'saved-jobs').flush([savedLocal]);
-    fixture.detectChanges();
-    dom.querySelector('button.apply-button').click();
-    http.expectOne(base + 'applications').flush({}, {status: 404, statusText: 'Not Found'});
-    fixture.detectChanges();
-    expect(dom.textContent).toContain('no longer available');
-    expect(dom.querySelector('button.apply-button')).toBeNull();
-    dom.querySelector('.bookmark').click();
-    http.expectOne({method: 'DELETE', url: base + 'saved-jobs/JobHub/7'}).flush(null);
-    fixture.detectChanges();
-    expect(dom.textContent).toContain('No saved jobs yet');
-  });
-
-  it('allows local submissions only after a failed history check succeeds on retry', () => {
-    signedIn = true;
-    session.set('member');
-    const fixture = TestBed.createComponent(JobsComponent);
-    const dom = fixture.nativeElement;
-    const page = fixture.componentInstance;
-    fixture.detectChanges();
-    http.expectOne(base + 'jobs').flush([local]);
-    http.expectOne(base + 'jobs/external').flush({jobs: [remote]});
-    http.expectOne(base + 'saved-jobs').flush([]);
-    http.expectOne(base + 'applications/me').flush({}, {status: 503, statusText: 'Offline'});
-    fixture.detectChanges();
-    expect(dom.querySelector('button.apply-button')).toBeNull();
-    expect(dom.querySelector('a.external').href).toBe(remote.url);
-    page.applyForJob(page.local()[0]);
-    http.expectNone(base + 'applications');
+    expect(dom.textContent).not.toContain('No projects yet');
     dom.querySelector('.error-message button').click();
+    http.expectOne(base + 'jobs/external').flush(feed);
     fixture.detectChanges();
-    expect(dom.querySelector('button.apply-button')).toBeNull();
-    page.applyForJob(page.local()[0]);
-    http.expectNone(base + 'applications');
-    http.expectOne(base + 'applications/me').flush([]);
-    fixture.detectChanges();
-    dom.querySelector('button.apply-button').click();
-    http.expectOne({method: 'POST', url: base + 'applications'}).flush({});
+    expect(dom.querySelectorAll('article').length).toBe(2);
+    expect(dom.querySelector('.error-message')).toBeNull();
   });
 
-  it('keeps remote jobs visible when the local request fails', () => {
-    const fixture = openPage(true);
-    http.expectOne(base + 'jobs').flush({}, {status: 500, statusText: 'Error'});
-    http.expectOne(base + 'jobs/external').flush({jobs: [remote]});
+  it('expands a long description', () => {
+    const fixture = openFeed();
+    const button = fixture.nativeElement.querySelector('.show-description');
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    button.click();
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('a.external').href).toBe(remote.url);
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    expect(fixture.nativeElement.querySelector('.job-description.preview')).toBeNull();
   });
 
-  it('expands long descriptions independently without hiding any application buttons', () => {
-    const fixture = openPage(true);
-    const description = 'Build web applications with a distributed team. '.repeat(10);
-    http.expectOne(base + 'jobs').flush([{...local, description}, {...local, id: 8, description}]);
-    http.expectOne(base + 'jobs/external').flush({jobs: []});
-    fixture.detectChanges();
-    const dom = fixture.nativeElement;
-    const [first, second] = dom.querySelectorAll('.show-description');
-    expect(first.getAttribute('aria-expanded')).toBe('false');
+  it('saves equal IDs from two websites separately and retries a failed removal', () => {
+    const fixture = openFeed(true);
+    const [first, second] = fixture.nativeElement.querySelectorAll('.bookmark');
+    first.click();
     first.click();
     fixture.detectChanges();
-    expect(first.getAttribute('aria-expanded')).toBe('true');
-    expect(dom.querySelector('#description-7').classList.contains('preview')).toBe(false);
-    expect(second.getAttribute('aria-expanded')).toBe('false');
-    expect(dom.querySelectorAll('button.apply-button').length).toBe(2);
-    first.click();
-    fixture.detectChanges();
-    expect(dom.querySelector('#description-7').classList.contains('preview')).toBe(true);
-  });
-
-  it('waits only for the selected source before showing no matches', () => {
-    const fixture = openPage(true);
-    const dom = fixture.nativeElement;
-    expect(dom.querySelector('.results-count')).toBeNull();
-    fixture.componentInstance.source.set('JobHub');
-    http.expectOne(base + 'jobs').flush([]);
-    fixture.detectChanges();
-    expect(dom.textContent).toContain('No matching jobs');
-    http.expectOne(base + 'jobs/external').flush({jobs: [remote]});
-  });
-
-  it('saves both sources independently, blocks double clicks and retries a failed removal', () => {
-    const fixture = openPage(true);
-    http.expectOne(base + 'jobs').flush([local]);
-    http.expectOne(base + 'jobs/external').flush({jobs: [remote]});
-    fixture.detectChanges();
-    const [internal, external] = fixture.nativeElement.querySelectorAll('.bookmark');
-    internal.click();
-    internal.click();
-    fixture.detectChanges();
-    expect(internal.disabled).toBe(true);
-    expect(external.disabled).toBe(false);
-    external.click();
-    const request = http.expectOne({method: 'PUT', url: base + 'saved-jobs/JobHub/7'});
+    expect(first.disabled).toBe(true);
+    expect(second.disabled).toBe(false);
+    const request = http.expectOne({method: 'PUT', url: base + 'saved-jobs/Freelancer/7'});
     expect(request.request.body).toBeNull();
-    request.flush(savedLocal);
-    http.expectOne({method: 'PUT', url: base + 'saved-jobs/Remotive/7'}).flush(savedRemote);
+    request.flush(savedFreelancer);
     fixture.detectChanges();
-    expect(internal.getAttribute('aria-pressed')).toBe('true');
-    expect(external.getAttribute('aria-pressed')).toBe('true');
+    expect(first.getAttribute('aria-pressed')).toBe('true');
+    expect(second.getAttribute('aria-pressed')).toBe('false');
 
-    external.click();
-    const remove = {method: 'DELETE', url: base + 'saved-jobs/Remotive/7'};
+    const remove = {method: 'DELETE', url: base + 'saved-jobs/Freelancer/7'};
+    first.click();
     http.expectOne(remove).flush({}, {status: 503, statusText: 'Offline'});
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Could not remove');
-    expect(external.getAttribute('aria-pressed')).toBe('true');
-    external.click();
+    first.click();
     http.expectOne(remove).flush(null, {status: 204, statusText: 'No Content'});
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).not.toContain('Could not remove');
-    expect(external.getAttribute('aria-pressed')).toBe('false');
-    expect(internal.getAttribute('aria-pressed')).toBe('true');
+    expect(first.getAttribute('aria-pressed')).toBe('false');
   });
 
-  it('opens the private list without downloading either feed and filters saved jobs by skill', () => {
-    const fixture = openPage(true, [], true);
+  it('opens the saved list, including older bookmarks, without loading the feed', () => {
+    const fixture = openPage(true, true);
     const dom = fixture.nativeElement;
-    expect(dom.textContent).toContain('Loading saved jobs');
-    http.expectOne(base + 'saved-jobs').flush([savedRemote, savedLocal]);
+    expect(dom.textContent).toContain('Loading saved projects');
+    http.expectOne(base + 'saved-jobs').flush([savedFreelancer, savedRemotive]);
     fixture.detectChanges();
-    expect(dom.querySelector('h1').textContent).toContain('Saved Jobs');
-    expect(dom.querySelectorAll('article').length).toBe(2);
-    expect(dom.querySelector('time').dateTime).toBe(savedAt);
-    expect(dom.querySelector('a.external').href).toBe(remote.url);
-    fixture.componentInstance.query.set('Java');
-    fixture.detectChanges();
-    expect(dom.querySelectorAll('article').length).toBe(1);
-    expect(dom.querySelector('a.external')).toBeNull();
-    dom.querySelector('button.apply-button').click();
-    http.expectOne({method: 'POST', url: base + 'applications'}).flush({});
-    fixture.detectChanges();
-    expect(dom.textContent).toContain('Application submitted');
+    expect(dom.querySelector('h1').textContent).toContain('Saved Projects');
+    const links = [...dom.querySelectorAll('a.external')] as HTMLAnchorElement[];
+    expect(links.map(link => link.href)).toEqual([freelancer.url, oldRemotive.url]);
+    expect(dom.querySelector('.saved-date time').dateTime).toBe(savedAt);
   });
 
-  it('keeps closed jobs readable, blocks applications and removes the last saved job', () => {
-    const fixture = openPage(true, [], true);
+  it('lets the user remove an old internal bookmark', () => {
+    const fixture = openPage(true, true);
     const dom = fixture.nativeElement;
-    http.expectOne(base + 'saved-jobs').flush([{...savedLocal, unavailable: true}]);
+    const job = {id: 3, company: 'Local', title: 'Developer', requiredSkills: 'Java, Angular'};
+    http.expectOne(base + 'saved-jobs').flush([{source: 'JobHub', job, savedAt, unavailable: false}]);
     fixture.detectChanges();
-    expect(dom.textContent).toContain('no longer available');
-    expect(dom.querySelector('button.apply-button')).toBeNull();
-    fixture.componentInstance.applyForJob(fixture.componentInstance.results()[0]);
+    expect(dom.querySelector('.apply-button')).toBeNull();
+    expect(dom.querySelectorAll('.skill-tag').length).toBe(2);
     dom.querySelector('.bookmark').click();
-    http.expectOne({method: 'DELETE', url: base + 'saved-jobs/JobHub/7'}).flush(null);
+    http.expectOne({method: 'DELETE', url: base + 'saved-jobs/JobHub/3'}).flush(null);
     fixture.detectChanges();
-    expect(dom.textContent).toContain('No saved jobs yet');
-    expect(dom.querySelector('.empty-state a').getAttribute('href')).toBe('/jobs');
+    expect(dom.textContent).toContain('No saved projects yet');
   });
 
   it('offers a retry instead of claiming the saved list is empty on a load failure', () => {
-    const fixture = openPage(true, [], true);
+    const fixture = openPage(true, true);
     const dom = fixture.nativeElement;
     http.expectOne(base + 'saved-jobs').flush({}, {status: 500, statusText: 'Error'});
     fixture.detectChanges();
-    expect(dom.textContent).not.toContain('No saved jobs yet');
+    expect(dom.textContent).not.toContain('No saved projects yet');
     dom.querySelector('.error-message button').click();
-    http.expectOne(base + 'saved-jobs').flush([savedRemote]);
+    http.expectOne(base + 'saved-jobs').flush([savedFreelancer]);
     fixture.detectChanges();
-    expect(dom.querySelector('a.external').href).toBe(remote.url);
+    expect(dom.querySelector('a.external').href).toBe(freelancer.url);
   });
 
   it('discards saved data and delayed responses when another account signs in', () => {
-    const fixture = openPage(true, [], true);
+    const fixture = openPage(true, true);
     const saved = fixture.componentInstance.saved;
-    http.expectOne(base + 'saved-jobs').flush([savedLocal]);
+    http.expectOne(base + 'saved-jobs').flush([savedFreelancer]);
     saved.load();
     const oldRequest = http.expectOne(base + 'saved-jobs');
     session.set('another-member');
     expect(saved.items()).toEqual([]);
     saved.load();
-    http.expectOne(base + 'saved-jobs').flush([savedRemote]);
-    oldRequest.flush([savedLocal]);
+    http.expectOne(base + 'saved-jobs').flush([savedRemotive]);
+    oldRequest.flush([savedFreelancer]);
     expect(saved.items().map(item => item.source)).toEqual(['Remotive']);
     session.set(undefined);
     expect(saved.items()).toEqual([]);

@@ -33,6 +33,7 @@ describe('AppComponent', () => {
     expect(dom.querySelector('a[href="/profile"]')).toBeTruthy();
     expect(dom.querySelector('a[href="/saved-jobs"]')).toBeTruthy();
     expect(dom.querySelector('a[href="/admin"]')).toBeNull();
+    expect(dom.querySelector('a[href="/applications"]')).toBeNull();
   });
 
   it('shows admin tools for administrators', () => {

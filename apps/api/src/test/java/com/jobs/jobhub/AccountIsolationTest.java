@@ -5,7 +5,9 @@ import com.jobs.jobhub.enums.Role;
 import com.jobs.jobhub.model.Job;
 import com.jobs.jobhub.repository.JobRepository;
 import com.jobs.jobhub.repository.UserRepository;
+import com.jobs.jobhub.model.SavedJob.Source;
 import com.jobs.jobhub.service.RemoteJobService;
+import com.jobs.jobhub.source.ExternalJob;
 import com.jobs.jobhub.service.SessionService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -360,10 +362,10 @@ class AccountIsolationTest {
         var member = new Browser();
         member.join("remote-saver@example.org");
         int id = createJob("Local position");
-        var remote = new RemoteJobService.RemoteJob(id, "Remote position", "Remote employer",
-                "full_time", "Anywhere", "$60k", "Design", List.of("UX", "Figma"),
-                "https://remotive.com/remote-jobs/design/" + id);
-        when(remotive.getFeed()).thenReturn(new RemoteJobService.Feed(List.of(remote), Instant.now(), false))
+        var remote = new ExternalJob(Source.Remotive, id, "Remote position", "Remote employer",
+                "contract", "Anywhere", "$60k", "Design", List.of("UX", "Figma"),
+                "https://remotive.com/remote-jobs/design/" + id, null, Instant.parse("2026-12-30T10:00:00Z"));
+        when(remotive.getFeed()).thenReturn(new RemoteJobService.Feed(List.of(remote), Instant.now(), false, List.of()))
                 .thenThrow(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE));
         String external = SAVED + "/Remotive/" + id;
         member.write("PUT", SAVED + "/JobHub/" + id, null, 200);
@@ -423,9 +425,11 @@ class AccountIsolationTest {
         browser.write("PUT", SAVED + "/Other/1", null, 400, 404);
         browser.write("PUT", SAVED + "/JobHub/0", null, 400, 404);
         browser.write("PUT", SAVED + "/JobHub/2147483647", null, 404);
-        when(remotive.getFeed()).thenReturn(new RemoteJobService.Feed(List.of(), Instant.now(), false))
+        when(remotive.getFeed()).thenReturn(new RemoteJobService.Feed(List.of(), Instant.now(), false, List.of()))
+                .thenReturn(new RemoteJobService.Feed(List.of(), Instant.now(), false, List.of(Source.Freelancer)))
                 .thenThrow(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE));
         browser.write("PUT", SAVED + "/Remotive/789", null, 404);
+        browser.write("PUT", SAVED + "/Freelancer/789", null, 503);
         browser.write("PUT", SAVED + "/Remotive/789", null, 503);
         assertEquals(0, browser.get(SAVED, 200).size());
 

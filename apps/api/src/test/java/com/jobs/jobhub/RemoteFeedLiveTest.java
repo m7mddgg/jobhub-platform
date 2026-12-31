@@ -25,6 +25,7 @@ class RemoteFeedLiveTest {
         var feed = client.send(HttpRequest.newBuilder(URI.create(base + "/external")).build(), HttpResponse.BodyHandlers.ofString());
         assertEquals(200, feed.statusCode());
         assertTrue(feed.body().contains("\"jobs\""));
-        assertTrue(feed.body().contains("https://remotive.com/remote-jobs/"));
+        assertTrue(feed.body().contains("https://www.freelancer.com/projects/"));
+        assertTrue(feed.body().contains("https://jobicy.com/jobs/"));
     }
 }

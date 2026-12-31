@@ -19,6 +19,8 @@ The hosted profile supports PostgreSQL 17 on Neon. Local SQL Server and the Wind
 4. Set `JOBHUB_DB_USER`, `JOBHUB_DB_PASSWORD`, `JOBHUB_JWT_SECRET`, `JOBHUB_COOKIE_SECURE=true` and the exact `JOBHUB_WEB_ORIGIN` on Railway as described in the Java settings below. For a small service, set `JAVA_TOOL_OPTIONS` to `-Xms64m -Xmx256m -XX:+UseSerialGC -XX:ActiveProcessorCount=2` and `SERVER_TOMCAT_THREADS_MAX` to `24`. Keep usage within the account's free limits.
 5. Generate an HTTPS domain for the Railway service. Set its origin on Vercel as `JOBHUB_API_ORIGIN`. Follow the web and acceptance steps below. The first request after idle time can take longer while the backend wakes up.
 
+For a Neon database created before the freelance sources were added, run [neon-add-sources.sql](../apps/api/db/neon-add-sources.sql) as the owner before deploying the new API. Without it, saving a project from a new website fails.
+
 ## Database
 
 The following scripts apply only to SQL Server installations.
@@ -29,7 +31,7 @@ The following scripts apply only to SQL Server installations.
 
 ## 1. Java service
 
-Select a host for a long-running Java 17 process with outbound HTTPS access to Remotive and private connectivity to SQL Server. Build from `apps/api` using the [Dockerfile](../apps/api/Dockerfile), or run the Maven package command in the README and start the executable JAR. Set the variables below on that service only. No environment file is loaded automatically.
+Select a host for a long-running Java 17 process with outbound HTTPS access to the [job sources](architecture.md#job-sources) and private connectivity to SQL Server. Build from `apps/api` using the [Dockerfile](../apps/api/Dockerfile), or run the Maven package command in the README and start the executable JAR. Set the variables below on that service only. No environment file is loaded automatically.
 
 | Name | Value |
 | --- | --- |
@@ -58,7 +60,7 @@ See [Vercel programmatic configuration](https://vercel.com/docs/project-configur
 - Reload each application route including `/saved-jobs` and `/applications`. Check that `/api/auth/csrf` returns a token and a secure cookie, not the HTML shell.
 - Create two synthetic users. Sign in, reload, update one profile and upload a test PDF. The other user should have an independent profile, CV, history and saved list.
 - Have a trusted administrator grant a verified test account the ADMIN role. Publish a local listing, save it, apply once, change the status and close it. Verify the title and decision persist in the applicant's history.
-- Save and remove a Remotive listing. Check attribution and the external application link. Confirm the feed's current terms before opening a commercial service.
+- Save and remove a listing from each source. Check attribution and the external application link. Confirm every feed's current terms before opening a commercial service.
 - Sign out and verify private requests fail. Inspect response headers for private caching and confirm logs contain no tokens or PDFs.
 
 Review provider limits and charges before enabling paid infrastructure, public production traffic or automatic deployments. To roll back, restore the previously validated web and API versions together. Review database migrations independently.

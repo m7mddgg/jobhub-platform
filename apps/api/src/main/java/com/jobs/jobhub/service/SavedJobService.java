@@ -5,6 +5,7 @@ import com.jobs.jobhub.model.SavedJob;
 import com.jobs.jobhub.model.SavedJob.Source;
 import com.jobs.jobhub.repository.JobRepository;
 import com.jobs.jobhub.repository.SavedJobRepository;
+import com.jobs.jobhub.source.ExternalJob;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -50,11 +51,8 @@ public class SavedJobService {
         if (existing.isPresent()) return current(existing.get());
 
         // Resolve details on the server. A client cannot supply its own application link.
-        Object job = switch (source) {
-            case JobHub -> jobs.findById((int) jobId).orElseThrow(this::notFound);
-            case Remotive -> remote.getFeed().jobs().stream().filter(item -> item.id() == jobId)
-                    .findFirst().orElseThrow(this::notFound);
-        };
+        Object job = source == Source.JobHub
+                ? jobs.findById((int) jobId).orElseThrow(this::notFound) : findExternal(source, jobId);
         var entry = new SavedJob(userId, source, jobId, json.writeValueAsString(job));
         try {
             saved.saveAndFlush(entry);
@@ -69,6 +67,14 @@ public class SavedJobService {
     public void remove(int userId, Source source, long jobId) {
         validateId(source, jobId);
         saved.remove(userId, source, jobId);
+    }
+
+    private ExternalJob findExternal(Source source, long jobId) {
+        var feed = remote.getFeed();
+        return feed.jobs().stream().filter(job -> job.source() == source && job.id() == jobId).findFirst()
+                .orElseThrow(() -> feed.unavailable().contains(source)
+                        ? new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, source + " is unavailable")
+                        : notFound());
     }
 
     private Listing current(SavedJob entry) {

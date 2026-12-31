@@ -16,7 +16,7 @@ import java.time.temporal.ChronoUnit;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class SavedJob {
-    public enum Source { JobHub, Remotive }
+    public enum Source { JobHub, Remotive, Freelancer, Jobicy, WeWorkRemotely }
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

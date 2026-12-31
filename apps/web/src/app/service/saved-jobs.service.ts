@@ -3,7 +3,7 @@ import { computed, inject, Injectable, linkedSignal } from '@angular/core';
 import { finalize, map, Observable } from 'rxjs';
 import { API } from './api';
 import { AuthService } from './auth.service';
-import { Job, Listing, RemoteJob } from './job.model';
+import { ExternalSource, Job, Listing, RemoteJob } from './job.model';
 
 interface SavedMetadata {
   savedAt: string;
@@ -12,14 +12,14 @@ interface SavedMetadata {
 
 export type SavedListing = Listing & SavedMetadata;
 type SavedResponse = SavedMetadata & (
-  { source: 'JobHub'; job: Job } | { source: 'Remotive'; job: RemoteJob }
+  { source: 'JobHub'; job: Job } | { source: ExternalSource; job: Omit<RemoteJob, 'source'> }
 );
 
 function toListing(row: SavedResponse): SavedListing {
   const meta = { savedAt: row.savedAt, unavailable: row.unavailable };
   return row.source === 'JobHub'
     ? { ...row.job, ...meta, source: 'JobHub' }
-    : { ...row.job, ...meta, source: 'Remotive' };
+    : { ...row.job, ...meta, source: row.source };
 }
 
 export function jobKey(job: Listing): string {

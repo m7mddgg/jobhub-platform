@@ -1,98 +1,121 @@
 package com.jobs.jobhub.service;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.jobs.jobhub.model.SavedJob.Source;
+import com.jobs.jobhub.source.ExternalJob;
+import com.jobs.jobhub.source.JobSource;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestClientException;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.net.URI;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 @Service
 public class RemoteJobService {
-    static final String URL = "https://remotive.com/api/remote-jobs?limit=30";
+    private static final Logger log = LoggerFactory.getLogger(RemoteJobService.class);
+    private static final Duration MAX_AGE = Duration.ofDays(1);
+    private static final int MAX_PER_SOURCE = 200;
+
     private final RestClient client;
     private final Clock clock;
-    private Instant nextFetch = Instant.MIN;
-    private Feed cached;
+    private final List<CachedSource> sources;
 
-    public RemoteJobService() {
-        var factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(Duration.ofSeconds(3));
-        factory.setReadTimeout(Duration.ofSeconds(6));
-        client = RestClient.builder().requestFactory(factory).build();
-        clock = Clock.systemUTC();
+    public record Feed(List<ExternalJob> jobs, Instant fetchedAt, boolean stale, List<Source> unavailable) {}
+
+    @Autowired
+    public RemoteJobService(List<JobSource> sources) {
+        this(sources, defaultClient(), Clock.systemUTC());
     }
 
-    RemoteJobService(RestClient client, Clock clock) {
+    RemoteJobService(List<JobSource> sources, RestClient client, Clock clock) {
         this.client = client;
         this.clock = clock;
+        this.sources = sources.stream().map(CachedSource::new).toList();
     }
 
-    public record RemoteJob(long id, String title, String company, String jobType,
-                            String location, String salary, String category, List<String> tags,
-                            String url) {}
-    public record Feed(List<RemoteJob> jobs, Instant fetchedAt, boolean stale) {}
+    private static RestClient defaultClient() {
+        var factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(Duration.ofSeconds(3));
+        factory.setReadTimeout(Duration.ofSeconds(8));
+        return RestClient.builder().requestFactory(factory)
+                .defaultHeader(HttpHeaders.USER_AGENT, "JobHub/1.0 (+https://github.com/m7mddgg/jobhub-platform)")
+                .build();
+    }
 
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    record Response(List<Listing> jobs) {}
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    record Listing(long id, String title, String company_name, String job_type,
-                   String candidate_required_location, String salary, String category,
-                   List<String> tags, String url) {}
-
-    // Coalesce concurrent refreshes and keep the public API traffic independent of page views.
-    public synchronized Feed getFeed() {
+    // Ask all websites at the same time. One that is down does not hide the others.
+    public Feed getFeed() {
         Instant now = clock.instant();
-        if (!now.isBefore(nextFetch)) {
+        sources.stream().map(source -> CompletableFuture.runAsync(() -> source.refresh(now)))
+                .toList().forEach(CompletableFuture::join);
+
+        var jobs = new ArrayList<ExternalJob>();
+        var unavailable = new ArrayList<Source>();
+        boolean stale = false;
+        for (var source : sources) {
+            if (!source.usable(now)) {
+                unavailable.add(source.origin.source());
+                continue;
+            }
+            jobs.addAll(source.jobs);
+            stale |= source.failed;
+        }
+        if (unavailable.size() == sources.size()) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "All job sources are unavailable");
+        }
+        jobs.sort(Comparator.comparing(ExternalJob::postedAt, Comparator.nullsLast(Comparator.reverseOrder())));
+        return new Feed(jobs, now, stale, unavailable);
+    }
+
+    private class CachedSource {
+        private final JobSource origin;
+        private volatile List<ExternalJob> jobs = List.of();
+        private volatile Instant fetchedAt;
+        private volatile boolean failed;
+        private Instant nextFetch = Instant.MIN;
+
+        CachedSource(JobSource origin) {
+            this.origin = origin;
+        }
+
+        // Visitors arriving together share one request to the website.
+        synchronized void refresh(Instant now) {
+            if (now.isBefore(nextFetch)) return;
             nextFetch = now.plus(Duration.ofMinutes(15));
             try {
-                Response result = client.get().uri(URL).retrieve().body(Response.class);
-                if (result != null && result.jobs() != null) {
-                    var unique = new LinkedHashMap<Long, RemoteJob>();
-                    for (Listing job : result.jobs()) {
-                        if (job == null || job.id() <= 0 || !validUrl(job.url()) ||
-                                job.title() == null || job.title().isBlank() ||
-                                job.company_name() == null || job.company_name().isBlank()) continue;
-                        var tags = job.tags() == null ? List.<String>of() : job.tags().stream()
-                                .filter(tag -> tag != null && !tag.isBlank()).map(String::strip).distinct().toList();
-                        unique.putIfAbsent(job.id(), new RemoteJob(job.id(), job.title(), job.company_name(),
-                                job.job_type(), job.candidate_required_location(), job.salary(),
-                                job.category(), tags, job.url()));
-                    }
-                    if (!unique.isEmpty() || result.jobs().isEmpty()) {
-                        cached = new Feed(List.copyOf(unique.values()), now, false);
-                        nextFetch = now.plus(Duration.ofHours(6));
-                    }
-                }
-            } catch (RestClientException ex) {
-                // A brief provider outage should not remove the most recent usable results.
+                jobs = merge(origin.fetch(client), now);
+                fetchedAt = now;
+                failed = false;
+                nextFetch = now.plus(origin.refreshEvery());
+            } catch (RuntimeException ex) {
+                failed = true;
+                log.warn("{} feed failed: {}", origin.source(), ex.toString());
             }
         }
-        if (cached == null || !now.isBefore(cached.fetchedAt().plus(Duration.ofDays(1)))) {
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Remotive is unavailable");
-        }
-        return now.isBefore(cached.fetchedAt().plus(Duration.ofHours(6)))
-                ? cached : new Feed(cached.jobs(), cached.fetchedAt(), true);
-    }
 
-    private static boolean validUrl(String value) {
-        if (value == null) return false;
-        try {
-            URI uri = URI.create(value);
-            return "https".equalsIgnoreCase(uri.getScheme()) && "remotive.com".equalsIgnoreCase(uri.getHost())
-                    && uri.getUserInfo() == null && uri.getPort() == -1
-                    && uri.normalize().getPath().startsWith("/remote-jobs/");
-        } catch (IllegalArgumentException invalid) {
-            return false;
+        boolean usable(Instant now) {
+            return fetchedAt != null && now.isBefore(fetchedAt.plus(MAX_AGE));
+        }
+
+        private List<ExternalJob> merge(List<ExternalJob> latest, Instant now) {
+            var unique = new LinkedHashMap<Long, ExternalJob>();
+            latest.forEach(job -> unique.putIfAbsent(job.id(), job));
+            if (origin.keepsRecent()) {
+                jobs.stream().filter(job -> job.postedAt() != null && job.postedAt().isAfter(now.minus(MAX_AGE)))
+                        .forEach(job -> unique.putIfAbsent(job.id(), job));
+            }
+            return unique.values().stream().limit(MAX_PER_SOURCE).toList();
         }
     }
 }

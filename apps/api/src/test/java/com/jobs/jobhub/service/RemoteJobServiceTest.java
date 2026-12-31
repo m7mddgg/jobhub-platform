@@ -1,72 +1,133 @@
 package com.jobs.jobhub.service;
 
+import com.jobs.jobhub.model.SavedJob.Source;
+import com.jobs.jobhub.source.ExternalJob;
+import com.jobs.jobhub.source.JobSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
+import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
-import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
-import static org.springframework.test.web.client.response.MockRestResponseCreators.*;
 
 class RemoteJobServiceTest {
-    private final RestClient.Builder builder = RestClient.builder();
-    private final MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
     private final Clock clock = mock(Clock.class);
-    private final RemoteJobService service = new RemoteJobService(builder.build(), clock);
     private final Instant start = Instant.parse("2026-12-01T12:00:00Z");
-    private static final String DATA = """
-            {"jobs":[
-              {"id":1,"title":"Engineer","company_name":"ABC","url":"https://remotive.com/remote-jobs/dev/1",
-               "tags":[" Java ", "Java", null],"job_type":"full_time","description":"<div>HTML</div>"},
-              {"id":1,"title":"Duplicate","company_name":"ABC","url":"https://remotive.com/remote-jobs/dev/1"},
-              {"id":2,"title":"Bad host","company_name":"ABC","url":"https://remotive.com.example.org/remote-jobs/2"},
-              {"id":3,"title":"Wrong scheme","company_name":"ABC","url":"http://remotive.com/remote-jobs/3"},
-              {"id":4,"title":"Missing URL","company_name":"ABC"}
-            ]}
-            """;
+    private final FakeSource freelancer = new FakeSource(Source.Freelancer, true);
+    private final FakeSource jobicy = new FakeSource(Source.Jobicy, false);
+    private final RemoteJobService service =
+            new RemoteJobService(List.of(freelancer, jobicy), RestClient.create(), clock);
+
+    private static class FakeSource implements JobSource {
+        private final Source source;
+        private final boolean keepsRecent;
+        private List<ExternalJob> answer = List.of();
+        private boolean down;
+        private int calls;
+
+        FakeSource(Source source, boolean keepsRecent) {
+            this.source = source;
+            this.keepsRecent = keepsRecent;
+        }
+
+        public Source source() { return source; }
+        public Duration refreshEvery() { return Duration.ofHours(1); }
+        public boolean keepsRecent() { return keepsRecent; }
+
+        public List<ExternalJob> fetch(RestClient client) {
+            calls++;
+            if (down) throw new IllegalStateException("Offline");
+            return answer;
+        }
+    }
+
+    private ExternalJob job(Source source, long id, Instant postedAt) {
+        return new ExternalJob(source, id, "Job " + id, "Client", "contract", null, null, null,
+                List.of(), "https://example.org/" + id, null, postedAt);
+    }
+
+    private void at(Duration sinceStart) {
+        when(clock.instant()).thenReturn(start.plus(sinceStart));
+    }
+
+    private List<Long> ids() {
+        return service.getFeed().jobs().stream().map(ExternalJob::id).toList();
+    }
 
     @Test
-    void filtersLinksDeduplicatesAndCachesListings() {
-        when(clock.instant()).thenReturn(start);
-        server.expect(requestTo(RemoteJobService.URL)).andRespond(withSuccess(DATA, MediaType.APPLICATION_JSON));
+    void combinesSourcesNewestFirstAndReusesTheAnswer() {
+        at(Duration.ZERO);
+        freelancer.answer = List.of(job(Source.Freelancer, 1, start.minusSeconds(60)));
+        jobicy.answer = Arrays.asList(job(Source.Jobicy, 1, start.minusSeconds(5)),
+                job(Source.Jobicy, 1, start), job(Source.Jobicy, 2, null));
+        var feed = service.getFeed();
+        assertEquals(List.of(Source.Jobicy, Source.Freelancer, Source.Jobicy),
+                feed.jobs().stream().map(ExternalJob::source).toList());
+        assertFalse(feed.stale());
+        assertTrue(feed.unavailable().isEmpty());
+        service.getFeed();
+        assertEquals(1, freelancer.calls);
+        assertEquals(1, jobicy.calls);
+    }
+
+    @Test
+    void keepsWorkingWhenOneSourceIsDown() {
+        at(Duration.ZERO);
+        freelancer.down = true;
+        jobicy.answer = List.of(job(Source.Jobicy, 7, start));
         var feed = service.getFeed();
         assertEquals(1, feed.jobs().size());
-        assertEquals("ABC", feed.jobs().get(0).company());
-        assertEquals(List.of("Java"), feed.jobs().get(0).tags());
-        assertFalse(feed.stale());
-        assertSame(feed, service.getFeed());
-        server.verify();
+        assertEquals(List.of(Source.Freelancer), feed.unavailable());
+        service.getFeed();
+        assertEquals(1, freelancer.calls);
+        freelancer.down = false;
+        freelancer.answer = List.of(job(Source.Freelancer, 8, start));
+        at(Duration.ofMinutes(15));
+        assertEquals(2, service.getFeed().jobs().size());
+        assertEquals(1, jobicy.calls);
     }
 
     @Test
-    void reportsStaleResultsAndExpiresThemAfterADay() {
-        when(clock.instant()).thenReturn(start, start.plus(6, ChronoUnit.HOURS), start.plus(1, ChronoUnit.DAYS));
-        server.expect(requestTo(RemoteJobService.URL)).andRespond(withSuccess(DATA, MediaType.APPLICATION_JSON));
-        server.expect(requestTo(RemoteJobService.URL)).andRespond(withServerError());
-        server.expect(requestTo(RemoteJobService.URL)).andRespond(withServerError());
+    void reportsOldResultsAndDropsThemAfterADay() {
+        at(Duration.ZERO);
+        jobicy.answer = List.of(job(Source.Jobicy, 1, start));
         assertFalse(service.getFeed().stale());
+        jobicy.down = true;
+        at(Duration.ofHours(2));
         assertTrue(service.getFeed().stale());
-        assertThrows(ResponseStatusException.class, service::getFeed);
-        server.verify();
+        assertEquals(List.of(1L), ids());
+        at(Duration.ofDays(1));
+        assertEquals(List.of(Source.Jobicy), service.getFeed().unavailable());
     }
 
     @Test
-    void backsOffAfterProviderFailure() {
-        when(clock.instant()).thenReturn(start);
-        server.expect(requestTo(RemoteJobService.URL)).andRespond(withServerError());
-        for (int i = 0; i < 2; i++) {
-            var error = assertThrows(ResponseStatusException.class, service::getFeed);
-            assertEquals(HttpStatus.SERVICE_UNAVAILABLE, error.getStatusCode());
-        }
-        server.verify();
+    void failsOnlyWhenEverySourceIsDown() {
+        at(Duration.ZERO);
+        freelancer.down = true;
+        jobicy.down = true;
+        var error = assertThrows(ResponseStatusException.class, service::getFeed);
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, error.getStatusCode());
+    }
+
+    @Test
+    void remembersRecentProjectsOnlyForShortFeeds() {
+        at(Duration.ZERO);
+        freelancer.answer = List.of(job(Source.Freelancer, 1, start));
+        jobicy.answer = List.of(job(Source.Jobicy, 10, start));
+        assertEquals(List.of(1L, 10L), ids());
+        freelancer.answer = List.of(job(Source.Freelancer, 2, start.plusSeconds(60)));
+        jobicy.answer = List.of(job(Source.Jobicy, 11, start.plusSeconds(30)));
+        at(Duration.ofHours(1));
+        assertEquals(List.of(2L, 11L, 1L), ids());
+        freelancer.answer = List.of();
+        at(Duration.ofDays(1));
+        assertEquals(List.of(2L, 11L), ids());
     }
 }

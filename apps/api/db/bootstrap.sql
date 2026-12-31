@@ -61,7 +61,7 @@ CREATE TABLE dbo.saved_jobs (
     job_id bigint NOT NULL,
     saved_at datetimeoffset(7) NOT NULL,
     job_snapshot nvarchar(max) NOT NULL,
-    job_source varchar(20) NOT NULL CHECK (job_source IN ('JobHub', 'Remotive')),
+    job_source varchar(20) NOT NULL CHECK (job_source IN ('JobHub', 'Remotive', 'Freelancer', 'Jobicy', 'WeWorkRemotely')),
     user_id int NOT NULL REFERENCES dbo.users(id),
     CONSTRAINT uq_saved_job_owner_source_job UNIQUE (user_id, job_source, job_id)
 );

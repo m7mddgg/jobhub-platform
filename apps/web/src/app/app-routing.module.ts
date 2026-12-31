@@ -19,13 +19,13 @@ const routes: Routes = [
 
   {
     path: 'jobs',
-    title: 'Find Jobs | JobHub',
+    title: 'Freelance Projects | JobHub',
     loadComponent: jobsPage, canActivate: [publicPage]
   },
 
   {
     path: 'saved-jobs',
-    title: 'Saved Jobs | JobHub',
+    title: 'Saved Projects | JobHub',
     loadComponent: jobsPage,
     canActivate: [AuthGuard],
     data: { savedOnly: true }
