@@ -66,6 +66,13 @@
 }
 
 <main class="page-container">
-  <router-outlet></router-outlet>
+  @if (opening) {
+    <section class="opening" role="status">
+      <img src="assets/jobhub.svg" width="50" height="50" alt="">
+      <strong>Opening JobHub…</strong>
+      <span>The first visit after a break can take about a minute.</span>
+    </section>
+  }
+  <router-outlet (activate)="opening = false"></router-outlet>
 </main>
 

@@ -30,7 +30,8 @@ export class AuthService {
   }
 
   restore(): Observable<void> {
-    return this.initialCheck ??= this.http.get<Session | null>(API + '/auth/session', { timeout: 8000 }).pipe(
+    // A sleeping backend can take longer than a normal request to restore a session.
+    return this.initialCheck ??= this.http.get<Session | null>(API + '/auth/session', { timeout: 42000 }).pipe(
       tap(session => this.setSession(session)),
       map(() => undefined),
       catchError(() => {

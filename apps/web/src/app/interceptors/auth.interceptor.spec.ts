@@ -35,6 +35,37 @@ describe('AuthInterceptor', () => {
     post.flush({});
   });
 
+  it('retries a failed read once while the backend wakes up', () => {
+    vi.useFakeTimers();
+    try {
+      const result = vi.fn();
+      client.get(API + '/auth/session').subscribe(result);
+      http.expectOne(API + '/auth/session').flush(null, {status: 502, statusText: 'Bad Gateway'});
+      vi.advanceTimersByTime(1500);
+      http.expectOne(API + '/auth/session').flush({sessionId: 'active'});
+      expect(result).toHaveBeenCalledWith({sessionId: 'active'});
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('retries the CSRF read but never repeats a submitted application', () => {
+    vi.useFakeTimers();
+    try {
+      const error = vi.fn();
+      client.post(API + '/applications', {jobId: 1}).subscribe({error});
+      http.expectOne(API + '/auth/csrf').flush(null, {status: 504, statusText: 'Gateway Timeout'});
+      vi.advanceTimersByTime(1500);
+      http.expectOne(API + '/auth/csrf').flush({token: 'test-token'});
+      http.expectOne(API + '/applications').flush(null, {status: 502, statusText: 'Bad Gateway'});
+      vi.advanceTimersByTime(3000);
+      expect(error).toHaveBeenCalledOnce();
+      http.expectNone(API + '/applications');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('leaves unrelated URLs untouched', () => {
     client.post('https://example.org/jobs', {}).subscribe();
     const external = http.expectOne('https://example.org/jobs');

@@ -10,6 +10,7 @@ import { AuthService } from './service/auth.service';
   styleUrls: ['./app.component.css']
 })
 export class AppComponent {
+  opening = true;
   loggingOut = false;
   logoutError = false;
 

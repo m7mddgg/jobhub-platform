@@ -169,3 +169,15 @@ router-outlet { display: contents; }
 @media (max-height: 480px) {
   .main-navbar { position: static; }
 }
+.opening {
+  min-height: 85vh;
+  padding: 20px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 14px;
+  color: #475569;
+  text-align: center;
+}
+.opening strong { font-size: 1.35rem; color: #142958; }
+.opening span { font-size: .94rem; }
