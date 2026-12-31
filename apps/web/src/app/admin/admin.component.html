@@ -44,6 +44,28 @@
   }
 
   <section class="panel">
+    <h2>{{ 'Reported projects' | tr }}</h2>
+    @if (reportFailed()) {
+      <p class="error-message" role="alert">{{ 'The change was not saved. Please try again.' | tr }}</p>
+    }
+    <ul class="members reports">
+      @for (report of reports(); track report.id) {
+        <li>
+          <div class="who">
+            <a [href]="report.url" target="_blank" rel="noopener noreferrer"><bdi>{{ report.title }}</bdi></a>
+            <span>{{ reasons(report) }}</span>
+          </div>
+          <span class="about">{{ format(report.lastAt, {dateStyle: 'medium', timeStyle: 'short'}) }}</span>
+          <button type="button" class="refresh" (click)="hide(report, !report.hidden)">{{ (report.hidden ? 'Show it again' : 'Hide it from the site') | tr }}</button>
+          <button type="button" class="refresh" (click)="dismiss(report)">{{ 'Ignore' | tr }}</button>
+        </li>
+      } @empty {
+        <li>{{ 'No reports.' | tr }}</li>
+      }
+    </ul>
+  </section>
+
+  <section class="panel">
     <div class="panel-header">
       <h2>{{ 'Members' | tr }}</h2>
       <input type="search" maxlength="100" [placeholder]="'Name or email' | tr" [attr.aria-label]="'Search members' | tr"

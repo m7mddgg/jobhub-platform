@@ -19,6 +19,18 @@ interface Overview {
   sources: {source: ExternalSource; jobs: number; fetchedAt: string | null; working: boolean}[];
 }
 
+interface Report {
+  id: string;
+  title: string;
+  url: string;
+  closed: number;
+  wrongLink: number;
+  wrongDetails: number;
+  scam: number;
+  lastAt: string;
+  hidden: boolean;
+}
+
 interface Member {
   id: number;
   name: string;
@@ -47,6 +59,9 @@ export class AdminComponent implements OnInit {
   readonly overview = signal<Overview | null>(null);
   readonly loading = signal(false);
   readonly failed = signal(false);
+
+  readonly reports = signal<Report[]>([]);
+  readonly reportFailed = signal(false);
 
   readonly query = signal('');
   readonly members = signal<Member[]>([]);
@@ -84,7 +99,31 @@ export class AdminComponent implements OnInit {
     this.http.get<Overview>(this.url + '/overview').pipe(
       takeUntilDestroyed(this.destroyRef), finalize(() => this.loading.set(false))
     ).subscribe({next: overview => this.overview.set(overview), error: () => this.failed.set(true)});
+    this.http.get<Report[]>(this.url + '/reports').pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({next: reports => this.reports.set(reports), error: () => this.failed.set(true)});
     this.loadMembers();
+  }
+
+  reasons(report: Report): string {
+    return ([['It is closed', report.closed], ['The link is wrong', report.wrongLink],
+      ['The pay or details are wrong', report.wrongDetails], ['It looks like a scam', report.scam]] as const)
+      .filter(([, count]) => count).map(([text, count]) => this.language.text(text) + ' (' + count + ')').join(this.language.current() === 'ar' ? '، ' : ', ');
+  }
+
+  hide(report: Report, hidden: boolean): void {
+    this.reportFailed.set(false);
+    this.http.put(this.url + '/reports/' + report.id, null, {params: {hidden}}).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => this.reports.update(all => all.map(item => item === report ? {...item, hidden} : item)),
+      error: () => this.reportFailed.set(true)
+    });
+  }
+
+  dismiss(report: Report): void {
+    this.reportFailed.set(false);
+    this.http.delete(this.url + '/reports/' + report.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => this.reports.update(all => all.filter(item => item !== report)),
+      error: () => this.reportFailed.set(true)
+    });
   }
 
   search(text: string): void {

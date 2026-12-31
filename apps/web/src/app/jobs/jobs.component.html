@@ -37,11 +37,61 @@
           <button type="button" class="egypt" [attr.aria-pressed]="egyptOnly()" (click)="showEgyptOnly(!egyptOnly())">
             {{ 'Open to Egypt' | tr }}
           </button>
+          <button type="button" class="egypt more" [attr.aria-expanded]="moreFilters()" (click)="moreFilters.set(!moreFilters())">
+            {{ 'More filters' | tr }} @if (extraFilters()) { <b>{{ extraFilters() }}</b> }
+          </button>
         }
       </div>
+      @if (!savedOnly) {
+        <div class="filters extra" [class.open]="moreFilters()">
+          <select [attr.aria-label]="'Lowest pay' | tr" [ngModel]="minPay()" (ngModelChange)="change(minPay, +$event)">
+            <option [ngValue]="0">{{ 'Any pay' | tr }}</option>
+            @for (pay of [10, 20, 30, 50, 100]; track pay) {
+              <option [ngValue]="pay">{{ 'From ${0} an hour' | tr: pay }}</option>
+            }
+          </select>
+          <select [attr.aria-label]="'Time' | tr" [ngModel]="within()" (ngModelChange)="change(within, +$event)">
+            <option [ngValue]="0">{{ 'Any time' | tr }}</option>
+            <option [ngValue]="1">{{ 'New in the last hour' | tr }}</option>
+            <option [ngValue]="24">{{ 'New in the last 24 hours' | tr }}</option>
+            <option [ngValue]="168">{{ 'New in the last 7 days' | tr }}</option>
+          </select>
+          <select [attr.aria-label]="'Kind of work' | tr" [ngModel]="kind()" (ngModelChange)="change(kind, $event)">
+            <option value="">{{ 'Ongoing and one-time work' | tr }}</option>
+            <option value="ongoing">{{ 'Without one-time interviews' | tr }}</option>
+            <option value="once">{{ 'One-time work only' | tr }}</option>
+          </select>
+          @if (auth.isLoggedIn()) {
+            <button type="button" class="egypt" (click)="saveSearch()">{{ 'Save this search' | tr }}</button>
+          } @else if (query() || source() !== 'All' || extraFilters()) {
+            <a class="egypt" routerLink="/register">{{ 'Create an account to save this search' | tr }}</a>
+          }
+        </div>
+      }
     </div>
     <div class="hero-decoration"></div>
   </section>
+
+  @if (!savedOnly && auth.isLoggedIn() && (searches.items().length || searches.message())) {
+    <section class="searches" [attr.aria-label]="'Saved searches' | tr">
+      <h2>{{ 'Saved searches' | tr }}</h2>
+      @for (item of searches.items(); track item.id) {
+        @let fresh = newCounts().get(item.id);
+        <span class="search">
+          <button type="button" (click)="open(item)">{{ nameOf(item) }} @if (fresh) { <b>{{ '{0} new' | tr: fresh }}</b> }</button>
+          <button type="button" class="remove" [attr.aria-label]="'Remove {0}' | tr: nameOf(item)" (click)="searches.remove(item)">×</button>
+        </span>
+      }
+      @if (searches.alertsPossible && searches.items().length) {
+        <button type="button" class="alerts" [attr.aria-pressed]="searches.alerts()" (click)="searches.switchAlerts()">
+          {{ (searches.alerts() ? 'Alerts are on' : 'Alert me about new ones') | tr }}
+        </button>
+      }
+      @if (searches.message(); as message) {
+        <p role="status">{{ message | tr }}</p>
+      }
+    </section>
+  }
 
   <div class="section-header">
     <div>
@@ -49,7 +99,7 @@
       @if (savedOnly && results().length) {
         <p>{{ 'Details are from the day you saved the project. Open the original page to check it is still available.' | tr }}</p>
       }
-      @if (checkedAt(); as time) {
+      @if (!savedOnly && checkedAt(); as time) {
         <p>{{ 'Updated {0}. New projects appear and closed ones go automatically.' | tr: format(time, {hour: 'numeric', minute: '2-digit'}) }}
           @if (hidden()) { {{ (hidden() === 1 ? '1 for other countries is hidden.' : '{0} for other countries are hidden.') | tr: hidden() }} }
         </p>
@@ -71,12 +121,18 @@
       <button (click)="saved.load()">{{ 'Retry' | tr }}</button>
     </p>
   }
-  @if (failed()) {
+  @if (savedOnly) {
+    <!-- The list above does not depend on the websites. -->
+  } @else if (failed()) {
     <p class="error-message" role="alert">{{ 'Projects are temporarily unavailable.' | tr }} <button (click)="loadJobs()">{{ 'Retry' | tr }}</button></p>
   } @else if (unavailable().length) {
     <p role="status">{{ 'Not responding right now: {0}. Showing the other websites.' | tr: sourceNames(unavailable()) }}</p>
   } @else if (stale()) {
     <p role="status">{{ 'Some results are a few hours old because a website is not responding.' | tr }}</p>
+  }
+
+  @if (minPay() && !savedOnly) {
+    <p class="hint">{{ 'Compares the lowest number of the pay. Projects without an hourly pay in dollars are not shown.' | tr }}</p>
   }
 
   <div class="jobs-grid">
@@ -116,7 +172,7 @@
           }
         </header>
         <p class="job-meta">
-          <strong><bdi>{{ job.salary || ('Budget not stated' | tr) }}</bdi></strong>
+          <strong><bdi>{{ words.pay(job) }}</bdi></strong>
           <span class="job-type" [class.freelance]="job.jobType?.toUpperCase() === 'FREELANCE'">
             {{ (job.jobType || 'Not Specified').split('_').join(' ') | titlecase | tr }}
           </span>
@@ -124,9 +180,19 @@
             <time [attr.datetime]="job.postedAt" [title]="format(job.postedAt, {dateStyle: 'medium', timeStyle: 'short'})">{{ timeAgo(job.postedAt) }}</time>
           }
         </p>
-        @let open = expanded().has(id);
+        @let labels = words.labels(job, reportedClosed()[id]);
+        @if (labels.length) {
+          <ul class="labels">
+            @for (label of labels.slice(0, 3); track label.text) {
+              <li [class]="label.tone">{{ label.text }}</li>
+            }
+          </ul>
+        }
+        @if (gone(job)) {
+          <p class="gone">{{ 'Not in the latest update of {0}. It may be closed, so check the original page first.' | tr: siteName(job) }}</p>
+        }
         @if (job.description) {
-          <p class="job-description" dir="auto" [id]="'description-' + id" [class.preview]="!open">{{ job.description }}</p>
+          <p class="job-description preview" dir="auto">{{ job.description }}</p>
         } @else if (job.source !== 'JobHub' && job.category) {
           <p class="job-description">{{ job.category }}</p>
         }
@@ -146,15 +212,12 @@
             <p class="saved-date"><time [attr.datetime]="job.savedAt">{{ 'Saved {0}' | tr: format(job.savedAt, {day: 'numeric', month: 'short', year: 'numeric'}) }}</time></p>
           }
           <div class="actions">
-            @if (job.description && job.description.length > 90) {
-              <button type="button" class="show-description" [attr.aria-expanded]="open"
-                      [attr.aria-controls]="'description-' + id" (click)="toggleDescription(id)">
-                {{ (open ? 'Less' : 'More') | tr }}
-              </button>
-            }
             @if (job.source !== 'JobHub') {
+              <button type="button" class="show-description" [attr.aria-label]="'Details of {0}' | tr: job.title" (click)="details.set(job)">
+                {{ 'Details' | tr }}
+              </button>
               <a class="apply-button external" [href]="job.applyUrl || job.url" target="_blank" rel="noopener noreferrer">
-                {{ 'Apply on {0}' | tr: job.applyUrl ? job.company : names[job.source] }}
+                {{ (job.facts?.signUp ? 'Register at {0}' : 'Apply on {0}') | tr: job.applyUrl ? job.company : names[job.source] }}
               </a>
             } @else {
               <p class="closed">{{ 'JobHub no longer lists its own jobs.' | tr }}</p>
@@ -173,9 +236,9 @@
         <h3>{{ 'Nothing open to Egypt here' | tr }}</h3>
         <p>{{ (hidden() === 1 ? '1 project matches, but it is for other countries.' : '{0} projects match, but they are for other countries.') | tr: hidden() }}</p>
         <button (click)="showEgyptOnly(false)">{{ 'Show anyway' | tr }}</button>
-      } @else if (query() || source() !== 'All') {
+      } @else if (query() || source() !== 'All' || extraFilters()) {
         <h3>{{ 'No matching projects' | tr }}</h3>
-        <button (click)="search(''); chooseSource('All')">{{ 'Clear filters' | tr }}</button>
+        <button (click)="clearFilters()">{{ 'Clear filters' | tr }}</button>
       } @else if (savedOnly) {
         <svg class="empty-bookmark" width="48" height="48" viewBox="0 0 24 24" stroke="currentColor"
              fill="none" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true">
@@ -194,9 +257,14 @@
   <footer class="jobs-footer">
     JobHub &copy; 2026
     @if (platforms().length) {
-      · {{ 'AI training roles open to Egypt, from' | tr }} <a href="https://aitrainer.work" target="_blank" rel="noopener noreferrer">aitrainer.work</a>
+      · {{ 'AI training roles from' | tr }} <a href="https://aitrainer.work" target="_blank" rel="noopener noreferrer">aitrainer.work</a>
       (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>)
     }
     <span class="footer-links"><a [href]="'/freelance-jobs' | tr">{{ 'Browse by field' | tr }}</a> · <a [href]="'/privacy' | tr">{{ 'Privacy' | tr }}</a></span>
   </footer>
 </div>
+
+@if (details(); as job) {
+  <app-job-details [job]="job" [jobs]="jobs()" [gone]="gone(job)" [closedReports]="reportedClosed()[key(job)] ?? 0"
+                   (chosen)="details.set($event)" (closed)="details.set(null)"/>
+}

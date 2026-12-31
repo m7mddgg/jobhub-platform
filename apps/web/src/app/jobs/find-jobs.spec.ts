@@ -1,4 +1,4 @@
-import { Listing } from '../service/job.model';
+import { Listing, RemoteJob } from '../service/job.model';
 import { findJobs, openToEgypt } from './find-jobs';
 
 const job = (title: string, location: string | null = null) => ({title, location}) as Listing;
@@ -24,6 +24,12 @@ describe('openToEgypt', () => {
       expect(openToEgypt(job(title)), title).toBe(true);
     }
   });
+});
+
+it('believes the text of a project more than its list of countries', () => {
+  const listed = {...job('Reviewer', 'Egypt'), source: 'AiTrainer'} as RemoteJob;
+  expect(openToEgypt({...listed, facts: {placeNote: 'Available to US, UK and Canada-based applicants.'}})).toBe(false);
+  expect(openToEgypt({...listed, facts: {placeNote: 'Open to people in Egypt and Morocco.'}})).toBe(true);
 });
 
 describe('findJobs', () => {

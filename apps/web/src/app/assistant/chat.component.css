@@ -79,7 +79,8 @@ h3 { color: #0f172a; font-size: 14px; font-weight: 700; line-height: 1.4; overfl
 /* The text keeps its own direction, but starts next to the logo. */
 .job-top :is(h3, p) { text-align: left; }
 :host-context([dir=rtl]) .job-top :is(h3, p) { text-align: right; }
-.level { display: inline-block; margin-top: 4px; padding: 1px 9px; border-radius: 7px; background: #fef3c7; color: #854d0e; font-size: 12px; font-weight: 700; }
+.level.plain { background: #f1f5f9; color: #334155; }
+.level { display: inline-block; margin: 4px 0 0; margin-inline-end: 5px; padding: 1px 9px; border-radius: 7px; background: #fef3c7; color: #854d0e; font-size: 12px; font-weight: 700; }
 .job a {
   display: grid;
   place-items: center;

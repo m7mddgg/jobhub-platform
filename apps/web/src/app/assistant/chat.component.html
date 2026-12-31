@@ -35,14 +35,17 @@
                 <app-site-logo [job]="job"/>
                 <div>
                   <h3 dir="auto">{{ job.title }}</h3>
-                  <p dir="auto"><bdi>{{ job.applyUrl ? job.company : names[job.source] }}</bdi> · <strong><bdi>{{ job.salary || ('Budget not stated' | tr) }}</bdi></strong></p>
-                  @if (part.experienced) {
+                  <p dir="auto"><bdi>{{ job.applyUrl ? job.company : names[job.source] }}</bdi> · <strong><bdi>{{ words.pay(job) }}</bdi></strong></p>
+                  @if (part.experienced && !job.facts?.years) {
                     <span class="level">{{ 'For experienced people' | tr }}</span>
+                  }
+                  @for (label of words.labels(job).slice(0, 3); track label.text) {
+                    <span class="level" [class.plain]="label.tone !== 'warn'">{{ label.text }}</span>
                   }
                 </div>
               </div>
               <a [href]="job.applyUrl || job.url" target="_blank" rel="noopener noreferrer">
-                {{ 'Apply on {0}' | tr: job.applyUrl ? job.company : names[job.source] }}
+                {{ (job.facts?.signUp ? 'Register at {0}' : 'Apply on {0}') | tr: job.applyUrl ? job.company : names[job.source] }}
               </a>
             </article>
           } @else {

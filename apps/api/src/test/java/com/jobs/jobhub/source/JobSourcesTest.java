@@ -92,7 +92,7 @@ class JobSourcesTest {
         var jobs = read(new JobicySource(), JobicySource.URL, feed, MediaType.APPLICATION_JSON);
         assertEquals(1, jobs.size());
         assertEquals("Ads Rater – Thai", jobs.get(0).title());
-        assertEquals("6 USD hourly", jobs.get(0).salary());
+        assertEquals("$6/hr", jobs.get(0).salary());
         assertEquals("Review ads…", jobs.get(0).description());
         assertEquals(Instant.parse("2026-12-31T07:00:37Z"), jobs.get(0).postedAt());
     }

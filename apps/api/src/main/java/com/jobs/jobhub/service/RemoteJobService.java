@@ -1,5 +1,8 @@
 package com.jobs.jobhub.service;
 
+import com.jobs.jobhub.listing.JobReports;
+import com.jobs.jobhub.listing.JobReports.Summary;
+import com.jobs.jobhub.listing.SeenJobs;
 import com.jobs.jobhub.model.SavedJob.Source;
 import com.jobs.jobhub.source.ExternalJob;
 import com.jobs.jobhub.source.JobSource;
@@ -17,12 +20,17 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 @Service
 public class RemoteJobService {
@@ -35,16 +43,34 @@ public class RemoteJobService {
     private final RestClient client;
     private final Clock clock;
     private final List<CachedSource> sources;
+    private final History history;
+    private final Supplier<Summary> reports;
 
-    public record Feed(List<ExternalJob> jobs, Instant fetchedAt, boolean stale, List<Source> unavailable) {}
+    // reportedClosed: listings that several visitors reported as closed, with the number of reports.
+    public record Feed(List<ExternalJob> jobs, Instant fetchedAt, boolean stale, List<Source> unavailable,
+                       Map<String, Integer> reportedClosed) {
+        public Feed(List<ExternalJob> jobs, Instant fetchedAt, boolean stale, List<Source> unavailable) {
+            this(jobs, fetchedAt, stale, unavailable, Map.of());
+        }
+    }
+
+    interface History {
+        List<ExternalJob> mark(Source source, List<ExternalJob> jobs, Instant now);
+    }
 
     @Autowired
-    public RemoteJobService(List<JobSource> sources) {
-        this(sources, defaultClient(), Clock.systemUTC());
+    public RemoteJobService(List<JobSource> sources, SeenJobs seen, JobReports reports) {
+        this(sources, defaultClient(), Clock.systemUTC(), seen::mark, reports::summary);
     }
 
     RemoteJobService(List<JobSource> sources, RestClient client, Clock clock) {
+        this(sources, client, clock, (source, jobs, now) -> jobs, () -> Summary.EMPTY);
+    }
+
+    RemoteJobService(List<JobSource> sources, RestClient client, Clock clock, History history, Supplier<Summary> reports) {
         this.client = client;
+        this.history = history;
+        this.reports = reports;
         this.clock = clock;
         this.sources = sources.stream().map(CachedSource::new).toList();
     }
@@ -89,11 +115,17 @@ public class RemoteJobService {
         if (unavailable.size() == sources.size()) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "All job sources are unavailable");
         }
+        var summary = reports.get();
+        jobs.removeIf(job -> summary.hidden().contains(job.key()));
         jobs.sort(Comparator.comparing(ExternalJob::postedAt, Comparator.nullsLast(Comparator.reverseOrder())));
         // Mix the AI training platforms first, then mix them with the other websites.
         var mixed = takeTurns(takeTurns(jobs, job -> job.source() == Source.AiTrainer ? job.company() : job.source()),
                 ExternalJob::source);
-        return new Feed(mixed, now, stale, unavailable);
+        return new Feed(mixed, now, stale, unavailable, summary.closed());
+    }
+
+    public Optional<ExternalJob> find(Source source, long id) {
+        return getFeed().jobs().stream().filter(job -> job.source() == source && job.id() == id).findFirst();
     }
 
     // One listing from each group, then the second of each group, and so on.
@@ -123,7 +155,7 @@ public class RemoteJobService {
             if (now.isBefore(nextFetch)) return;
             nextFetch = now.plus(Duration.ofMinutes(15));
             try {
-                jobs = merge(origin.fetch(client), now);
+                jobs = history.mark(origin.source(), merge(origin.fetch(client), now), now);
                 fetchedAt = now;
                 failed = false;
                 nextFetch = now.plus(origin.refreshEvery());
@@ -139,8 +171,10 @@ public class RemoteJobService {
 
         private List<ExternalJob> merge(List<ExternalJob> latest, Instant now) {
             var unique = new LinkedHashMap<Long, ExternalJob>();
+            // One project with several links counts once.
+            var same = new HashSet<List<Object>>();
             latest.stream().filter(job -> job.postedAt() == null || job.postedAt().isAfter(now.minus(MAX_LISTING_AGE)))
-                    .forEach(job -> unique.putIfAbsent(job.id(), job));
+                    .filter(job -> same.add(Arrays.asList(job.fingerprint(), job.location(), job.salary()))).forEach(job -> unique.putIfAbsent(job.id(), job.checked(now)));
             if (origin.keepsRecent()) {
                 jobs.stream().filter(job -> job.postedAt() != null && job.postedAt().isAfter(now.minus(MAX_AGE)))
                         .forEach(job -> unique.putIfAbsent(job.id(), job));

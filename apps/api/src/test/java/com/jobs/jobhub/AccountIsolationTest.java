@@ -2,6 +2,7 @@ package com.jobs.jobhub;
 
 import com.jobs.jobhub.enums.JobType;
 import com.jobs.jobhub.enums.Role;
+import com.jobs.jobhub.listing.JobReports;
 import com.jobs.jobhub.model.Job;
 import com.jobs.jobhub.model.PasswordReset;
 import com.jobs.jobhub.model.PendingAccount;
@@ -72,6 +73,7 @@ class AccountIsolationTest {
     @Autowired SavedJobRepository savedJobs;
     @Autowired SentEmailRepository sentEmails;
     @Autowired EmailQuota quota;
+    @Autowired JobReports reports;
     @MockitoBean RemoteJobService remotive;
     @MockitoBean AccountMail mail;
     @MockitoBean SocialClient social;
@@ -683,6 +685,73 @@ class AccountIsolationTest {
         assertFalse(removed.at("/job/title").asString().isBlank());
         member.write("DELETE", path, null, 204);
         assertEquals(0, member.get(SAVED, 200).size());
+    }
+
+    @Test
+    void savedSearchesBelongToOneMember() throws Exception {
+        var owner = new Browser();
+        String path = "/saved-searches";
+        var form = Map.of("words", " react ", "source", "All", "egyptOnly", true, "minPay", 20, "kind", "");
+        owner.get(path, 401);
+        owner.post(path, form, 401);
+        int id = owner.join("searcher@example.org");
+        owner.post(path, form, 201);
+        long search = owner.get(path, 200).at("/0/id").longValue();
+        owner.post(path, form, 201);
+        assertEquals(1, owner.get(path, 200).size());
+        assertEquals("react", owner.get(path, 200).at("/0/words").asString());
+        owner.post(path, Map.of("words", "x".repeat(101), "source", "All", "egyptOnly", true, "minPay", 0, "kind", ""), 400);
+        owner.post(path, Map.of("words", "", "source", "All", "egyptOnly", true, "minPay", 0, "kind", "other"), 400);
+        for (int pay = 1; pay < 10; pay++) {
+            owner.post(path, Map.of("words", "", "source", "All", "egyptOnly", false, "minPay", pay, "kind", "once"), 201);
+        }
+        owner.post(path, Map.of("words", "eleventh", "source", "All", "egyptOnly", false, "minPay", 0, "kind", ""), 409);
+
+        var stranger = new Browser();
+        stranger.join("other-searcher@example.org");
+        assertEquals(0, stranger.get(path, 200).size());
+        stranger.write("PUT", path + "/" + search + "/seen", null, 404);
+        stranger.write("DELETE", path + "/" + search, null, 404);
+        owner.write("PUT", path + "/" + search + "/seen", null, 200);
+        owner.write("DELETE", path + "/" + search, null, 204);
+        assertEquals(9, owner.get(path, 200).size());
+
+        var admin = administrator("search-admin@example.org");
+        admin.write("DELETE", "/admin/members/" + id, null, 204);
+    }
+
+    @Test
+    void visitorsReportAListingOnceAndTheAdministratorDecides() throws Exception {
+        var job = new ExternalJob(Source.Jobicy, 77, "Closed role", "Studio", "contract", null, null, null, List.of(),
+                "https://jobicy.com/jobs/77", "Short", null).withFacts(null, "The whole text");
+        when(remotive.find(Source.Jobicy, 77)).thenReturn(java.util.Optional.of(job));
+        String path = "/jobs/external/Jobicy/77";
+        var guest = new Browser();
+        var details = guest.get(path, 200);
+        assertEquals("The whole text", details.get("text").asString());
+        assertTrue(details.get("job").path("text").isMissingNode());
+        guest.get("/jobs/external/Jobicy/78", 404);
+        guest.post(path + "/reports", Map.of("reason", "CLOSED"), 204);
+        guest.post(path + "/reports", Map.of("reason", "SCAM"), 429);
+        guest.post(path + "/reports", Map.of("reason", "OTHER"), 400);
+        guest.send("POST", path + "/reports", Map.of("reason", "CLOSED"), false, 403);
+        guest.get("/admin/reports", 401);
+
+        var member = new Browser();
+        int id = member.join("reports-admin@example.org");
+        member.get("/admin/reports", 403);
+        var user = users.findById(id).orElseThrow();
+        user.setRole(Role.ADMIN);
+        users.saveAndFlush(user);
+        var report = member.get("/admin/reports", 200).get(0);
+        assertEquals("Jobicy/77", report.get("id").asString());
+        assertEquals(1, report.get("closed").intValue());
+        assertEquals(0, reports.summary().closed().size());
+        member.write("PUT", "/admin/reports/Jobicy/77?hidden=true", null, 204);
+        assertEquals(Set.of("Jobicy/77"), reports.summary().hidden());
+        member.write("PUT", "/admin/reports/Jobicy/1?hidden=true", null, 404);
+        member.write("DELETE", "/admin/reports/Jobicy/77", null, 204);
+        assertEquals(0, member.get("/admin/reports", 200).size());
     }
 
     @Test

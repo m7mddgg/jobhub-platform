@@ -25,7 +25,11 @@ final class JobFinder {
 
     // Websites rarely state a level, but titles and tags such as "Expert" do.
     static boolean experienced(ExternalJob job) {
-        return EXPERIENCED.matcher(job.title() + " | " + String.join(" | ", job.tags())).find();
+        var facts = job.facts();
+        // "Native Zaza Expert" only asks for the language.
+        if (facts != null && facts.beginner() || job.title().startsWith("Native ")) return false;
+        if (facts != null && (facts.years() != null || facts.degree() != null)) return true;
+        return EXPERIENCED.matcher(job.title() + " | " + (job.facts() != null && job.facts().language() != null ? "" : String.join(" | ", job.tags()))).find();
     }
 
     static List<ExternalJob> find(List<ExternalJob> jobs, List<String> words, Kind kind, String country, boolean beginner, int limit) {
@@ -43,6 +47,7 @@ final class JobFinder {
     }
 
     static boolean openTo(ExternalJob job, String country) {
+        if (job.facts() != null && job.facts().placeNote() != null && !job.facts().placeNote().contains(country)) return false;
         String place = job.location();
         if (ELSEWHERE.matcher(job.title()).find() && !job.title().contains(country)) return false;
         return place == null || place.isBlank() || EVERYWHERE.matcher(place).find()

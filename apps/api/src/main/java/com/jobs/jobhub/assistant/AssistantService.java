@@ -193,9 +193,19 @@ public class AssistantService {
     }
 
     private static String describe(int number, ExternalJob job) {
+        var facts = job.facts();
+        String more = "";
+        if (facts != null) {
+            if (facts.paidPerTask()) more += " | paid for each accepted task, the hourly pay is only an estimate";
+            if (facts.language() != null) more += " | language: " + facts.language();
+            if (facts.once()) more += " | one-time work";
+            if (facts.weeklyHours() != null) more += " | hours a week: " + facts.weeklyHours();
+            if (facts.signUp()) more += " | the link opens a general registration";
+        }
         return "[" + number + "] " + job.title() + " | " + job.company() + " | pay: " + value(job.salary())
                 + " | type: " + value(job.jobType()) + " | experience: "
-                + (JobFinder.experienced(job) ? "for experienced people" : "not written") + " | open to: " + (job.location() == null ? "everyone" : limit(job.location(), 60))
+                + (facts != null && facts.experienceNote() != null ? "\"" + limit(facts.experienceNote(), 160) + "\""
+                : JobFinder.experienced(job) ? "for experienced people" : "not written") + more + " | open to: " + (job.location() == null ? "everyone" : limit(job.location(), 60))
                 + " | skills: " + limit(String.join(", ", job.tags()), 80)
                 + (job.description() == null ? "" : " | " + limit(job.description(), 140));
     }

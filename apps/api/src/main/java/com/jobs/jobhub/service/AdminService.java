@@ -41,6 +41,7 @@ public class AdminService {
     private final LoginSessionRepository sessions;
     private final PasswordResetRepository resets;
     private final SavedJobRepository savedJobs;
+    private final SavedSearchRepository searches;
     private final ResumeRepository resumes;
     private final ApplicationRepository applications;
     private final EmailQuota emails;
@@ -49,7 +50,7 @@ public class AdminService {
     private final AssistantQuota assistantQuota;
 
     public AdminService(UserRepository users, PendingAccountRepository pending, SocialLoginRepository socialLogins,
-                        LoginSessionRepository sessions, PasswordResetRepository resets, SavedJobRepository savedJobs,
+                        LoginSessionRepository sessions, PasswordResetRepository resets, SavedJobRepository savedJobs, SavedSearchRepository searches,
                         ResumeRepository resumes, ApplicationRepository applications, EmailQuota emails,
                         RemoteJobService jobs, AssistantService assistant, AssistantQuota assistantQuota) {
         this.users = users;
@@ -58,6 +59,7 @@ public class AdminService {
         this.sessions = sessions;
         this.resets = resets;
         this.savedJobs = savedJobs;
+        this.searches = searches;
         this.resumes = resumes;
         this.applications = applications;
         this.emails = emails;
@@ -96,6 +98,7 @@ public class AdminService {
         }
         applications.deleteForUser(id);
         savedJobs.deleteForUser(id);
+        searches.deleteForUser(id);
         resumes.deleteForUser(id);
         socialLogins.deleteForUser(id);
         resets.deleteForUser(id);

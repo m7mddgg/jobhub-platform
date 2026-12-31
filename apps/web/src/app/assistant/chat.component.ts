@@ -1,5 +1,6 @@
 import { afterNextRender, Component, effect, ElementRef, inject, Injector, output, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { JobWords } from '../jobs/job-words';
 import { SiteLogoComponent } from '../jobs/site-logo.component';
 import { Language, TranslatePipe } from '../language/language';
 import { SOURCES } from '../service/job.model';
@@ -15,6 +16,7 @@ export class ChatComponent {
   readonly chat = inject(AssistantService);
   readonly closed = output<void>();
   readonly names = SOURCES;
+  readonly words = inject(JobWords);
   readonly draft = signal('');
   readonly ideas = ['I am a beginner. Where do I start?', 'I can program and want freelance work',
     'I write and translate', 'I want AI training work from Egypt'];

@@ -99,4 +99,36 @@ CREATE TABLE dbo.saved_jobs (
     CONSTRAINT uq_saved_job_owner_source_job UNIQUE (user_id, job_source, job_id)
 );
 
+CREATE TABLE dbo.seen_jobs (
+    job_key varchar(60) PRIMARY KEY,
+    fingerprint bigint NOT NULL,
+    first_seen datetimeoffset(7) NOT NULL,
+    posted_before datetimeoffset(7)
+);
+
+CREATE TABLE dbo.job_reports (
+    job_key varchar(60) PRIMARY KEY,
+    title nvarchar(300) NOT NULL,
+    url varchar(1000) NOT NULL,
+    closed int NOT NULL,
+    wrong_link int NOT NULL,
+    wrong_details int NOT NULL,
+    scam int NOT NULL,
+    last_at datetimeoffset(7) NOT NULL,
+    hidden bit NOT NULL
+);
+
+CREATE TABLE dbo.saved_searches (
+    id bigint IDENTITY PRIMARY KEY,
+    user_id int NOT NULL REFERENCES dbo.users(id),
+    words nvarchar(100) NOT NULL,
+    source varchar(100) NOT NULL,
+    egypt_only bit NOT NULL,
+    min_pay int NOT NULL,
+    kind varchar(20) NOT NULL,
+    seen_at datetimeoffset(7) NOT NULL
+);
+
+CREATE INDEX ix_saved_searches_user ON dbo.saved_searches(user_id);
+
 COMMIT TRANSACTION;

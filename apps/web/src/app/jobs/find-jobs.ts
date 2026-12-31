@@ -6,7 +6,29 @@ const OPEN = /\begypt\b|worldwide|\bglobal\b|^(anywhere|remote)$|anywhere in the
 const ELSEWHERE = /\((?:[^()]*[^()\w])?(?:U\.?S\.?A?|UK|Canada|California|LATAM|Europe|France|Germany|Spain|Italy|Asia|India|Australia|South Africa)\b[^()]*\)/;
 
 export function openToEgypt(job: Listing): boolean {
+  // A website can accept Egypt in general while the text of one project names other countries.
+  if (job.source !== 'JobHub' && job.facts?.placeNote && !OPEN.test(job.facts.placeNote)) return false;
   return (!job.location || OPEN.test(job.location)) && !ELSEWHERE.test(job.title);
+}
+
+export type Kind = '' | 'ongoing' | 'once';
+
+// Compares the lowest number, so "$40–50" does not count as $50. Pay per task or in another currency cannot be compared.
+export function paysAtLeast(job: Listing, dollars: number): boolean {
+  if (!dollars) return true;
+  const facts = job.source === 'JobHub' ? undefined : job.facts;
+  return facts?.payUnit === 'hour' && facts.currency === 'USD' && (facts.payMin ?? 0) >= dollars;
+}
+
+// Uses the time when JobHub first had the project, because some websites hand it over hours later.
+export function arrivedAfter(job: Listing, time: number): boolean {
+  if (job.source === 'JobHub') return false;
+  const since = job.postedBefore ?? job.firstSeen ?? job.postedAt;
+  return !!since && Date.parse(since) > time;
+}
+
+export function isKind(job: Listing, kind: Kind): boolean {
+  return !kind || (kind === 'once') === !!(job.source !== 'JobHub' && job.facts?.once);
 }
 
 export interface Searchable { title: string; text: string }

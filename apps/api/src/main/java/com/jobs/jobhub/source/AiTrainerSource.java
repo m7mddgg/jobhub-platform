@@ -5,11 +5,13 @@ import com.jobs.jobhub.model.SavedJob.Source;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Pattern;
 
 // Open roles on micro1, Mercor, Turing, DataAnnotation and similar platforms.
@@ -19,9 +21,13 @@ import java.util.regex.Pattern;
 public class AiTrainerSource implements JobSource {
     static final String COUNTRY = "Egypt";
     static final String URL = "https://aitrainer.work/api/jobs.json?country=" + COUNTRY
-            + "&seen_within_days=3&limit=500&compact=1&source=jobhub";
+            + "&seen_within_days=3&limit=500&source=jobhub";
     // One busy platform should not push the others off the page.
     static final int MAX_PER_PLATFORM = 40;
+    // The website lists some jobs for Egypt although their text names other countries. A few of them stay, marked.
+    static final int MAX_ELSEWHERE = 10;
+    private static final Map<String, String> UNITS = Map.of("per_hour", "hour", "per_task", "task", "per_submission", "task",
+            "per_project", "project", "per_audio_hour", "recorded_hour");
     private static final Pattern ANYWHERE = Pattern.compile("(?i)remote|worldwide|global|anywhere|international");
 
     @JsonIgnoreProperties(ignoreUnknown = true)
@@ -29,7 +35,9 @@ public class AiTrainerSource implements JobSource {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     record Item(String id, String url, String apply_url, String title, String company, String platform, String pay_text,
-                String pay_model, String employment_type, String domain, List<String> required_skills,
+                String pay_model, String employment_type, String domain, List<String> required_skills, String description, String pay_rate_unit,
+                BigDecimal pay_min, BigDecimal pay_max, List<String> languages, String min_degree, Integer fact_weekly_hours_min,
+                Integer fact_weekly_hours_max, OffsetDateTime last_seen,
                 List<String> search_tags, List<String> geographic_restrictions, List<String> eligible_countries,
                 OffsetDateTime first_seen) {}
 
@@ -49,17 +57,43 @@ public class AiTrainerSource implements JobSource {
             var countries = countries(item);
             if (item.id() == null || title.isBlank() || company.isBlank()
                     || !(countries.isEmpty() || countries.contains(COUNTRY))
-                    || !FeedTools.safeLink(item.url(), "aitrainer.work", "/jobs/")
-                    || perPlatform.merge(company, 1, Integer::sum) > MAX_PER_PLATFORM) continue;
+                    || !FeedTools.safeLink(item.url(), "aitrainer.work", "/jobs/")) continue;
+            String apply = FeedTools.safeLink(item.apply_url()) ? item.apply_url() : null;
+            String text = item.description() == null ? "" : item.description();
+            var facts = FactReader.read(title, text, pay(item), clean(item.languages()), item.min_degree(), hours(item), apply);
+            boolean elsewhere = facts.placeNote() != null;
+            if (perPlatform.merge(company + elsewhere, 1, Integer::sum) > (elsewhere ? MAX_ELSEWHERE : MAX_PER_PLATFORM)) continue;
             var skills = clean(item.required_skills());
-            jobs.add(new ExternalJob(source(), FeedTools.idFor(item.id()), title, company,
-                    item.employment_type() != null ? item.employment_type() : item.pay_model(),
-                    countries.isEmpty() ? null : String.join(", ", countries), item.pay_text(), item.domain(),
+            var lines = FactReader.sentences(text);
+            jobs.add(new ExternalJob(source(), FeedTools.idFor(item.id()), title, company, type(item, facts),
+                    countries.isEmpty() ? null : String.join(", ", countries),
+                    facts.payMax() == null ? item.pay_text() : facts.payText(), item.domain(),
                     skills.isEmpty() ? clean(item.search_tags()) : skills, item.url(), null,
-                    item.first_seen() == null ? null : item.first_seen().toInstant(),
-                    FeedTools.safeLink(item.apply_url()) ? item.apply_url() : null));
+                    item.first_seen() == null ? null : item.first_seen().toInstant(), apply, facts,
+                    item.last_seen() == null ? null : item.last_seen().toInstant(), null, null, String.join("\n", lines)));
         }
         return jobs;
+    }
+
+    private static FactReader.Pay pay(Item item) {
+        if (item.pay_text() == null || item.pay_max() == null || item.pay_max().signum() <= 0) return null;
+        // "Up to $125" arrives as 0 to 125.
+        var min = item.pay_min() == null || item.pay_min().signum() <= 0 ? null : item.pay_min();
+        return new FactReader.Pay(min, item.pay_max(), UNITS.get(item.pay_rate_unit() == null ? "" : item.pay_rate_unit()));
+    }
+
+    private static String hours(Item item) {
+        Integer min = item.fact_weekly_hours_min(), max = item.fact_weekly_hours_max();
+        if (min == null) return max == null ? null : String.valueOf(max);
+        return max == null || max.equals(min) ? String.valueOf(min) : min + "-" + max;
+    }
+
+    private static String type(Item item, Facts facts) {
+        if (facts.paidPerTask()) return "per_task";
+        if (item.employment_type() != null) return item.employment_type();
+        // Without a pay, "hourly" is only the website's default.
+        if (facts.payUnit() == null) return item.pay_text() == null ? null : item.pay_model();
+        return "hour".equals(facts.payUnit()) ? "hourly" : "per_" + facts.payUnit();
     }
 
     // ["Remote"] is open to everyone, while ["Remote", "United States"] is not.

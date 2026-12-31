@@ -46,7 +46,7 @@ public class SecurityConfig {
 
     private BearerTokenAuthenticationToken fromCookie(HttpServletRequest request) {
         String path = request.getServletPath();
-        if (PUBLIC.contains(path) || path.startsWith("/api/auth/social/")) return null;
+        if (PUBLIC.contains(path) || path.startsWith("/api/auth/social/") || path.startsWith("/api/jobs/external/")) return null;
         Cookie cookie = WebUtils.getCookie(request, SessionService.COOKIE);
         if (cookie == null || cookie.getValue().isBlank()) return null;
         return new BearerTokenAuthenticationToken(cookie.getValue());
@@ -92,15 +92,16 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/csrf", "/api/jobs/external", "/api/auth/session",
-                                "/api/auth/social/*", "/api/auth/social/*/callback").permitAll()
+                                "/api/auth/social/*", "/api/auth/social/*/callback", "/api/jobs/external/*/*").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login",
                                 "/api/auth/forgot-password", "/api/auth/reset-password",
-                                "/api/auth/confirm-email", "/api/assistant").permitAll()
+                                "/api/auth/confirm-email", "/api/assistant", "/api/jobs/external/*/*/reports").permitAll()
                         .requestMatchers("/api/auth/logout", "/api/users/me", "/api/users/me/cv")
                             .authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/jobs", "/api/applications/me", "/api/applications/me/page")
                             .authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/saved-jobs").authenticated()
+                        .requestMatchers("/api/saved-searches", "/api/saved-searches/*", "/api/saved-searches/*/seen").authenticated()
                         .requestMatchers(HttpMethod.PUT, "/api/saved-jobs/*/*").authenticated()
                         .requestMatchers(HttpMethod.DELETE, "/api/saved-jobs/*/*").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/applications").hasRole("USER")

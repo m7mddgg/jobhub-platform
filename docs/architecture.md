@@ -28,6 +28,9 @@ All routes start with `/api`. The server resolves ownership from the signed-in s
 | `/auth/forgot-password`, `/auth/reset-password` | POST | Email a reset link, then set a new password with it |
 | `/users/me`, `/users/me/cv` | GET, PUT | Current profile and a private PDF up to 2 MiB |
 | `/jobs/external` | GET | Public feed combined from all sources |
+| `/jobs/external/{source}/{id}` | GET | One listing with its full text |
+| `/jobs/external/{source}/{id}/reports` | POST | Report a listing as closed, wrong or a scam |
+| `/saved-searches`, `/saved-searches/{id}`, `/saved-searches/{id}/seen` | GET, POST, DELETE, PUT | Current account's searches, at most 10 |
 | `/assistant` | POST | Answer a visitor's question with a text and matching listings |
 | `/jobs` | GET, POST | Signed-in listing search and administrator creation |
 | `/jobs/{id}` | PUT, PATCH, DELETE | Edit or close a listing as an administrator |
@@ -38,6 +41,7 @@ All routes start with `/api`. The server resolves ownership from the signed-in s
 | `/applications/job/{jobId}` | GET | Review a job's applicants as an administrator |
 | `/applications/{id}` | PATCH | Change an application decision as an administrator |
 | `/admin/overview` | GET | Member, email and job source numbers for an administrator |
+| `/admin/reports`, `/admin/reports/{source}/{id}` | GET, PUT, DELETE | Reported listings: hide one from the site or ignore its reports |
 | `/admin/members`, `/admin/members/{id}` | GET, DELETE | Search accounts by name or email, or delete one with all its data |
 
 ## Job assistant
@@ -56,11 +60,21 @@ Each website is one class that implements [JobSource](../apps/api/src/main/java/
 | Jobicy | Public API | 2 hours | Contracts |
 | We Work Remotely | Public RSS | 2 hours | Contracts |
 | Remotive | Public API | 6 hours | Contracts and freelance roles |
-| aitrainer.work | Public API, CC BY 4.0 | 12 hours | AI training roles open to Egypt, 40 per platform (micro1, Mercor, Turing and others) |
+| aitrainer.work | Public API, CC BY 4.0 | 12 hours | AI training roles, 40 per platform that are open to Egypt and 10 that are not |
 
 A listing disappears when its website stops returning it, or 60 days after it was posted. The websites take turns in the list, with Freelancer.com last in each round, and an open page asks for the list again every 15 minutes.
 
 Every card names its source and links to the original page. An aitrainer.work card opens the platform itself from the Apply button and keeps a link to its aitrainer.work page, which their terms require. Only add a website that offers an official feed or API and allows this use.
+
+### What a listing says about itself
+
+The websites summarize their listings, and the summary is sometimes wrong. [FactReader](../apps/api/src/main/java/com/jobs/jobhub/source/FactReader.java) reads the full text of the aitrainer.work listings with fixed rules, without an AI model: the pay and its unit (an hour of work, an hour of recorded audio, a task or a project), countries, experience, dialect, one-time work and links that only open a general registration. Each `...Note` is a sentence of the listing, which the details window shows as proof. When the text names other countries, the listing leaves the **Open to Egypt** filter.
+
+`seen_jobs` keeps the time when each listing first appeared, so the time filter and saved searches work with the arrival on JobHub. An equal listing (same website, company and title) that appeared more than 24 hours earlier marks a repost, which does not count as new. Equal listings with the same place and pay become one.
+
+A visitor can report a listing once a day, and an address can send 10 reports in an hour. Two reports of a closed listing show a warning on its card. Only an administrator can hide a listing. The database keeps counts, not who reported.
+
+Browser alerts work while JobHub is open in a tab. A tab in the background asks for the list every 30 minutes, and only when alerts are on. Alerts without an open tab would need a server that never sleeps.
 
 The projects page searches and filters in the browser, in [find-jobs.ts](../apps/web/src/app/jobs/find-jobs.ts). It hides projects whose countries leave out Egypt until the visitor turns **Open to Egypt** off. A project without countries counts as open. Search looks for whole words, so "react" does not find "reactor".
 

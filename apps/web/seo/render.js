@@ -13,7 +13,7 @@ const TEXT = {
   en: {
     // The Arabic pages open the app in Arabic.
     dir: 'ltr', app: '', other: 'العربية', search: 'Search all projects', join: 'Create a free account', signIn: 'Sign In',
-    count: 'Open now', sites: 'Websites', paid: 'With a stated budget', newest: 'Newest', apply: 'Apply on', noBudget: 'Budget not stated',
+    count: 'Open now', sites: 'Websites', paid: 'With a stated budget', newest: 'Newest', apply: 'Apply on', register: 'Register at', noBudget: 'Budget not stated',
     openTo: 'Open to', none: 'No open projects here right now. New ones arrive every day.', more: 'More fields', platforms: 'AI training platforms',
     how: 'How it works', steps: 'JobHub collects new projects from several websites and removes them when they close. You apply on the original website, and JobHub takes no fee.',
     privacy: 'Privacy', freelance: 'Freelance jobs', ai: 'AI training jobs',
@@ -27,7 +27,7 @@ const TEXT = {
   },
   ar: {
     dir: 'rtl', app: '?lang=ar', other: 'English', search: 'ابحث في كل المشاريع', join: 'اعمل حساب مجاني', signIn: 'دخول',
-    count: 'متاح دلوقتي', sites: 'المواقع', paid: 'مكتوب ميزانيتها', newest: 'الأحدث', apply: 'قدّم على', noBudget: 'الميزانية مش مكتوبة',
+    count: 'متاح دلوقتي', sites: 'المواقع', paid: 'مكتوب ميزانيتها', newest: 'الأحدث', apply: 'قدّم على', register: 'سجّل في', noBudget: 'الميزانية مش مكتوبة',
     openTo: 'متاحة لـ', none: 'مفيش مشاريع مفتوحة هنا دلوقتي. فيه جديد كل يوم.', more: 'مجالات تانية', platforms: 'منصات تدريب الذكاء الاصطناعي',
     how: 'إزاي بتشتغل', steps: 'JobHub بيجمع المشاريع الجديدة من كذا موقع ويشيلها لما تقفل. التقديم بيكون على الموقع الأصلي، وJobHub مش بياخد أي عمولة.',
     privacy: 'الخصوصية', freelance: 'وظائف فريلانس', ai: 'وظائف تدريب الذكاء الاصطناعي',
@@ -88,7 +88,7 @@ function card(job, say, lang) {
 ${job.description ? `<p lang="en" dir="auto">${esc(shorten(job.description, 220))}</p>` : ''}
 ${job.location ? `<p class="open">${say.openTo}: <bdi>${esc(shorten(job.location, 90))}</bdi></p>` : ''}
 ${skills.length ? `<p class="skills" lang="en" dir="ltr">${skills.map(skill => `<span>${esc(skill)}</span>`).join('')}</p>` : ''}
-<a class="apply" href="${esc(apply)}" target="_blank" rel="noopener">${say.apply} <bdi>${esc(site)}</bdi></a>
+<a class="apply" href="${esc(apply)}" target="_blank" rel="noopener">${job.facts?.signUp ? say.register : say.apply} <bdi>${esc(site)}</bdi></a>
 </li>`;
 }
 
@@ -166,7 +166,11 @@ ${page.jobs.some(job => job.source === 'AiTrainer') ? `<p class="credit" lang="e
   return shell({lang, path: page.path, title, description, index: page.jobs.length >= ENOUGH, body, trail});
 }
 
-export function sitemap(jobs) {
+// The AI training pages promise work that is open to Egypt, but some of it names other countries in its text.
+const open = jobs => jobs.filter(job => job.source !== 'AiTrainer' || !job.facts?.placeNote);
+
+export function sitemap(all) {
+  const jobs = open(all);
   const pages = catalogue(jobs, 'en').filter(page => page.jobs.length >= ENOUGH);
   const entry = (path, page) => `<url><loc>${SITE + path}</loc>${newestOf(page.jobs) ? `<lastmod>${newestOf(page.jobs)}</lastmod>` : ''}`
     + `<xhtml:link rel="alternate" hreflang="en" href="${SITE + page.path}"/><xhtml:link rel="alternate" hreflang="ar" href="${SITE}/ar${page.path}"/></url>`;
@@ -181,7 +185,8 @@ ${pages.flatMap(page => [entry(page.path, page), entry('/ar' + page.path, page)]
 `;
 }
 
-export function listing(path, jobs) {
+export function listing(path, all) {
+  const jobs = open(all);
   const lang = path.startsWith('/ar/') ? 'ar' : 'en';
   const pages = catalogue(jobs, lang);
   const page = pages.find(entry => entry.path === (lang === 'ar' ? path.slice(3) : path));
@@ -189,48 +194,46 @@ export function listing(path, jobs) {
 }
 
 const PRIVACY = {
-  en: ['Privacy', 'What JobHub stores about you, why, and how to have it deleted.', `<article>
+  en: ['Privacy', 'What JobHub keeps about you, why, and how to have it deleted.', `<article>
 <h1>Privacy</h1>
-<p class="lead">You can browse every project without an account. This page explains what JobHub stores if you create one.</p>
-<h2>What JobHub stores</h2>
+<p class="lead">You can browse every project without an account. This page explains what JobHub keeps if you create one.</p>
+<h2>What JobHub keeps</h2>
 <ul>
-<li>Your name and email address, the day you joined, and a scrambled (hashed) form of your password.</li>
-<li>What you choose to add: phone number, specialization, skills, experience, a CV in PDF, and the projects you save.</li>
-<li>If you sign in with Google or LinkedIn: your name, your email address and the account number they give JobHub. JobHub never sees your Google or LinkedIn password and cannot post or read anything in those accounts.</li>
+<li>Your name, your email address and the day you joined. Your password is kept in a form that nobody can read.</li>
+<li>What you choose to add: phone number, specialization, skills, experience, a CV, and the projects and searches you save.</li>
+<li>If you sign in with Google: your name and email address from your Google account. JobHub never sees your Google password and cannot read or post anything there.</li>
 </ul>
-<p>If you use the job assistant, your messages go to Groq, a company that runs artificial intelligence models, without your name or email address. JobHub does not store the messages and only counts how many arrive each day. Please do not write private details there.</p>
-<h2>Why</h2>
-<p>Only to run your account: to sign you in, show your profile and saved projects, and send the emails you ask for, such as a link for a new password. JobHub shows no ads, uses no tracking or analytics, and does not sell your data or give it to the websites that list projects.</p>
+<h2>What it is used for</h2>
+<p>Only to run your account: to sign you in, show your profile and what you saved, and send the emails you ask for. JobHub shows no ads, does not track you, and does not sell your data. Outside services that the website needs, such as sending emails, only handle your data for that purpose.</p>
+<h2>The job assistant</h2>
+<p>Your messages to the assistant go to an outside artificial intelligence service that writes the answer, without your name or email address. JobHub does not keep them. Please do not write private details there.</p>
 <h2>Cookies</h2>
-<p>JobHub uses a few cookies that keep you signed in and protect forms. They are needed for the site to work. If you choose a language, your browser remembers it on your device.</p>
-<h2>Where it is kept</h2>
-<p>The website runs on Vercel, the server on Railway and the database on Neon, in Germany. Emails are sent through Google. Fonts load from Google Fonts, which receives your IP address. Your IP address also reaches the server, which keeps it in memory for a short time to stop password guessing. These companies may keep short technical logs.</p>
+<p>JobHub uses only the cookies that keep you signed in and protect your account.</p>
 <h2>Who can see it</h2>
-<p>Other members cannot see your profile, CV or saved projects. The administrator of JobHub has a page with each member's name, email address and joining date, to help members and delete accounts on request. When you apply for a project, you leave JobHub, and the other website's own rules apply.</p>
+<p>Other members cannot see your profile, your CV or what you saved. The administrator of JobHub can see your name, email address and joining date, to help you when you ask. When you apply for a project, you leave JobHub, and the other website's own rules apply.</p>
 <h2>Deleting your data</h2>
-<p>Reply to any email that JobHub sent you and ask for your account to be deleted. Sign-ups that are never confirmed are removed after 24 hours or at the next sign-up after that.</p>
+<p>Reply to any email that JobHub sent you and ask for your account to be deleted.</p>
 <p class="credit">Last changed on 31 December 2026.</p>
 </article>`],
   ar: ['الخصوصية', 'JobHub بيحفظ إيه عنك، وليه، وإزاي تطلب مسحه.', `<article>
 <h1>الخصوصية</h1>
-<p class="lead">تقدر تشوف كل المشاريع من غير حساب. الصفحة دي بتشرح JobHub بيحفظ إيه لو عملت حساب.</p>
+<p class="lead">تقدر تشوف كل المشاريع من غير حساب. الصفحة دي بتوضّح JobHub بيحفظ إيه لو عملت حساب.</p>
 <h2>JobHub بيحفظ إيه</h2>
 <ul>
-<li>اسمك وإيميلك ويوم ما سجّلت، ونسخة مشفّرة من كلمة السر (hash) مش كلمة السر نفسها.</li>
-<li>اللي تختار تضيفه: رقم الموبايل والتخصص والمهارات والخبرة وملف CV بصيغة PDF والمشاريع اللي تحفظها.</li>
-<li>لو دخلت بحساب Google أو LinkedIn: اسمك وإيميلك ورقم الحساب اللي بيدّوه لـJobHub. JobHub مش بيشوف كلمة سر Google أو LinkedIn، ومش بيقدر يقرا أو ينشر أي حاجة في الحسابات دي.</li>
+<li>اسمك وإيميلك ويوم ما سجّلت. كلمة السر بتتحفظ بشكل محدش يقدر يقراه.</li>
+<li>اللي تختار تضيفه: رقم الموبايل والتخصص والمهارات والخبرة والـCV، والمشاريع والبحوث اللي تحفظها.</li>
+<li>لو دخلت بحساب Google: اسمك وإيميلك من حسابك. JobHub مش بيشوف كلمة سر Google، ومش بيقدر يقرا أو ينشر أي حاجة هناك.</li>
 </ul>
-<p>لو استخدمت مساعد الشغل، رسايلك بتتبعت لشركة Groq اللي بتشغّل موديلات ذكاء اصطناعي، من غير اسمك ولا إيميلك. JobHub مش بيحفظ الرسايل، وبيعد بس كام رسالة وصلت في اليوم. من فضلك ماتكتبش فيها بيانات خاصة.</p>
-<h2>ليه</h2>
-<p>عشان حسابك يشتغل بس: يدخّلك، ويعرض ملفك الشخصي ومشاريعك المحفوظة، ويبعتلك الإيميلات اللي تطلبها زي لينك كلمة سر جديدة. مفيش إعلانات ولا تتبّع ولا إحصائيات عنك، وJobHub مش بيبيع بياناتك ولا بيدّيها للمواقع اللي بتنشر المشاريع.</p>
+<h2>بيستخدمها في إيه</h2>
+<p>عشان حسابك يشتغل بس: يدخّلك، ويعرض ملفك الشخصي واللي حفظته، ويبعتلك الإيميلات اللي تطلبها. مفيش إعلانات، ومفيش تتبّع، وJobHub مش بيبيع بياناتك. الخدمات الخارجية اللي الموقع محتاجها، زي إرسال الإيميلات، بتتعامل مع بياناتك للغرض ده بس.</p>
+<h2>مساعد الشغل</h2>
+<p>رسايلك للمساعد بتروح لخدمة ذكاء اصطناعي خارجية بتكتب الرد، من غير اسمك ولا إيميلك. JobHub مش بيحفظها. من فضلك ماتكتبش فيها بيانات خاصة.</p>
 <h2>الكوكيز</h2>
-<p>JobHub بيستخدم كام ملف كوكيز بيخلّوك داخل على حسابك وبيحموا النماذج، والموقع مش بيشتغل من غيرهم. ولو اخترت لغة، المتصفح بيفتكرها على جهازك.</p>
-<h2>البيانات فين</h2>
-<p>الموقع على Vercel، والسيرفر على Railway، وقاعدة البيانات على Neon في ألمانيا. الإيميلات بتتبعت عن طريق Google. الخطوط بتتحمّل من Google Fonts، فعنوان الـIP بتاعك بيوصلها. وبيوصل كمان للسيرفر، وبيفضل في الذاكرة وقت قصير عشان نمنع تخمين كلمات السر. الشركات دي ممكن تحتفظ بسجلات تقنية لفترة قصيرة.</p>
+<p>JobHub بيستخدم بس الكوكيز اللي بتخلّيك داخل على حسابك وبتحميه.</p>
 <h2>مين بيشوفها</h2>
-<p>الأعضاء التانيين مش بيشوفوا ملفك الشخصي ولا الـCV ولا المشاريع المحفوظة. مدير JobHub عنده صفحة فيها اسم كل عضو وإيميله ويوم تسجيله، عشان يساعد الأعضاء ويمسح الحسابات لما أصحابها يطلبوا. لما تقدّم على مشروع بتخرج من JobHub، وساعتها بتطبّق قواعد الموقع التاني.</p>
+<p>الأعضاء التانيين مش بيشوفوا ملفك الشخصي ولا الـCV ولا اللي حفظته. مدير JobHub بيقدر يشوف اسمك وإيميلك ويوم تسجيلك عشان يساعدك لما تطلب. لما تقدّم على مشروع بتخرج من JobHub، وساعتها بتطبّق قواعد الموقع التاني.</p>
 <h2>مسح بياناتك</h2>
-<p>رد على أي إيميل وصلك من JobHub واطلب مسح حسابك. التسجيلات اللي ماتأكدتش بتتمسح بعد 24 ساعة أو مع أول تسجيل بعدها.</p>
+<p>رد على أي إيميل وصلك من JobHub واطلب مسح حسابك.</p>
 <p class="credit">آخر تعديل 31 ديسمبر 2026.</p>
 </article>`]
 };

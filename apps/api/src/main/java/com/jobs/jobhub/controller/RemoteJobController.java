@@ -1,19 +1,60 @@
 package com.jobs.jobhub.controller;
 
+import com.jobs.jobhub.listing.JobReport.Reason;
+import com.jobs.jobhub.listing.JobReports;
+import com.jobs.jobhub.model.SavedJob.Source;
+import com.jobs.jobhub.service.AttemptLimiter;
 import com.jobs.jobhub.service.RemoteJobService;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RestController;
+import com.jobs.jobhub.source.ExternalJob;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.time.Duration;
 
 @RestController
+@RequestMapping("/api/jobs/external")
 public class RemoteJobController {
     private final RemoteJobService service;
+    private final JobReports reports;
+    private final AttemptLimiter limiter;
 
-    public RemoteJobController(RemoteJobService service) {
+    public RemoteJobController(RemoteJobService service, JobReports reports, AttemptLimiter limiter) {
         this.service = service;
+        this.reports = reports;
+        this.limiter = limiter;
     }
 
-    @GetMapping("/api/jobs/external")
+    public record Details(ExternalJob job, String text) {}
+    public record Report(@NotNull Reason reason) {}
+
+    @GetMapping
     public RemoteJobService.Feed getExternalJobs() {
         return service.getFeed();
+    }
+
+    @GetMapping("/{source}/{id}")
+    public Details details(@PathVariable Source source, @PathVariable long id) {
+        var job = find(source, id);
+        return new Details(job, job.text() != null ? job.text() : job.description());
+    }
+
+    @PostMapping("/{source}/{id}/reports")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void report(@PathVariable Source source, @PathVariable long id, @Valid @RequestBody Report form,
+                       HttpServletRequest request) {
+        var job = find(source, id);
+        String address = String.valueOf(SessionCookies.address(request));
+        limiter.use("report " + address, 10, Duration.ofHours(1));
+        // A second click on the same project does not count as a second person.
+        limiter.use("report " + address + " " + job.key(), 1, Duration.ofDays(1));
+        reports.add(job, form.reason());
+    }
+
+    private ExternalJob find(Source source, long id) {
+        return service.find(source, id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 }

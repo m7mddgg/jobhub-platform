@@ -23,7 +23,7 @@ for (const template of templates) {
   }
   // Every text that does not.
   const plain = template.replace(/<!--[\s\S]*?-->/g, '').replace(/\{\{[\s\S]*?\}\}/g, '').replace(/<[^>]*>/g, '\n')
-    .replace(/@(if|else|for|let|switch|case|defer)[^{\n]*[{;]/g, '\n');
+    .replace(/@(if|else|for|let|switch|case|defer|empty)[^{\n]*[{;]/g, '\n');
   for (const line of plain.split('\n')) {
     const text = line.trim();
     if (/[A-Za-z]{2}/.test(text) && !/^(JobHub|· Google|aitrainer\.work|\(?CC BY 4\.0\)?|&(copy|nbsp|zwnj);.*)/.test(text)) missing.add('(not translated) ' + text);
@@ -40,7 +40,9 @@ for (const [, title] of code.matchAll(/title: '([^']+)'/g)) if (!arabic.has(titl
 assert.deepEqual([...missing], [], 'Add these to src/app/language/arabic.ts');
 
 const used = templates.join('\n') + code;
-const unused = [...arabic.keys()].filter(text => !used.includes(`'${text}'`) && !/^(Freelance|Contract|Hourly|Per Task|Part Time|Full Time|Worldwide|Anywhere in the World)$/.test(text));
+// Names that only the server sends.
+const languages = read('language/arabic.ts').split('// Languages that')[1].split("'Register at")[0];
+const unused = [...arabic.keys()].filter(text => !used.includes(`'${text}'`) && !languages.includes(`'${text}':`) && !/^(Freelance|Contract|Hourly|Per Task|Per Recorded Hour|Per Project|Part Time|Full Time|Worldwide|Anywhere in the World|Bachelor|Master|PhD)$/.test(text));
 assert.deepEqual(unused, [], 'Nothing uses these any more');
 for (const [english, text] of arabic) assert.deepEqual(text.match(/\{\d\}/g), english.match(/\{\d\}/g), english);
 console.log(`Verified ${arabic.size} Arabic texts.`);

@@ -13,6 +13,8 @@ describe('AdminComponent', () => {
       {source: 'Remotive', jobs: 0, fetchedAt: null, working: false}]};
   const owner = {id: 1, name: 'Titi', email: 'titi@example.org', joined: null, social: true, admin: true};
   const member = {id: 2, name: 'Sam Ali', email: 'sam@example.org', joined: '2026-12-31T11:00:00Z', social: false, admin: false};
+  const reports = [{id: 'Jobicy/7', title: 'Designer', url: 'https://jobicy.com/jobs/7', closed: 2, wrongLink: 0, wrongDetails: 1, scam: 0,
+    lastAt: '2026-12-31T11:00:00Z', hidden: false}];
   let http: HttpTestingController;
 
   function open(total = 2) {
@@ -21,6 +23,7 @@ describe('AdminComponent', () => {
     const fixture = TestBed.createComponent(AdminComponent);
     fixture.detectChanges();
     http.expectOne(url + '/overview').flush(overview);
+    http.expectOne(url + '/reports').flush(reports);
     http.expectOne(url + '/members?search=&page=0').flush({members: [owner, member], total});
     fixture.detectChanges();
     return fixture;
@@ -36,6 +39,21 @@ describe('AdminComponent', () => {
     for (const part of ['3 / 50', 'New this week: 1', 'Jobicy', 'Projects: 100', 'Not responding', 'No update yet', 'sam@example.org']) {
       expect(text).toContain(part);
     }
+  });
+
+  it('hides and ignores reported projects', () => {
+    const fixture = open();
+    const dom: HTMLElement = fixture.nativeElement;
+    expect(dom.querySelector('.reports')!.textContent).toContain('It is closed (2), The pay or details are wrong (1)');
+    const buttons = () => dom.querySelectorAll<HTMLButtonElement>('.reports button');
+    buttons()[0].click();
+    http.expectOne({method: 'PUT', url: url + '/reports/Jobicy/7?hidden=true'}).flush(null);
+    fixture.detectChanges();
+    expect(buttons()[0].textContent).toContain('Show it again');
+    buttons()[1].click();
+    http.expectOne({method: 'DELETE', url: url + '/reports/Jobicy/7'}).flush(null);
+    fixture.detectChanges();
+    expect(dom.querySelector('.reports')!.textContent).toContain('No reports');
   });
 
   it('deletes an account only after a second click, and never an administrator', () => {
@@ -61,7 +79,7 @@ describe('AdminComponent', () => {
     http.expectOne({method: 'DELETE', url: url + '/members/2'}).flush(null, {status: 204, statusText: 'No Content'});
     fixture.detectChanges();
     expect(dom.textContent).toContain('The account sam@example.org was deleted.');
-    expect(dom.querySelectorAll('.members li').length).toBe(1);
+    expect(dom.querySelectorAll('.members:not(.reports) li').length).toBe(1);
   });
 
   it('searches after a pause, ignores an old answer and loads the next page', () => {

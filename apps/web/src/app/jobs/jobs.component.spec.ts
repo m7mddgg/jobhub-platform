@@ -23,9 +23,13 @@ describe('JobsComponent', () => {
   const session = signal<string | undefined>(undefined);
   let http: HttpTestingController;
   let signedIn: boolean;
+  let searches: object[];
+  let savedPageFeed: object | null;
 
   beforeEach(() => {
     signedIn = false;
+    searches = [];
+    savedPageFeed = feed;
     session.set(undefined);
     TestBed.configureTestingModule({
       imports: [JobsComponent],
@@ -47,7 +51,12 @@ describe('JobsComponent', () => {
     if (savedOnly) TestBed.inject(ActivatedRoute).snapshot.data = {savedOnly: true};
     const fixture = TestBed.createComponent(JobsComponent);
     fixture.detectChanges();
-    if (member && !savedOnly) http.expectOne({method: 'GET', url: base + 'saved-jobs'}).flush([]);
+    if (member && !savedOnly) {
+      http.expectOne({method: 'GET', url: base + 'saved-jobs'}).flush([]);
+      http.expectOne({method: 'GET', url: base + 'saved-searches'}).flush(searches);
+    }
+    // The saved page asks the websites which projects they still list.
+    if (savedOnly) http.expectOne(base + 'jobs/external').flush(savedPageFeed, savedPageFeed ? {} : {status: 503, statusText: 'Offline'});
     return fixture;
   }
 
@@ -180,14 +189,102 @@ describe('JobsComponent', () => {
     expect(dom.querySelector('.error-message')).toBeNull();
   });
 
-  it('expands a long description', () => {
-    const fixture = openFeed();
-    const button = fixture.nativeElement.querySelector('.show-description');
-    expect(button.getAttribute('aria-expanded')).toBe('false');
-    button.click();
+  const training = {source: 'AiTrainer', id: 5, company: 'Hashlist', title: 'Arabic reviewer', tags: ['arabic'], category: 'Languages',
+    url: 'https://aitrainer.work/jobs/hashlist/5', applyUrl: 'https://hashlist.example/signup', firstSeen: '2026-12-31T10:00:00Z',
+    facts: {payMin: 40, payMax: 50, currency: 'USD', payUnit: 'hour', language: 'Egyptian Arabic', years: 3,
+      experienceNote: 'At least 3 years of editing.', signUp: true}};
+
+  it('warns on the card about what a listing leaves unclear', () => {
+    const jobs = [training,
+      {...training, id: 6, applyUrl: undefined, facts: {payMax: 7, currency: 'USD', payUnit: 'recorded_hour', once: true, beginner: true}},
+      {...training, id: 7, facts: {payMin: 20, payMax: 30, currency: 'USD', payUnit: 'hour', paidPerTask: true}, postedBefore: '2026-11-01T00:00:00Z'}];
+    const fixture = openFeed(false, {...feed, jobs, reportedClosed: {'AiTrainer/6': 2}});
+    const cards = [...fixture.nativeElement.querySelectorAll('article')] as HTMLElement[];
+    for (const [card, parts] of [[0, ['$40–50 an hour', 'General registration', 'Egyptian Arabic', '3+ years', 'Register at Hashlist']],
+      [1, ['Up to $7 per recorded hour', 'Reported closed by 2', 'One time only', 'No experience needed']],
+      [2, ['Paid per accepted task', 'Posted before']]] as const) {
+      for (const part of parts) expect(cards[card].textContent).toContain(part);
+    }
+  });
+
+  it('compares the lowest pay, the time on JobHub and the kind of work', () => {
+    vi.useFakeTimers({now: new Date('2026-12-31T12:00:00Z'), toFake: ['Date']});
+    const facts = (payMin: number, more = {}) => ({...training.facts, payMin, ...more});
+    // Its website posted it a week ago, but JobHub only got it 20 minutes ago.
+    const late = {...training, id: 1, postedAt: '2026-12-24T12:00:00Z', firstSeen: '2026-12-31T11:40:00Z', facts: facts(50, {once: true})};
+    const jobs = [late, {...training, id: 2, facts: facts(40)}, {...late, id: 3, postedBefore: '2026-10-01T00:00:00Z', facts: facts(60)},
+      {...training, id: 4, facts: {payMin: 90, payMax: 90, currency: 'USD', payUnit: 'task'}}, freelancer];
+    const page = openFeed(false, {...feed, jobs}).componentInstance;
+    const ids = () => page.results().map(job => job.id);
+    page.change(page.minPay, 50);
+    expect(ids()).toEqual([1, 3]);
+    page.change(page.within, 1);
+    expect(ids()).toEqual([1]);
+    page.change(page.kind, 'ongoing');
+    expect(ids()).toEqual([]);
+    page.clearFilters();
+    expect(ids().length).toBe(5);
+    vi.useRealTimers();
+  });
+
+  it('shows the proof, similar projects and one-click reports in the details', () => {
+    const near = {...training, id: 8, title: 'Arabic editor'};
+    const far = {...training, id: 9, title: 'Arabic surgeon', facts: {...training.facts, payMin: 200, payMax: 300, years: 10}};
+    const fixture = openFeed(false, {...feed, jobs: [training, near, far, jobicy]});
+    const dom: HTMLElement = fixture.nativeElement;
+    dom.querySelector<HTMLButtonElement>('.show-description')!.click();
     fixture.detectChanges();
-    expect(button.getAttribute('aria-expanded')).toBe('true');
-    expect(fixture.nativeElement.querySelector('.job-description.preview')).toBeNull();
+    http.expectOne(base + 'jobs/external/AiTrainer/5').flush({job: training, text: 'The whole text.'});
+    fixture.detectChanges();
+    const window = dom.querySelector('dialog')!;
+    expect(window.querySelector('q')!.textContent).toBe('At least 3 years of editing.');
+    for (const part of ['The whole text.', 'general registration of Hashlist', 'referral code', 'Register at Hashlist']) expect(window.textContent).toContain(part);
+    expect([...window.querySelectorAll('li bdi')].map(title => title.textContent)).toEqual(['Arabic editor']);
+
+    window.querySelector<HTMLButtonElement>('.report .link')!.click();
+    fixture.detectChanges();
+    window.querySelector<HTMLButtonElement>('.reasons button')!.click();
+    const report = http.expectOne({method: 'POST', url: base + 'jobs/external/AiTrainer/5/reports'});
+    expect(report.request.body).toEqual({reason: 'CLOSED'});
+    report.flush(null, {status: 429, statusText: 'Too many'});
+    fixture.detectChanges();
+    expect(window.textContent).toContain('already reported');
+
+    window.querySelector<HTMLButtonElement>('li button')!.click();
+    fixture.detectChanges();
+    http.expectOne(base + 'jobs/external/AiTrainer/8').flush({job: near, text: null});
+    fixture.detectChanges();
+    expect(window.querySelector('h2')!.textContent).toBe('Arabic editor');
+    window.dispatchEvent(new Event('close'));
+    fixture.detectChanges();
+    expect(dom.querySelector('dialog')).toBeNull();
+  });
+
+  it('keeps searches in the account and counts what is new since the last visit', () => {
+    searches = [{id: 1, words: 'arabic', source: 'All', egyptOnly: true, minPay: 30, kind: '', seenAt: '2026-12-31T09:00:00Z'}];
+    const fixture = openFeed(true, {...feed, jobs: [training, {...training, id: 6, firstSeen: '2026-12-31T08:00:00Z'}, jobicy]});
+    const dom: HTMLElement = fixture.nativeElement;
+    const saved = dom.querySelector<HTMLButtonElement>('.search button')!;
+    expect(saved.textContent).toContain('arabic · From $30 an hour · Open to Egypt 1 new');
+    saved.click();
+    http.expectOne({method: 'PUT', url: base + 'saved-searches/1/seen'}).flush({...searches[0], seenAt: '2026-12-31T12:00:00Z'});
+    fixture.detectChanges();
+    expect(saved.textContent).not.toContain('new');
+    expect(fixture.componentInstance.results().length).toBe(2);
+
+    fixture.componentInstance.chooseSource('AiTrainer');
+    fixture.componentInstance.saveSearch();
+    const request = http.expectOne({method: 'POST', url: base + 'saved-searches'});
+    expect(request.request.body).toEqual({words: 'arabic', source: 'AiTrainer', egyptOnly: true, minPay: 30, kind: ''});
+    request.flush({}, {status: 409, statusText: 'Conflict'});
+    fixture.detectChanges();
+    expect(dom.querySelector('.searches')!.textContent).toContain('10 searches');
+    dom.querySelector<HTMLButtonElement>('.search .remove')!.click();
+    http.expectOne({method: 'DELETE', url: base + 'saved-searches/1'}).flush(null);
+    fixture.detectChanges();
+    expect(dom.querySelector('.search')).toBeNull();
+    session.set('another-member');
+    expect(fixture.componentInstance.searches.items()).toEqual([]);
   });
 
   it('saves equal IDs from two websites separately and retries a failed removal', () => {
@@ -223,6 +320,7 @@ describe('JobsComponent', () => {
     session.set('member');
     fixture.detectChanges();
     http.expectOne({method: 'GET', url: base + 'saved-jobs'}).flush([savedFreelancer]);
+    http.expectOne({method: 'GET', url: base + 'saved-searches'}).flush([]);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.bookmark').getAttribute('aria-pressed')).toBe('true');
   });
@@ -249,7 +347,45 @@ describe('JobsComponent', () => {
     vi.useRealTimers();
   });
 
-  it('opens the saved list, including older bookmarks, without loading the feed', () => {
+  it('refreshes a tab in the background only for alerts, and tells about new projects once', () => {
+    vi.useFakeTimers({now: new Date('2026-12-31T12:00:00Z')});
+    const shown: string[] = [];
+    vi.stubGlobal('Notification', Object.assign(function (this: object, title: string) { shown.push(title); }, {permission: 'granted'}));
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    searches = [{id: 1, words: 'arabic', source: 'All', egyptOnly: true, minPay: 0, kind: '', seenAt: '2026-12-31T09:00:00Z'}];
+    const fixture = openFeed(true, {...feed, jobs: [training]});
+    vi.advanceTimersByTime(60 * 60_000);
+    http.expectNone(base + 'jobs/external');
+    fixture.componentInstance.searches.alerts.set(true);
+    vi.advanceTimersByTime(60_000);
+    const fresh = {...training, id: 6, title: 'Arabic writer', firstSeen: '2026-12-31T12:50:00Z'};
+    const jobs = [training, fresh, {...fresh, id: 7, title: 'Arabic again', postedBefore: '2026-10-01T00:00:00Z'}, jobicy];
+    http.expectOne(base + 'jobs/external').flush({...feed, jobs});
+    expect(shown).toEqual(['Arabic writer']);
+    vi.advanceTimersByTime(29 * 60_000);
+    http.expectNone(base + 'jobs/external');
+    vi.advanceTimersByTime(60_000);
+    http.expectOne(base + 'jobs/external').flush({...feed, jobs});
+    expect(shown.length).toBe(1);
+    fixture.destroy();
+    hidden.mockRestore();
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it('says when a website does not list a saved project any more, unless that website is down', () => {
+    savedPageFeed = {...feed, jobs: [jobicy]};
+    const fixture = openPage(true, true);
+    http.expectOne(base + 'saved-jobs').flush([savedFreelancer]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.gone').textContent).toContain('Not in the latest update of Freelancer.com');
+    fixture.componentInstance.unavailable.set(['Freelancer']);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.gone')).toBeNull();
+  });
+
+  it('opens the saved list, including older bookmarks, when the websites do not answer', () => {
+    savedPageFeed = null;
     const fixture = openPage(true, true);
     const dom = fixture.nativeElement;
     expect(dom.textContent).toContain('Loading saved projects');

@@ -1,0 +1,114 @@
+<dialog #dialog aria-labelledby="details-title" (close)="closed.emit()" (click)="outside($event)">
+  <div class="window">
+    <header>
+      <app-site-logo [job]="job()"/>
+      <div class="heading">
+        <h2 id="details-title" dir="auto">{{ job().title }}</h2>
+        <p dir="auto"><bdi>{{ job().company }}</bdi> · <a [href]="job().url" target="_blank" rel="noopener noreferrer">{{ names[job().source] }}</a></p>
+      </div>
+      <button type="button" class="close" [attr.aria-label]="'Close' | tr" (click)="dialog.close()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </header>
+
+    @if (gone()) {
+      <p class="warning">{{ 'It is not in the latest update of {0}, so it may be closed. Check the original page before you apply.' | tr: names[job().source] }}</p>
+    }
+    @if (closedReports()) {
+      <p class="warning">{{ 'Visitors who reported that it is closed: {0}' | tr: closedReports() }}</p>
+    }
+
+    <dl>
+      <div>
+        <dt>{{ 'Pay' | tr }}</dt>
+        <dd><strong>{{ words.pay(job()) }}</strong>
+          @if (facts().paidPerTask) { <span class="note">{{ 'The money is paid for each accepted task. The hourly number is an estimate.' | tr }}</span> }
+          @if (facts().payNote; as quote) { <q dir="ltr" lang="en">{{ quote }}</q> }
+        </dd>
+      </div>
+      <div>
+        <dt>{{ 'Who can take part' | tr }}</dt>
+        <dd>
+          @if (facts().placeNote; as quote) {
+            <span class="note alert">{{ 'The listing names other countries:' | tr }}</span><q dir="ltr" lang="en">{{ quote }}</q>
+          } @else {
+            <bdi>{{ job().location ? (job().location! | tr) : ('No country is named in the listing.' | tr) }}</bdi>
+          }
+        </dd>
+      </div>
+      <div>
+        <dt>{{ 'Experience' | tr }}</dt>
+        <dd>
+          @if (facts().experienceNote; as quote) {
+            <q dir="ltr" lang="en">{{ quote }}</q>
+          } @else {
+            {{ 'Not written here. Check the original page.' | tr }}
+          }
+          @if (facts().degree) { <span class="note">{{ 'Degree: {0}' | tr: (degree() | tr) }}</span> }
+        </dd>
+      </div>
+      @if (facts().language; as name) {
+        <div>
+          <dt>{{ 'Language' | tr }}</dt>
+          <dd>{{ words.languageName(name) }} @if (facts().languageNote; as quote) { <q dir="ltr" lang="en">{{ quote }}</q> }</dd>
+        </div>
+      }
+      @if (facts().once) {
+        <div><dt>{{ 'Kind of work' | tr }}</dt><dd>{{ 'One time only, not ongoing work' | tr }}</dd></div>
+      }
+      @if (facts().weeklyHours; as hours) {
+        <div><dt>{{ 'Hours a week' | tr }}</dt><dd><span><bdi dir="ltr">{{ hours }}</bdi></span></dd></div>
+      }
+      <div>
+        <dt>{{ 'Dates' | tr }}</dt>
+        <dd class="dates">
+          @if (job().postedAt; as time) { <span>{{ 'On the website: {0}' | tr: date(time) }}</span> }
+          @if (job().firstSeen; as time) { <span>{{ 'On JobHub: {0}' | tr: date(time) }}</span> }
+          @if (job().postedBefore; as time) { <span class="alert">{{ 'The same project was posted before: {0}' | tr: date(time) }}</span> }
+          @if (job().checkedAt && !gone()) { <span>{{ 'Still listed at the last check: {0}' | tr: date(job().checkedAt!) }}</span> }
+        </dd>
+      </div>
+    </dl>
+
+    @if (text(); as whole) {
+      <h3>{{ 'The whole listing' | tr }}</h3>
+      <p class="text" [dir]="direction(whole)">{{ whole }}</p>
+    }
+
+    @if (similar().length) {
+      <h3>{{ 'Similar projects' | tr }}</h3>
+      <ul>
+        @for (other of similar(); track other.source + other.id) {
+          <li><button type="button" (click)="chosen.emit(other)"><bdi>{{ other.title }}</bdi><small>{{ words.pay(other) }}</small></button></li>
+        }
+      </ul>
+    }
+
+    <div class="report">
+      @if (report()) {
+        <p role="status">{{ report() | tr }}</p>
+      } @else if (reporting()) {
+        <p>{{ 'What is wrong with this project?' | tr }}</p>
+        <div class="reasons">
+          @for (reason of reasons; track reason[0]) {
+            <button type="button" (click)="send(reason[0])">{{ reason[1] | tr }}</button>
+          }
+        </div>
+      } @else {
+        <button type="button" class="link" (click)="reporting.set(true)">{{ 'Report a problem with this project' | tr }}</button>
+      }
+      @if (job().source === 'AiTrainer') {
+        <p class="small">{{ 'The link can carry a referral code of aitrainer.work. JobHub earns nothing from it and does not sort by it.' | tr }}</p>
+      }
+    </div>
+  </div>
+
+  <footer>
+    @if (facts().signUp) {
+      <p>{{ 'This link opens the general registration of {0}, not this project. Look for the project after you sign in.' | tr: site() }}</p>
+    }
+    <a class="apply" [href]="job().applyUrl || job().url" target="_blank" rel="noopener noreferrer">
+      {{ (facts().signUp ? 'Register at {0}' : 'Apply on {0}') | tr: site() }}
+    </a>
+  </footer>
+</dialog>

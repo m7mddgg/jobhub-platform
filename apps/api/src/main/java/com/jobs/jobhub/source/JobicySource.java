@@ -10,7 +10,6 @@ import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Stream;
 
 @Component
 public class JobicySource implements JobSource {
@@ -37,21 +36,27 @@ public class JobicySource implements JobSource {
             if (item.id() <= 0 || title.isBlank() || company.isBlank()
                     || !FeedTools.safeLink(item.url(), "jobicy.com", "/jobs/")) continue;
             var fields = item.jobIndustry() == null ? List.<String>of() : FeedTools.clean(item.jobIndustry().stream());
+            var pay = pay(item);
             jobs.add(new ExternalJob(source(), item.id(), title, company, "contract",
-                    FeedTools.plainText(item.jobGeo()), salary(item), fields.isEmpty() ? null : fields.get(0),
+                    FeedTools.plainText(item.jobGeo()), pay == null ? null : pay.payText(), fields.isEmpty() ? null : fields.get(0),
                     fields, item.url(), FeedTools.plainText(item.jobExcerpt()),
-                    item.pubDate() == null ? null : item.pubDate().toInstant()));
+                    item.pubDate() == null ? null : item.pubDate().toInstant()).withFacts(pay, null));
         }
         return jobs;
     }
 
-    private static String salary(Item item) {
+    private static Facts pay(Item item) {
         var min = item.salaryMin() != null ? item.salaryMin() : item.salaryMax();
         var max = item.salaryMax() != null ? item.salaryMax() : min;
-        if (min == null) return null;
-        String amount = min.compareTo(max) == 0 ? min.toPlainString() : min.toPlainString() + " - " + max.toPlainString();
-        return String.join(" ", FeedTools.clean(Stream.of(amount,
-                item.salaryCurrency() == null ? "" : item.salaryCurrency(),
-                item.salaryPeriod() == null ? "" : item.salaryPeriod())));
+        if (max == null) return null;
+        String period = item.salaryPeriod() == null ? "" : item.salaryPeriod().toLowerCase();
+        return Facts.ofPay(min, max, item.salaryCurrency() == null || item.salaryCurrency().isBlank() ? null : item.salaryCurrency(),
+                switch (period) {
+                    case "hourly" -> "hour";
+                    case "weekly" -> "week";
+                    case "monthly" -> "month";
+                    case "yearly", "annual", "annually" -> "year";
+                    default -> null;
+                });
     }
 }
