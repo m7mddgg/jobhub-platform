@@ -262,7 +262,7 @@
 .input-icon {
   position: absolute;
   top: 50%;
-  left: 15px;
+  inset-inline-start: 15px;
   transform: translateY(-50%);
   color: #52627b;
   pointer-events: none;
@@ -271,7 +271,7 @@
 .input-wrapper input {
   width: 100%;
   min-height: 52px;
-  padding: 14px 15px 14px 46px;
+  padding: 14px 46px;
   background: #f8fafc;
   border: 1px solid #dbe2ea;
   border-radius: 10px;
@@ -296,7 +296,8 @@
 .forgot {
   display: block;
   width: fit-content;
-  margin: 4px 0 0 auto;
+  margin-block: 4px 0;
+  margin-inline: auto 0;
   padding: 6px 0;
   color: #1d4ed8;
   font-size: 13px;

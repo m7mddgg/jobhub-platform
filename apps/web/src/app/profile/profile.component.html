@@ -4,27 +4,27 @@
 
   <header class="page-header">
 
-    <span class="eyebrow">MY ACCOUNT</span>
+    <span class="eyebrow">{{ 'MY ACCOUNT' | tr }}</span>
 
-    <h1>My Profile</h1>
+    <h1>{{ 'My Profile' | tr }}</h1>
 
     <p>
-      Manage your personal information and build your professional identity.
+      {{ 'Manage your personal information and build your professional identity.' | tr }}
     </p>
 
   </header>
 
   @if (welcome) {
     <p class="success-message welcome" role="status">
-      Your account is ready. Your name and email came from {{ welcome }}. Add your skills and CV to finish your profile.
+      {{ 'Your account is ready. Your name and email came from {0}. Add your skills and CV to finish your profile.' | tr: welcome }}
     </p>
   }
 
   @if (loading) {
-    <p role="status">Loading your profile…</p>
+    <p role="status">{{ 'Loading your profile…' | tr }}</p>
   } @else if (!profile) {
-    <p class="error-message" role="alert">{{ profileError }}</p>
-    <button type="button" class="btn btn-outline" (click)="loadProfile()">Retry</button>
+    <p class="error-message" role="alert">{{ profileError | tr }}</p>
+    <button type="button" class="btn btn-outline" (click)="loadProfile()">{{ 'Retry' | tr }}</button>
   }
 
   @if (profile; as user) {
@@ -37,14 +37,14 @@
       <div class="profile-summary">
 
         <div class="avatar" aria-hidden="true">
-          {{ (user.firstName || 'U').charAt(0) }}{{ (user.lastName || '').charAt(0) }}
+          {{ (user.firstName || 'U').charAt(0) }}&zwnj;{{ (user.lastName || '').charAt(0) }}
         </div>
 
         <div class="profile-info">
 
           <h2><bdi>{{ user.firstName }} {{ user.lastName }}</bdi></h2>
 
-          <p><bdi>{{ user.specialization || 'Add your specialization' }}</bdi></p>
+          <p><bdi>{{ user.specialization || ('Add your specialization' | tr) }}</bdi></p>
 
           <span class="profile-email">
             {{ user.email }}
@@ -53,7 +53,7 @@
         </div>
 
         <span class="profile-badge">
-          {{ user.role === 'ADMIN' ? 'Administrator' : 'JobHub Member' }}
+          {{ (user.role === 'ADMIN' ? 'Administrator' : 'JobHub Member') | tr }}
         </span>
 
       </div>
@@ -87,8 +87,8 @@
           </div>
 
           <div>
-            <h3>Personal Information</h3>
-            <p>Keep your personal details up to date.</p>
+            <h3>{{ 'Personal Information' | tr }}</h3>
+            <p>{{ 'Keep your personal details up to date.' | tr }}</p>
           </div>
 
         </div>
@@ -99,7 +99,7 @@
 
             <div class="form-group">
 
-              <label for="firstName">First Name *</label>
+              <label for="firstName">{{ 'First Name *' | tr }}</label>
 
               <input
                 id="firstName"
@@ -108,7 +108,7 @@
                 name="firstName"
                 maxlength="100"
                 [readOnly]="saving"
-                placeholder="First name"
+                [placeholder]="'First name' | tr"
                 [(ngModel)]="user.firstName"
                 required>
 
@@ -116,7 +116,7 @@
 
             <div class="form-group">
 
-              <label for="lastName">Last Name *</label>
+              <label for="lastName">{{ 'Last Name *' | tr }}</label>
 
               <input
                 id="lastName"
@@ -125,7 +125,7 @@
                 name="lastName"
                 maxlength="100"
                 [readOnly]="saving"
-                placeholder="Last name"
+                [placeholder]="'Last name' | tr"
                 [(ngModel)]="user.lastName"
                 required>
 
@@ -133,7 +133,7 @@
 
             <div class="form-group">
 
-              <label for="phone">Phone Number</label>
+              <label for="phone">{{ 'Phone Number' | tr }}</label>
 
               <input
                 id="phone"
@@ -141,14 +141,14 @@
                 name="phone"
                 maxlength="20"
                 [readOnly]="saving"
-                placeholder="Your phone number"
+                [placeholder]="'Your phone number' | tr"
                 [(ngModel)]="user.phone">
 
             </div>
 
             <div class="form-group">
 
-              <label for="specialization">Specialization</label>
+              <label for="specialization">{{ 'Specialization' | tr }}</label>
 
               <input
                 id="specialization"
@@ -157,7 +157,7 @@
                 name="specialization"
                 maxlength="150"
                 [readOnly]="saving"
-                placeholder="e.g. Backend Developer"
+                [placeholder]="'e.g. Backend Developer' | tr"
                 [(ngModel)]="user.specialization">
 
             </div>
@@ -168,9 +168,9 @@
 
           <div class="professional-header">
 
-            <h3>Professional Information</h3>
+            <h3>{{ 'Professional Information' | tr }}</h3>
 
-            <p>Highlight your skills and work experience.</p>
+            <p>{{ 'Highlight your skills and work experience.' | tr }}</p>
 
           </div>
 
@@ -178,7 +178,7 @@
 
             <div class="form-group full-width">
 
-              <label for="skills">Skills</label>
+              <label for="skills">{{ 'Skills' | tr }}</label>
 
               <textarea
                 id="skills"
@@ -186,19 +186,19 @@
                 name="skills"
                 maxlength="500"
                 [readOnly]="saving"
-                placeholder="Java, Spring Boot, Angular, SQL..."
+                [placeholder]="'Java, Spring Boot, Angular, SQL...' | tr"
                 [(ngModel)]="user.skills">
               </textarea>
 
               <small>
-                List the technical and professional skills you have.
+                {{ 'List the technical and professional skills you have.' | tr }}
               </small>
 
             </div>
 
             <div class="form-group full-width">
 
-              <label for="experience">Work Experience</label>
+              <label for="experience">{{ 'Work Experience' | tr }}</label>
 
               <textarea
                 id="experience"
@@ -206,7 +206,7 @@
                 name="experience"
                 maxlength="1000"
                 [readOnly]="saving"
-                placeholder="Tell us about your professional experience..."
+                [placeholder]="'Tell us about your professional experience...' | tr"
                 [(ngModel)]="user.experience">
               </textarea>
 
@@ -215,9 +215,9 @@
           </div>
 
           @if (profileSaved) {
-            <p class="success-message" role="status">Your changes were saved.</p>
+            <p class="success-message" role="status">{{ 'Your changes were saved.' | tr }}</p>
           } @else if (profileError) {
-            <p class="error-message" role="alert">{{ profileError }}</p>
+            <p class="error-message" role="alert">{{ profileError | tr }}</p>
           }
 
           <div class="form-actions">
@@ -238,7 +238,7 @@
 
               </svg>
 
-              {{ saving ? 'Saving…' : 'Save Changes' }}
+              {{ (saving ? 'Saving…' : 'Save Changes') | tr }}
 
             </button>
 
@@ -271,8 +271,8 @@
           </div>
 
           <div>
-            <h3>My CV</h3>
-            <p>Manage your resume.</p>
+            <h3>{{ 'My CV' | tr }}</h3>
+            <p>{{ 'Manage your resume.' | tr }}</p>
           </div>
 
         </div>
@@ -297,12 +297,12 @@
 
           </div>
 
-          <h4>Upload Your CV</h4>
+          <h4>{{ 'Upload Your CV' | tr }}</h4>
 
-          <p id="cvLimit">PDF up to 2 MB</p>
+          <p id="cvLimit">{{ 'PDF up to 2 MB' | tr }}</p>
 
           <label class="btn btn-outline file-picker">
-            {{ selectedFile ? 'Change PDF' : 'Choose PDF' }}
+            {{ (selectedFile ? 'Change PDF' : 'Choose PDF') | tr }}
             <input
               id="cvFile"
               #cvFile
@@ -320,14 +320,14 @@
             [disabled]="!selectedFile || cvBusy"
             (click)="uploadCv(cvFile)">
 
-            {{ cvBusy && cvAction === 'upload' ? 'Uploading…' : 'Upload CV' }}
+            {{ (cvBusy && cvAction === 'upload' ? 'Uploading…' : 'Upload CV') | tr }}
 
           </button>
 
           @if (cvUploaded) {
-            <p class="success-message" role="status">CV uploaded successfully.</p>
+            <p class="success-message" role="status">{{ 'CV uploaded successfully.' | tr }}</p>
           } @else if (cvAction === 'upload' && errorMessage) {
-            <p class="error-message" role="alert">{{ errorMessage }}</p>
+            <p class="error-message" role="alert">{{ errorMessage | tr }}</p>
           }
 
         </div>
@@ -352,9 +352,9 @@
 
           </div>
 
-          <h4>Download Your CV</h4>
+          <h4>{{ 'Download Your CV' | tr }}</h4>
 
-          <p>Access your previously uploaded resume.</p>
+          <p>{{ 'Access your previously uploaded resume.' | tr }}</p>
 
           <button
             type="button"
@@ -362,12 +362,12 @@
             [disabled]="cvBusy"
             (click)="downloadCv()">
 
-            {{ cvBusy && cvAction === 'download' ? 'Downloading…' : 'Download CV' }}
+            {{ (cvBusy && cvAction === 'download' ? 'Downloading…' : 'Download CV') | tr }}
 
           </button>
 
           @if (cvAction === 'download' && errorMessage) {
-            <p class="error-message" role="alert">{{ errorMessage }}</p>
+            <p class="error-message" role="alert">{{ errorMessage | tr }}</p>
           }
 
         </div>
@@ -376,13 +376,12 @@
 
         <div class="profile-tip">
 
-          <span class="tip-label">CAREER TIP</span>
+          <span class="tip-label">{{ 'CAREER TIP' | tr }}</span>
 
-          <h4>Make a great first impression.</h4>
+          <h4>{{ 'Make a great first impression.' | tr }}</h4>
 
           <p>
-            Keep your resume and professional skills updated
-            to showcase your qualifications.
+            {{ 'Keep your resume and professional skills updated to showcase your qualifications.' | tr }}
           </p>
 
         </div>
@@ -394,7 +393,7 @@
   }
 
   <footer class="profile-footer">
-    JobHub &copy; 2026 — Build your professional future.
+    JobHub &copy; 2026 — {{ 'Build your professional future.' | tr }}
   </footer>
 
 </div>

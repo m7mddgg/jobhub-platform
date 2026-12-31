@@ -100,7 +100,7 @@ export class SavedJobsService {
         if (session !== this.auth.sessionId()) return;
         const message = !remove && err.status === 404
           ? 'This listing is no longer available to save.'
-          : 'Could not ' + (remove ? 'remove' : 'save') + ' this job. Please try again.';
+          : remove ? 'Could not remove this project. Please try again.' : 'Could not save this project. Please try again.';
         this.state.update(s => ({...s, errors: new Map(s.errors).set(key, message)}));
       }
     });

@@ -2,12 +2,12 @@
   <section class="jobs-hero">
     <div class="hero-content">
       @if (savedOnly) {
-        <h1>Saved <span>Projects</span></h1>
-        <p>Only you can see this list. <a routerLink="/jobs">Browse more projects →</a></p>
+        <h1>{{ 'Saved Projects' | tr }}</h1>
+        <p>{{ 'Only you can see this list.' | tr }} <a routerLink="/jobs">{{ 'Browse more projects' | tr }}</a></p>
       } @else {
-        <h1>Freelance work, <span>one search.</span></h1>
+        <h1>{{ 'Freelance work,' | tr }} <span>{{ 'one search.' | tr }}</span></h1>
         <p>
-          New projects and contracts from several websites. You apply on the original website.
+          {{ 'New projects and contracts from several websites. You apply on the original website.' | tr }}
         </p>
       }
       <div class="filters">
@@ -16,17 +16,17 @@
                stroke-width="2" stroke-linecap="round" fill="none">
             <circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/>
           </svg>
-          <input type="search" placeholder="Project, client or skill" aria-label="Search projects"
+          <input type="search" [placeholder]="'Project, client or skill' | tr" [attr.aria-label]="'Search projects' | tr"
                  [ngModel]="query()" (ngModelChange)="search($event)">
         </div>
-        <select aria-label="Website" [ngModel]="source()" (ngModelChange)="chooseSource($event)">
-          <option value="All">All websites</option>
+        <select [attr.aria-label]="'Website' | tr" [ngModel]="source()" (ngModelChange)="chooseSource($event)">
+          <option value="All">{{ 'All websites' | tr }}</option>
           @for (item of sources; track item) {
             <option [value]="item">{{ names[item] }}</option>
           }
           @if (platforms().length) {
-            <optgroup label="AI training platforms">
-              <option value="AiTrainer">All AI training</option>
+            <optgroup [label]="'AI training platforms' | tr">
+              <option value="AiTrainer">{{ 'All AI training' | tr }}</option>
               @for (platform of platforms(); track platform) {
                 <option [value]="'AiTrainer/' + platform">{{ platform }}</option>
               }
@@ -35,7 +35,7 @@
         </select>
         @if (!savedOnly) {
           <label class="egypt">
-            <input type="checkbox" [ngModel]="egyptOnly()" (ngModelChange)="showEgyptOnly($event)"> Open to Egypt
+            <input type="checkbox" [ngModel]="egyptOnly()" (ngModelChange)="showEgyptOnly($event)"> {{ 'Open to Egypt' | tr }}
           </label>
         }
       </div>
@@ -45,38 +45,38 @@
 
   <div class="section-header">
     <div>
-      <h2>{{ savedOnly ? 'Recently saved' : 'Latest projects' }}</h2>
+      <h2>{{ (savedOnly ? 'Recently saved' : 'Latest projects') | tr }}</h2>
       @if (savedOnly && results().length) {
-        <p>Details are from the day you saved the project. Open the original page to check it is still available.</p>
+        <p>{{ 'Details are from the day you saved the project. Open the original page to check it is still available.' | tr }}</p>
       }
       @if (checkedAt(); as time) {
-        <p>Updated {{ time | date:'h:mm a' }}. New projects appear and closed ones go automatically.
-          @if (hidden()) { {{ hidden() }} for other countries {{ hidden() === 1 ? 'is' : 'are' }} hidden. }
+        <p>{{ 'Updated {0}. New projects appear and closed ones go automatically.' | tr: format(time, {hour: 'numeric', minute: '2-digit'}) }}
+          @if (hidden()) { {{ (hidden() === 1 ? '1 for other countries is hidden.' : '{0} for other countries are hidden.') | tr: hidden() }} }
         </p>
       }
     </div>
     @if (!busy() && !broken()) {
-      <span class="results-count" role="status">{{ results().length }} {{ results().length === 1 ? 'result' : 'results' }}</span>
+      <span class="results-count" role="status">{{ (results().length === 1 ? '1 result' : '{0} results') | tr: results().length }}</span>
     }
   </div>
 
   @if (busy()) {
     <p class="loading" role="status">
-      {{ savedOnly ? 'Loading saved projects…' : 'Collecting projects from all websites…' }}
-      @if (auth.checking()) { The server is waking up. This can take up to a minute. }
+      {{ (savedOnly ? 'Loading saved projects…' : 'Collecting projects from all websites…') | tr }}
+      @if (auth.checking()) { {{ 'The server is waking up. This can take up to a minute.' | tr }} }
     </p>
   }
   @if (auth.isLoggedIn() && saved.loadError()) {
-    <p class="error-message" role="alert">Could not load your saved projects.
-      <button (click)="saved.load()">Retry</button>
+    <p class="error-message" role="alert">{{ 'Could not load your saved projects.' | tr }}
+      <button (click)="saved.load()">{{ 'Retry' | tr }}</button>
     </p>
   }
   @if (failed()) {
-    <p class="error-message" role="alert">Projects are temporarily unavailable. <button (click)="loadJobs()">Retry</button></p>
+    <p class="error-message" role="alert">{{ 'Projects are temporarily unavailable.' | tr }} <button (click)="loadJobs()">{{ 'Retry' | tr }}</button></p>
   } @else if (unavailable().length) {
-    <p role="status">Not responding right now: {{ sourceNames(unavailable()) }}. Showing the other websites.</p>
+    <p role="status">{{ 'Not responding right now: {0}. Showing the other websites.' | tr: sourceNames(unavailable()) }}</p>
   } @else if (stale()) {
-    <p role="status">Some results are a few hours old because a website is not responding.</p>
+    <p role="status">{{ 'Some results are a few hours old because a website is not responding.' | tr }}</p>
   }
 
   <div class="jobs-grid">
@@ -86,8 +86,8 @@
         <header class="job-header">
           <div class="company-logo" aria-hidden="true">{{ job.company.charAt(0) | uppercase }}</div>
           <div class="job-heading">
-            <h3><bdi>{{ job.title }}</bdi></h3>
-            <p class="company">
+            <h3 dir="auto">{{ job.title }}</h3>
+            <p class="company" dir="auto">
               @if (job.source === 'JobHub' || job.source === 'AiTrainer' || job.company !== names[job.source] + ' client') {
                 <bdi>{{ job.company }}</bdi> ·
               }
@@ -101,8 +101,8 @@
           @if (auth.isLoggedIn()) {
             @let bookmarked = saved.isSaved(job);
             <button type="button" class="bookmark" [attr.aria-pressed]="bookmarked"
-                    [attr.aria-label]="bookmarked ? 'Remove ' + job.title + ' from saved projects' : 'Save ' + job.title"
-                    [title]="bookmarked ? 'Remove from saved projects' : 'Save project'"
+                    [attr.aria-label]="(bookmarked ? 'Remove {0} from saved projects' : 'Save {0}') | tr: job.title"
+                    [title]="(bookmarked ? 'Remove from saved projects' : 'Save project') | tr"
                     [disabled]="saved.loading() || saved.loadError() || saved.isPending(job)"
                     (click)="saved.toggle(job)">
               <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor"
@@ -112,16 +112,16 @@
             </button>
           }
           @if (saved.error(job); as message) {
-            <p class="error-message" role="alert">{{ message }}</p>
+            <p class="error-message" role="alert">{{ message | tr }}</p>
           }
         </header>
         <p class="job-meta">
-          <strong><bdi>{{ job.salary || 'Budget not stated' }}</bdi></strong>
+          <strong><bdi>{{ job.salary || ('Budget not stated' | tr) }}</bdi></strong>
           <span class="job-type" [class.freelance]="job.jobType?.toUpperCase() === 'FREELANCE'">
-            {{ (job.jobType || 'Not specified').split('_').join(' ') | titlecase }}
+            {{ (job.jobType || 'Not Specified').split('_').join(' ') | titlecase | tr }}
           </span>
           @if (job.source !== 'JobHub' && job.postedAt) {
-            <time [attr.datetime]="job.postedAt" [title]="job.postedAt | date:'MMM d, y, h:mm a'">{{ timeAgo(job.postedAt) }}</time>
+            <time [attr.datetime]="job.postedAt" [title]="format(job.postedAt, {dateStyle: 'medium', timeStyle: 'short'})">{{ timeAgo(job.postedAt) }}</time>
           }
         </p>
         @let open = expanded().has(id);
@@ -131,7 +131,7 @@
           <p class="job-description">{{ job.category }}</p>
         }
         @if (job.location) {
-          <p class="job-location" [title]="job.location">Open to: {{ job.location }}</p>
+          <p class="job-location" [title]="job.location"><span>{{ 'Open to:' | tr }}</span> <bdi>{{ job.location | tr }}</bdi></p>
         }
         @let tags = skills(job);
         @if (tags.length) {
@@ -143,21 +143,21 @@
         }
         <div class="card-footer">
           @if (job.savedAt) {
-            <p class="saved-date">Saved <time [attr.datetime]="job.savedAt">{{ job.savedAt | date:'MMM d, y' }}</time></p>
+            <p class="saved-date"><time [attr.datetime]="job.savedAt">{{ 'Saved {0}' | tr: format(job.savedAt, {day: 'numeric', month: 'short', year: 'numeric'}) }}</time></p>
           }
           <div class="actions">
             @if (job.description && job.description.length > 90) {
               <button type="button" class="show-description" [attr.aria-expanded]="open"
                       [attr.aria-controls]="'description-' + id" (click)="toggleDescription(id)">
-                {{ open ? 'Less' : 'More' }}
+                {{ (open ? 'Less' : 'More') | tr }}
               </button>
             }
             @if (job.source !== 'JobHub') {
               <a class="apply-button external" [href]="job.applyUrl || job.url" target="_blank" rel="noopener noreferrer">
-                Apply on {{ job.applyUrl ? job.company : names[job.source] }}
+                {{ 'Apply on {0}' | tr: job.applyUrl ? job.company : names[job.source] }}
               </a>
             } @else {
-              <p class="closed">JobHub no longer lists its own jobs.</p>
+              <p class="closed">{{ 'JobHub no longer lists its own jobs.' | tr }}</p>
             }
           </div>
         </div>
@@ -165,38 +165,38 @@
     }
   </div>
   @if (results().length > limit()) {
-    <button type="button" class="show-more" (click)="showMore()">Show more projects</button>
+    <button type="button" class="show-more" (click)="showMore()">{{ 'Show more projects' | tr }}</button>
   }
   @if (!results().length && !busy() && !broken()) {
     <div class="empty-state">
       @if (hidden()) {
-        <h3>Nothing open to Egypt here</h3>
-        <p>{{ hidden() === 1 ? '1 project matches, but it is' : hidden() + ' projects match, but they are' }} for other countries.</p>
-        <button (click)="showEgyptOnly(false)">Show {{ hidden() === 1 ? 'it' : 'them' }} anyway</button>
+        <h3>{{ 'Nothing open to Egypt here' | tr }}</h3>
+        <p>{{ (hidden() === 1 ? '1 project matches, but it is for other countries.' : '{0} projects match, but they are for other countries.') | tr: hidden() }}</p>
+        <button (click)="showEgyptOnly(false)">{{ 'Show anyway' | tr }}</button>
       } @else if (query() || source() !== 'All') {
-        <h3>No matching projects</h3>
-        <button (click)="search(''); chooseSource('All')">Clear filters</button>
+        <h3>{{ 'No matching projects' | tr }}</h3>
+        <button (click)="search(''); chooseSource('All')">{{ 'Clear filters' | tr }}</button>
       } @else if (savedOnly) {
         <svg class="empty-bookmark" width="48" height="48" viewBox="0 0 24 24" stroke="currentColor"
              fill="none" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true">
           <path d="M7 3h10a2 2 0 0 1 2 2v16l-7-4.5L5 21V5a2 2 0 0 1 2-2Z"/>
           <path d="M9 10h6m-3-3v6"/>
         </svg>
-        <h3>No saved projects yet</h3>
-        <p>Choose Save on any project to find it here.</p>
-        <a routerLink="/jobs">Browse projects →</a>
+        <h3>{{ 'No saved projects yet' | tr }}</h3>
+        <p>{{ 'Choose Save on any project to find it here.' | tr }}</p>
+        <a routerLink="/jobs">{{ 'Browse projects' | tr }}</a>
       } @else {
-        <h3>No projects yet</h3>
-        <p>Check back in a few minutes.</p>
+        <h3>{{ 'No projects yet' | tr }}</h3>
+        <p>{{ 'Check back in a few minutes.' | tr }}</p>
       }
     </div>
   }
   <footer class="jobs-footer">
     JobHub &copy; 2026
     @if (platforms().length) {
-      · AI training roles open to Egypt, from <a href="https://aitrainer.work" target="_blank" rel="noopener noreferrer">aitrainer.work</a>
+      · {{ 'AI training roles open to Egypt, from' | tr }} <a href="https://aitrainer.work" target="_blank" rel="noopener noreferrer">aitrainer.work</a>
       (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>)
     }
-    <span class="footer-links"><a href="/freelance-jobs">Browse by field</a> · <a href="/privacy">Privacy</a></span>
+    <span class="footer-links"><a [href]="'/freelance-jobs' | tr">{{ 'Browse by field' | tr }}</a> · <a [href]="'/privacy' | tr">{{ 'Privacy' | tr }}</a></span>
   </footer>
 </div>

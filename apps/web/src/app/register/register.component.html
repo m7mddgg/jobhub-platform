@@ -15,17 +15,16 @@
     <div class="brand-content">
 
       <span class="brand-badge">
-        BUILD YOUR FUTURE
+        {{ 'BUILD YOUR FUTURE' | tr }}
       </span>
 
       <h1>
-        Freelance work
-        <span>starts here.</span>
+        {{ 'Freelance work' | tr }}
+        <span>{{ 'starts here.' | tr }}</span>
       </h1>
 
       <p>
-        Join JobHub to follow new projects from several
-        websites and save the ones that match your skills.
+        {{ 'Join JobHub to follow new projects from several websites and save the ones that match your skills.' | tr }}
       </p>
 
       <div class="features">
@@ -49,8 +48,8 @@
           </span>
 
           <div>
-            <h4>Create Your Professional Profile</h4>
-            <p>Showcase your talent and experience.</p>
+            <h4>{{ 'Create Your Professional Profile' | tr }}</h4>
+            <p>{{ 'Showcase your talent and experience.' | tr }}</p>
           </div>
 
         </div>
@@ -74,8 +73,8 @@
           </span>
 
           <div>
-            <h4>Explore Freelance Projects</h4>
-            <p>Search many websites at the same time.</p>
+            <h4>{{ 'Explore Freelance Projects' | tr }}</h4>
+            <p>{{ 'Search many websites at the same time.' | tr }}</p>
           </div>
 
         </div>
@@ -99,8 +98,8 @@
           </span>
 
           <div>
-            <h4>Manage Your Resume</h4>
-            <p>Keep your professional CV up to date.</p>
+            <h4>{{ 'Manage Your Resume' | tr }}</h4>
+            <p>{{ 'Keep your professional CV up to date.' | tr }}</p>
           </div>
 
         </div>
@@ -124,8 +123,8 @@
           </span>
 
           <div>
-            <h4>Save What You Like</h4>
-            <p>Your saved projects are private to you.</p>
+            <h4>{{ 'Save What You Like' | tr }}</h4>
+            <p>{{ 'Your saved projects are private to you.' | tr }}</p>
           </div>
 
         </div>
@@ -135,7 +134,7 @@
     </div>
 
     <div class="brand-footer">
-      &copy; 2026 JobHub. All rights reserved.
+      &copy; 2026 JobHub. {{ 'All rights reserved.' | tr }}
     </div>
 
   </section>
@@ -155,29 +154,28 @@
       </div>
 
       @if (waiting) {
-        <h2>Check your email</h2>
+        <h2>{{ 'Check your email' | tr }}</h2>
         <p class="subtitle" role="status">
-          We sent a link to <strong>{{ user.email }}</strong>. Open it and enter your password to finish.
-          It works for 24 hours.
+          {{ 'We sent a link to {0}. Open it and enter your password to finish. It works for 24 hours.' | tr: user.email }}
         </p>
-        <p class="hint">Nothing after a few minutes? Look in your spam folder or send it again.</p>
+        <p class="hint">{{ 'Nothing after a few minutes? Look in your spam folder or send it again.' | tr }}</p>
         @if (errorMessage) {
-          <p class="error-message" role="alert">{{ errorMessage }}</p>
+          <p class="error-message" role="alert">{{ errorMessage | tr }}</p>
         }
         <button type="button" class="auth-button" [attr.aria-busy]="submitting" [disabled]="submitting"
-          (click)="register()">{{ submitting ? 'Sending…' : 'Send again' }}</button>
+          (click)="register()">{{ (submitting ? 'Sending…' : 'Send again') | tr }}</button>
         <button type="button" class="change-email" [disabled]="submitting"
-          (click)="waiting = false; errorMessage = ''">Use a different email</button>
+          (click)="waiting = false; errorMessage = ''">{{ 'Use a different email' | tr }}</button>
       } @else {
 
       <span class="eyebrow">
-        GET STARTED
+        {{ 'GET STARTED' | tr }}
       </span>
 
-      <h2>Create Account</h2>
+      <h2>{{ 'Create Account' | tr }}</h2>
 
       <p class="subtitle">
-        It’s free and takes less than a minute.
+        {{ 'It’s free and takes less than a minute.' | tr }}
       </p>
 
       <app-social-login [first]="true"/>
@@ -189,7 +187,7 @@
           <div class="form-group">
 
             <label for="firstName">
-              First Name
+              {{ 'First Name' | tr }}
             </label>
 
             <input
@@ -198,7 +196,7 @@
               type="text"
               name="firstName"
               maxlength="100"
-              placeholder="First name"
+              [placeholder]="'First name' | tr"
               autocomplete="given-name"
               [(ngModel)]="user.firstName"
               required>
@@ -208,7 +206,7 @@
           <div class="form-group">
 
             <label for="lastName">
-              Last Name
+              {{ 'Last Name' | tr }}
             </label>
 
             <input
@@ -217,7 +215,7 @@
               type="text"
               name="lastName"
               maxlength="100"
-              placeholder="Last name"
+              [placeholder]="'Last name' | tr"
               autocomplete="family-name"
               [(ngModel)]="user.lastName"
               required>
@@ -227,7 +225,7 @@
           <div class="form-group full-width">
 
             <label for="email">
-              Email Address
+              {{ 'Email Address' | tr }}
             </label>
 
             <input
@@ -242,7 +240,7 @@
               [(ngModel)]="user.email"
               required>
             @if (emailField.touched && emailField.invalid) {
-              <small role="alert">Enter a valid email address.</small>
+              <small role="alert">{{ 'Enter a valid email address.' | tr }}</small>
             }
 
           </div>
@@ -250,22 +248,26 @@
           <div class="form-group full-width">
 
             <label for="password">
-              Password
+              {{ 'Password' | tr }}
             </label>
 
+            <div class="password-field">
             <input
+              #passwordField
               id="password"
               type="password"
               name="password"
               minlength="8"
               aria-describedby="passwordHint"
-              placeholder="Create a password"
+              [placeholder]="'Create a password' | tr"
               autocomplete="new-password"
               [(ngModel)]="user.password"
               required>
-            <small id="passwordHint">Use at least 8 characters.</small>
+            <app-password-eye [field]="passwordField"/>
+            </div>
+            <small id="passwordHint">{{ 'Use at least 8 characters.' | tr }}</small>
             @if (passwordTooLong) {
-              <small role="alert">Please shorten your password. It exceeds the 72-byte limit.</small>
+              <small role="alert">{{ 'Please shorten your password. It exceeds the 72-byte limit.' | tr }}</small>
             }
 
           </div>
@@ -277,12 +279,12 @@
         @if (errorMessage) {
           <p class="error-message"
             role="alert">
-            {{ errorMessage }}
+            {{ errorMessage | tr }}
           </p>
         }
 
         @if (submitting && auth.checking()) {
-          <p role="status">The server is waking up. This can take up to a minute.</p>
+          <p role="status">{{ 'The server is waking up. This can take up to a minute.' | tr }}</p>
         }
 
         <!-- Register Button -->
@@ -293,9 +295,9 @@
           [attr.aria-busy]="submitting"
           [disabled]="registerForm.invalid || passwordTooLong || submitting">
 
-          {{ submitting ? 'Creating account…' : 'Create Account' }}
+          {{ (submitting ? 'Creating account…' : 'Create Account') | tr }}
 
-          <svg width="18" height="18"
+          <svg class="flip" width="18" height="18"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -308,7 +310,7 @@
 
         </button>
 
-        <p class="later">You can add your skills and CV in your profile later.</p>
+        <p class="later">{{ 'You can add your skills and CV in your profile later.' | tr }}</p>
 
       </form>
       }
@@ -317,7 +319,7 @@
 
       <div class="auth-footer">
 
-        Already have an account? <a routerLink="/login">Sign In</a> · <a href="/privacy">Privacy</a>
+        {{ 'Already have an account?' | tr }} <a routerLink="/login">{{ 'Sign In' | tr }}</a> · <a [href]="'/privacy' | tr">{{ 'Privacy' | tr }}</a>
 
       </div>
 

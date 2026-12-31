@@ -2,10 +2,12 @@ import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { TranslatePipe } from '../language/language';
+import { PasswordEyeComponent } from '../password-eye/password-eye.component';
 import { AuthService } from '../service/auth.service';
 
 @Component({
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, PasswordEyeComponent, RouterLink, TranslatePipe],
   selector: 'app-confirm',
   templateUrl: './confirm.component.html',
   styleUrls: ['../login/login.component.css', '../password/password.component.css']

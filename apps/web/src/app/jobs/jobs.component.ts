@@ -8,16 +8,16 @@ import { jobKey, SavedJobsService } from '../service/saved-jobs.service';
 import { JobService } from '../service/job.service';
 import { ExternalSource, Listing, RemoteJob, SOURCES } from '../service/job.model';
 import { AuthService } from '../service/auth.service';
+import { Language, TranslatePipe } from '../language/language';
 import { findJobs, openToEgypt } from './find-jobs';
 
 type JobCard = Listing & { savedAt?: string; unavailable?: boolean };
 
 const PAGE_SIZE = 24;
 const REFRESH_AFTER = 15 * 60_000;
-const AGO = new Intl.RelativeTimeFormat('en', {style: 'narrow'});
 
 @Component({
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, TranslatePipe],
   selector: 'app-jobs',
   templateUrl: './jobs.component.html',
   styleUrls: ['./jobs.component.css']
@@ -28,6 +28,8 @@ export class JobsComponent implements OnInit {
   readonly auth = inject(AuthService);
   readonly saved = inject(SavedJobsService);
   private readonly route = inject(ActivatedRoute).snapshot;
+  private readonly language = inject(Language);
+  private readonly ago = computed(() => new Intl.RelativeTimeFormat(this.language.locale(), {style: 'narrow'}));
   readonly savedOnly = this.route.data['savedOnly'] === true;
 
   readonly names = SOURCES;
@@ -130,9 +132,13 @@ export class JobsComponent implements OnInit {
   // For example "5m ago", "3h ago" or "2d ago".
   timeAgo(date: string): string {
     const minutes = Math.max(0, Math.round((Date.now() - Date.parse(date)) / 60_000));
-    if (minutes < 60) return AGO.format(-minutes, 'minute');
-    if (minutes < 24 * 60) return AGO.format(-Math.round(minutes / 60), 'hour');
-    return AGO.format(-Math.round(minutes / 60 / 24), 'day');
+    if (minutes < 60) return this.ago().format(-minutes, 'minute');
+    if (minutes < 24 * 60) return this.ago().format(-Math.round(minutes / 60), 'hour');
+    return this.ago().format(-Math.round(minutes / 60 / 24), 'day');
+  }
+
+  format(date: string | Date, options: Intl.DateTimeFormatOptions): string {
+    return new Intl.DateTimeFormat(this.language.locale(), options).format(new Date(date));
   }
 
   sourceNames(sources: ExternalSource[]): string {

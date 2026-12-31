@@ -56,7 +56,7 @@
 
 .hero-decoration {
   position: absolute;
-  right: -100px;
+  inset-inline-end: -100px;
   top: -120px;
   width: 450px;
   height: 450px;
@@ -187,6 +187,10 @@
   text-overflow: ellipsis;
 }
 
+/* The text keeps its own direction, so a long title loses its end and not its beginning. */
+.job-header h3, .company { text-align: left; }
+:host-context([dir=rtl]) :is(.job-header h3, .company) { text-align: right; }
+
 .job-id { color: inherit; font-weight: 600; }
 a.job-id { text-decoration: underline; text-underline-offset: 2px; }
 
@@ -258,12 +262,13 @@ a.job-id { text-decoration: underline; text-underline-offset: 2px; }
 }
 
 .job-location {
+  display: flex;
+  gap: 4px;
   color: #52627b;
   font-size: 12px;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
+.job-location bdi { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
 /* One row. Skills that do not fit are hidden instead of being cut. */
 .skills-list {
@@ -439,8 +444,8 @@ a.job-id { text-decoration: underline; text-underline-offset: 2px; }
   margin-top: 14px;
 }
 .search-field { position: relative; flex: 1; min-width: 0; }
-.search-field svg { position: absolute; top: 50%; left: 14px; transform: translateY(-50%); color: #52627b; pointer-events: none; }
-.filters select { max-width: 165px; }
+.search-field svg { position: absolute; top: 50%; inset-inline-start: 14px; transform: translateY(-50%); color: #52627b; pointer-events: none; }
+.filters select { max-width: 165px; padding-block: 0; }
 .search-field input, .filters select { height: 46px; }
 .egypt {
   display: inline-flex;

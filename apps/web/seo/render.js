@@ -10,7 +10,8 @@ const SOURCES = {Freelancer: 'Freelancer.com', Jobicy: 'Jobicy', WeWorkRemotely:
 
 const TEXT = {
   en: {
-    dir: 'ltr', other: 'العربية', search: 'Search all projects', join: 'Create a free account', signIn: 'Sign In',
+    // The Arabic pages open the app in Arabic.
+    dir: 'ltr', app: '', other: 'العربية', search: 'Search all projects', join: 'Create a free account', signIn: 'Sign In',
     count: 'Open now', sites: 'Websites', paid: 'With a stated budget', newest: 'Newest', apply: 'Apply on', noBudget: 'Budget not stated',
     openTo: 'Open to', none: 'No open projects here right now. New ones arrive every day.', more: 'More fields', platforms: 'AI training platforms',
     how: 'How it works', steps: 'JobHub collects new projects from several websites and removes them when they close. You apply on the original website, and JobHub takes no fee.',
@@ -24,7 +25,7 @@ const TEXT = {
     }
   },
   ar: {
-    dir: 'rtl', other: 'English', search: 'ابحث في كل المشاريع', join: 'اعمل حساب مجاني', signIn: 'دخول',
+    dir: 'rtl', app: '?lang=ar', other: 'English', search: 'ابحث في كل المشاريع', join: 'اعمل حساب مجاني', signIn: 'دخول',
     count: 'متاح دلوقتي', sites: 'المواقع', paid: 'مكتوب ميزانيتها', newest: 'الأحدث', apply: 'قدّم على', noBudget: 'الميزانية مش مكتوبة',
     openTo: 'متاحة لـ', none: 'مفيش مشاريع مفتوحة هنا دلوقتي. فيه جديد كل يوم.', more: 'مجالات تانية', platforms: 'منصات تدريب الذكاء الاصطناعي',
     how: 'إزاي بتشتغل', steps: 'JobHub بيجمع المشاريع الجديدة من كذا موقع ويشيلها لما تقفل. التقديم بيكون على الموقع الأصلي، وJobHub مش بياخد أي عمولة.',
@@ -90,7 +91,7 @@ ${skills.length ? `<p class="skills" lang="en" dir="ltr">${skills.map(skill => `
 </li>`;
 }
 
-function shell({lang, path, title, description, index = true, body, translated = true, trail = []}) {
+function shell({lang, path, title, description, index = true, body, trail = []}) {
   const say = TEXT[lang];
   const here = SITE + (lang === 'ar' ? '/ar' : '') + path;
   const crumbs = {'@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: trail.map(([name, item], i) =>
@@ -105,10 +106,10 @@ function shell({lang, path, title, description, index = true, body, translated =
 <title>${esc(title)} | JobHub</title>
 <meta name="description" content="${esc(description)}">
 ${index ? '' : '<meta name="robots" content="noindex">\n'}<link rel="canonical" href="${here}">
-${translated ? `<link rel="alternate" hreflang="en" href="${SITE + path}">
+<link rel="alternate" hreflang="en" href="${SITE + path}">
 <link rel="alternate" hreflang="ar" href="${SITE}/ar${path}">
 <link rel="alternate" hreflang="x-default" href="${SITE + path}">
-` : ''}<meta property="og:site_name" content="JobHub">
+<meta property="og:site_name" content="JobHub">
 <meta property="og:type" content="website">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
@@ -122,8 +123,8 @@ ${translated ? `<link rel="alternate" hreflang="en" href="${SITE + path}">
 ${trail.length ? `<script type="application/ld+json">${json(crumbs)}</script>\n` : ''}</head>
 <body>
 <header>
-<a class="brand" href="/jobs"><img src="/assets/jobhub.svg" width="34" height="34" alt="">JobHub</a>
-<nav>${translated ? `<a href="${lang === 'ar' ? path : '/ar' + path}" lang="${lang === 'ar' ? 'en' : 'ar'}">${say.other}</a>` : ''}<a href="/login">${say.signIn}</a></nav>
+<a class="brand" href="/jobs${say.app}"><img src="/assets/jobhub.svg" width="34" height="34" alt="">JobHub</a>
+<nav><a href="${lang === 'ar' ? path : '/ar' + path}" lang="${lang === 'ar' ? 'en' : 'ar'}">${say.other}</a><a href="/login${say.app}">${say.signIn}</a></nav>
 </header>
 <main>
 ${body}
@@ -131,7 +132,7 @@ ${body}
 <footer>
 <a href="${lang === 'ar' ? '/ar' : ''}/freelance-jobs">${say.freelance}</a>
 <a href="${lang === 'ar' ? '/ar' : ''}/ai-training-jobs">${say.ai}</a>
-<a href="/privacy">${say.privacy}</a>
+<a href="${lang === 'ar' ? '/ar' : ''}/privacy">${say.privacy}</a>
 <span>JobHub © ${new Date().getFullYear()}</span>
 </footer>
 </body>
@@ -155,7 +156,7 @@ function listPage(page, pages, lang) {
   const body = `<h1>${esc(title)}</h1>
 <p class="lead">${esc(description)}</p>
 <dl>${facts.map(([name, value]) => `<div><dt>${name}</dt><dd><bdi>${esc(value)}</bdi></dd></div>`).join('')}</dl>
-<p class="actions"><a class="primary" href="/jobs${page.find ? '?q=' + encodeURIComponent(page.find) : ''}">${say.search}</a><a href="/register">${say.join}</a></p>
+<p class="actions"><a class="primary" href="/jobs${say.app}${page.find ? (say.app ? '&amp;' : '?') + 'q=' + encodeURIComponent(page.find) : ''}">${say.search}</a><a href="/register${say.app}">${say.join}</a></p>
 ${page.jobs.length ? `<ul class="cards">${page.jobs.slice(0, MAX_CARDS).map(job => card(job, say, lang)).join('\n')}</ul>` : `<p>${say.none}</p>`}
 <section><h2>${say.more}</h2><p class="topics">${links(pages.filter(other => other.name && !other.ai))}</p></section>
 <section><h2>${say.platforms}</h2><p class="topics">${links(pages.filter(other => other.platform))}</p></section>
@@ -173,6 +174,7 @@ export function sitemap(jobs) {
 <url><loc>${SITE}/</loc></url>
 <url><loc>${SITE}/jobs</loc></url>
 <url><loc>${SITE}/privacy</loc></url>
+<url><loc>${SITE}/ar/privacy</loc></url>
 ${pages.flatMap(page => [entry(page.path, page), entry('/ar' + page.path, page)]).join('\n')}
 </urlset>
 `;
@@ -185,8 +187,8 @@ export function listing(path, jobs) {
   return page ? listPage(page, pages, lang) : null;
 }
 
-export function privacy() {
-  return shell({lang: 'en', path: '/privacy', translated: false, title: 'Privacy', description: 'What JobHub stores about you, why, and how to have it deleted.', body: `<article>
+const PRIVACY = {
+  en: ['Privacy', 'What JobHub stores about you, why, and how to have it deleted.', `<article>
 <h1>Privacy</h1>
 <p class="lead">You can browse every project without an account. This page explains what JobHub stores if you create one.</p>
 <h2>What JobHub stores</h2>
@@ -198,7 +200,7 @@ export function privacy() {
 <h2>Why</h2>
 <p>Only to run your account: to sign you in, show your profile and saved projects, and send the emails you ask for, such as a link for a new password. JobHub shows no ads, uses no tracking or analytics, and does not sell your data or give it to the websites that list projects.</p>
 <h2>Cookies</h2>
-<p>JobHub uses a few cookies that keep you signed in and protect forms. They are needed for the site to work.</p>
+<p>JobHub uses a few cookies that keep you signed in and protect forms. They are needed for the site to work. If you choose a language, your browser remembers it on your device.</p>
 <h2>Where it is kept</h2>
 <p>The website runs on Vercel, the server on Railway and the database on Neon, in Germany. Emails are sent through Google. Fonts load from Google Fonts, which receives your IP address. Your IP address also reaches the server, which keeps it in memory for a short time to stop password guessing. These companies may keep short technical logs.</p>
 <h2>Who can see it</h2>
@@ -206,5 +208,31 @@ export function privacy() {
 <h2>Deleting your data</h2>
 <p>Reply to any email that JobHub sent you and ask for your account to be deleted. Sign-ups that are never confirmed are removed after 24 hours or at the next sign-up after that.</p>
 <p class="credit">Last changed on 31 December 2026.</p>
-</article>`});
+</article>`],
+  ar: ['الخصوصية', 'JobHub بيحفظ إيه عنك، وليه، وإزاي تطلب مسحه.', `<article>
+<h1>الخصوصية</h1>
+<p class="lead">تقدر تشوف كل المشاريع من غير حساب. الصفحة دي بتشرح JobHub بيحفظ إيه لو عملت حساب.</p>
+<h2>JobHub بيحفظ إيه</h2>
+<ul>
+<li>اسمك وإيميلك، ونسخة مشفّرة من كلمة السر (hash) مش كلمة السر نفسها.</li>
+<li>اللي تختار تضيفه: رقم الموبايل والتخصص والمهارات والخبرة وملف CV بصيغة PDF والمشاريع اللي تحفظها.</li>
+<li>لو دخلت بحساب Google أو LinkedIn: اسمك وإيميلك ورقم الحساب اللي بيدّوه لـJobHub. JobHub مش بيشوف كلمة سر Google أو LinkedIn، ومش بيقدر يقرا أو ينشر أي حاجة في الحسابات دي.</li>
+</ul>
+<h2>ليه</h2>
+<p>عشان حسابك يشتغل بس: يدخّلك، ويعرض بروفايلك ومشاريعك المحفوظة، ويبعتلك الإيميلات اللي تطلبها زي لينك كلمة سر جديدة. مفيش إعلانات ولا تتبّع ولا إحصائيات عنك، وJobHub مش بيبيع بياناتك ولا بيدّيها للمواقع اللي بتنشر المشاريع.</p>
+<h2>الكوكيز</h2>
+<p>JobHub بيستخدم كام ملف كوكيز بيخلّوك داخل على حسابك وبيحموا النماذج، والموقع مش بيشتغل من غيرهم. ولو اخترت لغة، المتصفح بيفتكرها على جهازك.</p>
+<h2>البيانات فين</h2>
+<p>الموقع على Vercel، والسيرفر على Railway، وقاعدة البيانات على Neon في ألمانيا. الإيميلات بتتبعت عن طريق Google. الخطوط بتتحمّل من Google Fonts، فعنوان الـIP بتاعك بيوصلها. وبيوصل كمان للسيرفر، وبيفضل في الذاكرة وقت قصير عشان نمنع تخمين كلمات السر. الشركات دي ممكن تحتفظ بسجلات تقنية لفترة قصيرة.</p>
+<h2>مين بيشوفها</h2>
+<p>الأعضاء التانيين مش بيشوفوا بروفايلك ولا الـCV ولا المشاريع المحفوظة. لما تقدّم على مشروع بتخرج من JobHub، وساعتها بتطبّق قواعد الموقع التاني.</p>
+<h2>مسح بياناتك</h2>
+<p>رد على أي إيميل وصلك من JobHub واطلب مسح حسابك. التسجيلات اللي ماتأكدتش بتتمسح بعد 24 ساعة أو مع أول تسجيل بعدها.</p>
+<p class="credit">آخر تعديل 31 ديسمبر 2026.</p>
+</article>`]
+};
+
+export function privacy(lang) {
+  const [title, description, body] = PRIVACY[lang];
+  return shell({lang, path: '/privacy', title, description, body});
 }

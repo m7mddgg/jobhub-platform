@@ -1,7 +1,7 @@
 @if (authService.isLoggedIn()) {
-  <nav class="main-navbar" aria-label="Main">
+  <nav class="main-navbar" [attr.aria-label]="'Main' | tr">
     <div class="navbar-container">
-      <a routerLink="/jobs" class="brand">
+      <a routerLink="/jobs" class="brand" aria-label="JobHub">
         <span class="brand-icon" aria-hidden="true">J</span>
         <span>JobHub</span>
       </a>
@@ -12,71 +12,79 @@
             <rect x="3" y="7" width="18" height="14" rx="2"/>
             <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12q9 4 18 0M12 13v3"/>
           </svg>
-          <span>Projects</span>
+          <span>{{ 'Projects' | tr }}</span>
         </a>
-        <a routerLink="/saved-jobs" routerLinkActive="active" ariaCurrentWhenActive="page" aria-label="Saved Projects">
+        <a routerLink="/saved-jobs" routerLinkActive="active" ariaCurrentWhenActive="page" [attr.aria-label]="'Saved Projects' | tr">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M7 3h10a2 2 0 0 1 2 2v16l-7-4.5L5 21V5a2 2 0 0 1 2-2Z"/>
           </svg>
-          <span>Saved<span class="full-label"> Projects</span></span>
+          <span class="full-label">{{ 'Saved Projects' | tr }}</span><span class="short-label">{{ 'Saved' | tr }}</span>
         </a>
-        <a routerLink="/profile" routerLinkActive="active" ariaCurrentWhenActive="page" aria-label="My Profile">
+        <a routerLink="/profile" routerLinkActive="active" ariaCurrentWhenActive="page" [attr.aria-label]="'My Profile' | tr">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="12" cy="7.5" r="4"/>
             <path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>
           </svg>
-          <span><span class="full-label">My </span>Profile</span>
+          <span class="full-label">{{ 'My Profile' | tr }}</span><span class="short-label">{{ 'Profile' | tr }}</span>
         </a>
         @if (authService.isAdmin()) {
-          <a routerLink="/admin" routerLinkActive="active" ariaCurrentWhenActive="page" aria-label="Admin Dashboard">
+          <a routerLink="/admin" routerLinkActive="active" ariaCurrentWhenActive="page" [attr.aria-label]="'Admin Dashboard' | tr">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <rect x="3" y="3" width="7" height="7" rx="1.5"/>
               <rect x="14" y="3" width="7" height="7" rx="1.5"/>
               <rect x="3" y="14" width="7" height="7" rx="1.5"/>
               <rect x="14" y="14" width="7" height="7" rx="1.5"/>
             </svg>
-            <span>Admin<span class="full-label"> Dashboard</span></span>
+            <span class="full-label">{{ 'Admin Dashboard' | tr }}</span><span class="short-label">{{ 'Admin' | tr }}</span>
           </a>
         }
       </div>
+      <div class="nav-end">
+      <app-language-button/>
       <button type="button" class="logout-button" [disabled]="loggingOut"
               [attr.aria-busy]="loggingOut" (click)="logout()">
         @if (loggingOut) {
           <span class="spinner" aria-hidden="true"></span>
-          <span>Signing out…</span>
+          <span>{{ 'Signing out…' | tr }}</span>
         } @else {
-          <svg viewBox="0 0 24 24" aria-hidden="true">
+          <svg class="flip" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5m6-13 5 5-5 5M9 12h12"/>
           </svg>
-          <span>Sign Out</span>
+          <span>{{ 'Sign Out' | tr }}</span>
         }
       </button>
+      </div>
     </div>
     @if (logoutError) {
-      <p role="alert" class="error-message">Couldn’t sign out. Check your connection and try again.</p>
+      <p role="alert" class="error-message">{{ 'Couldn’t sign out. Check your connection and try again.' | tr }}</p>
     }
   </nav>
 } @else if (browsing) {
   <header class="main-navbar">
     <div class="navbar-container guest">
-      <a routerLink="/jobs" class="brand">
+      <a routerLink="/jobs" class="brand" aria-label="JobHub">
         <span class="brand-icon" aria-hidden="true">J</span>
         <span>JobHub</span>
       </a>
+      <div class="nav-end">
+      <app-language-button/>
       <div class="guest-links" [class.checking]="authService.checking()">
-        <a routerLink="/login">Sign In</a>
-        <a routerLink="/register" class="join">Create Account</a>
+        <a routerLink="/login">{{ 'Sign In' | tr }}</a>
+        <a routerLink="/register" class="join">{{ 'Create Account' | tr }}</a>
+      </div>
       </div>
     </div>
   </header>
+} @else {
+  <app-language-button class="corner"/>
 }
 
 <main class="page-container">
   @if (opening) {
     <section class="opening" role="status">
       <img src="assets/jobhub.svg" width="50" height="50" alt="">
-      <strong>Opening JobHub…</strong>
-      <span>The first visit after a break can take about a minute.</span>
+      <strong>{{ 'Opening JobHub…' | tr }}</strong>
+      <span>{{ 'The first visit after a break can take about a minute.' | tr }}</span>
     </section>
   }
   <router-outlet (activate)="opening = false"></router-outlet>

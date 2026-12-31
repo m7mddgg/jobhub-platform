@@ -1,4 +1,3 @@
-import { CommonModule } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -11,8 +10,7 @@ describe('ApplicationsComponent', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      declarations: [ApplicationsComponent],
-      imports: [CommonModule, RouterModule],
+      imports: [ApplicationsComponent],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])]
     });
     http = TestBed.inject(HttpTestingController);

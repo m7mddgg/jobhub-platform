@@ -1,10 +1,12 @@
+import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
 import { ApplicationService, HistoryItem } from '../service/application.service';
 
 @Component({
-  standalone: false,
+  imports: [CommonModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-applications',
   templateUrl: './applications.component.html',

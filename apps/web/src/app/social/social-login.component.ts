@@ -1,5 +1,6 @@
 import { Component, inject, Input, signal } from '@angular/core';
 import { AuthService } from '../service/auth.service';
+import { TranslatePipe } from '../language/language';
 import { API } from '../service/api';
 
 const PROVIDERS = {google: 'Google', linkedin: 'LinkedIn'} as const;
@@ -8,21 +9,22 @@ const PROVIDERS = {google: 'Google', linkedin: 'LinkedIn'} as const;
 export const SIGN_IN_WITH: (keyof typeof PROVIDERS)[] = ['google'];
 
 @Component({
+  imports: [TranslatePipe],
   selector: 'app-social-login',
   template: `
     @if (providers.length) {
       <div class="social" [class.first]="first">
-        <p class="or">{{ first ? 'or fill in the form' : 'or' }}</p>
+        <p class="or">{{ (first ? 'or fill in the form' : 'or') | tr }}</p>
         <div class="buttons">
           @for (provider of providers; track provider) {
             <a [href]="address + provider" [attr.aria-busy]="opening() === provider" (click)="opening.set(provider)">
               <img [src]="'assets/' + provider + '.svg'" width="20" height="20" alt="">
-              {{ opening() === provider ? 'Opening ' + names[provider] + '…' : 'Continue with ' + names[provider] }}
+              {{ (opening() === provider ? 'Opening {0}…' : 'Continue with {0}') | tr: names[provider] }}
             </a>
           }
         </div>
         @if (opening() && auth.checking()) {
-          <p class="wait" role="status">The server is waking up. This can take up to a minute.</p>
+          <p class="wait" role="status">{{ 'The server is waking up. This can take up to a minute.' | tr }}</p>
         }
       </div>
     }

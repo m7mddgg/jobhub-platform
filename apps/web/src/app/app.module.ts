@@ -5,28 +5,32 @@ import { AppRoutingModule } from './app-routing.module';
 import { AppComponent } from './app.component';
 import { LoginComponent } from './login/login.component';
 import { RegisterComponent } from './register/register.component';
-import { ProfileComponent } from './profile/profile.component';
-import { ApplicationsComponent } from './applications/applications.component';
 import { provideHttpClient, withInterceptorsFromDi, HTTP_INTERCEPTORS } from '@angular/common/http';
 import { AuthInterceptor } from './interceptors/auth.interceptor';
 import { FormsModule } from '@angular/forms';
+import { TitleStrategy } from '@angular/router';
+import { LanguageButtonComponent } from './language/language-button.component';
+import { PageTitle, TranslatePipe } from './language/language';
+import { PasswordEyeComponent } from './password-eye/password-eye.component';
 import { SocialLoginComponent } from './social/social-login.component';
 
 @NgModule({
   declarations: [
     AppComponent,
     LoginComponent,
-    RegisterComponent,
-    ProfileComponent,
-    ApplicationsComponent
+    RegisterComponent
   ],
   imports: [
     BrowserModule,
     AppRoutingModule,
     FormsModule,
-    SocialLoginComponent
+    SocialLoginComponent,
+    LanguageButtonComponent,
+    PasswordEyeComponent,
+    TranslatePipe
   ],
   providers: [
+    { provide: TitleStrategy, useClass: PageTitle },
     provideZoneChangeDetection(),
     provideHttpClient(withInterceptorsFromDi()),
     {

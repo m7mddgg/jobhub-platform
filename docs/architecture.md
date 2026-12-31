@@ -54,6 +54,10 @@ Every card names its source and links to the original page. An aitrainer.work ca
 
 The projects page searches and filters in the browser, in [find-jobs.ts](../apps/web/src/app/jobs/find-jobs.ts). It hides projects whose countries leave out Egypt until the visitor clears **Open to Egypt**. A project without countries counts as open. Search looks for whole words, so "react" does not find "reactor".
 
+## Languages
+
+The app is in English and Egyptian Arabic. [language.ts](../apps/web/src/app/language/language.ts) picks the language from a `?lang=ar` link, the visitor's last choice or the browser, and sets the page direction. The English text is the key of its Arabic version in [arabic.ts](../apps/web/src/app/language/arabic.ts). `npm run check:text` fails when a page has a text without one. Projects stay in the language of their website. Emails, `/applications` and `/admin` are in English.
+
 ## Pages for search engines
 
 The Angular app needs JavaScript and a running API, so a Vercel function serves plain pages for each field and AI training platform. They list projects from all sources with links to the original page. There is no page per job and no job markup for Google Jobs: the feeds hold only a summary, Remotive forbids sending its jobs to Google Jobs, and copied job pages count as spam. A page with fewer than three projects asks search engines to skip it.

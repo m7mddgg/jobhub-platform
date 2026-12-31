@@ -53,7 +53,7 @@
       "continue": true
     },
     {
-      "src": "/(sitemap\\.xml|privacy|(?:ar/)?(?:freelance-jobs|ai-training-jobs)(?:/[a-z0-9-]+)?)",
+      "src": "/(sitemap\\.xml|(?:ar/)?(?:privacy|(?:freelance-jobs|ai-training-jobs)(?:/[a-z0-9-]+)?))",
       "dest": "/api/page?path=$1"
     },
     {

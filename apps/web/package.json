@@ -7,6 +7,7 @@
     "start": "ng serve",
     "build": "ng build",
     "check:routes": "node check-routes.mjs",
+    "check:text": "node check-text.mjs",
     "watch": "ng build --watch --configuration development",
     "test": "ng test"
   },

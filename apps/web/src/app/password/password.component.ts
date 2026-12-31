@@ -3,11 +3,13 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { TranslatePipe } from '../language/language';
+import { PasswordEyeComponent } from '../password-eye/password-eye.component';
 import { AuthService } from '../service/auth.service';
 
 // One page for both steps: ask for the email, then choose a new password from the emailed link.
 @Component({
-  imports: [FormsModule, NgTemplateOutlet, RouterLink],
+  imports: [FormsModule, NgTemplateOutlet, PasswordEyeComponent, RouterLink, TranslatePipe],
   selector: 'app-password',
   templateUrl: './password.component.html',
   styleUrls: ['../login/login.component.css', './password.component.css']
@@ -24,7 +26,6 @@ export class PasswordComponent {
 
   readonly email = signal<string>(history.state?.email ?? '');
   readonly password = signal('');
-  readonly visible = signal(false);
   readonly sending = signal(false);
   readonly sent = signal(false);
   readonly badLink = signal(this.choosing && !this.token);

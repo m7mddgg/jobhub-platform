@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Cairo:wght@400;500;600;700;800&display=swap');
 
 :root {
   --primary: #2563eb;
@@ -49,6 +49,18 @@ body {
   line-height: 1.6;
   min-height: 100vh;
 }
+
+/* Arabic letters join, so extra or negative spacing would break the words. */
+[dir=rtl] body { font-family: 'Cairo', 'Inter', sans-serif; }
+[dir=rtl] body * { letter-spacing: 0 !important; }
+[dir=rtl] .flip { scale: -1 1; }
+.flip { display: inline-block; }
+
+/* Emails, phone numbers and passwords are typed from left to right. */
+[dir=rtl] input:is([type=email], [type=tel], [autocomplete$=password]) { direction: ltr; text-align: right; }
+[dir=rtl] :is(input, textarea)[dir=auto]:placeholder-shown { direction: rtl; }
+/* Edge adds its own eye next to ours. */
+input::-ms-reveal { display: none; }
 
 h1, h2, h3, h4, h5 {
   color: var(--secondary);

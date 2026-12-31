@@ -22,7 +22,7 @@ assert.deepEqual(pages.src.slice(2, -1).split('|').sort(), paths.sort());
 assert.equal(config.outputDirectory, 'dist/jobhub-frontend/browser');
 const searchPages = config.routes.find(route => route.dest?.startsWith('/api/page'));
 assert(config.routes.indexOf(searchPages) < files, 'Pages for search engines come before the app');
-for (const path of ['/sitemap.xml', '/privacy', '/freelance-jobs', '/ar/freelance-jobs/writing', '/ai-training-jobs/micro1']) {
+for (const path of ['/sitemap.xml', '/privacy', '/ar/privacy', '/freelance-jobs', '/ar/freelance-jobs/writing', '/ai-training-jobs/micro1']) {
   assert(new RegExp('^' + searchPages.src + '$').test(path), path);
 }
 for (const path of paths) assert(!new RegExp('^' + searchPages.src + '$').test('/' + path), path);

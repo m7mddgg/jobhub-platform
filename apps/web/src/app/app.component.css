@@ -86,8 +86,11 @@
 .nav-links a:hover { color: var(--secondary); background: #f1f5f9; }
 .nav-links a.active { color: var(--primary-dark); background: var(--primary-light); }
 
+.nav-end { display: flex; align-items: center; justify-self: end; gap: 6px; }
+.corner { position: absolute; z-index: 5; top: 34px; inset-inline-end: calc(4% + 14px); }
+.short-label { display: none; }
+
 .logout-button {
-  justify-self: end;
   min-width: 126px;
   color: #be123c;
   background: #fff1f2;
@@ -165,7 +168,7 @@ router-outlet { display: contents; }
   }
 
   .nav-links { grid-row: 2; grid-column: 1 / -1; }
-  .logout-button { grid-row: 1; grid-column: 2; }
+  .nav-end { grid-row: 1; grid-column: 2; }
 }
 
 @media (max-width: 750px) {
@@ -183,7 +186,10 @@ router-outlet { display: contents; }
   .navbar-container { padding: 10px 3% 7px; gap: 8px; }
   .brand { font-size: 20px; gap: 8px; }
   .brand-icon { width: 35px; height: 35px; }
-  .nav-links .full-label { display: none; }
+  .full-label { display: none; }
+  .short-label { display: inline; }
+  .nav-end { gap: 2px; }
+  .corner { top: 24px; inset-inline-end: calc(3% + 10px); }
   .nav-links a { padding-inline: 3px; font-size: clamp(11px, 3vw, 12px); }
   .logout-button { min-width: 118px; padding-inline: 7px; }
   .guest-links { gap: 2px; }
@@ -193,6 +199,7 @@ router-outlet { display: contents; }
 
 @media (max-width: 350px) {
   .guest-links a { padding-inline: 8px; font-size: 12px; }
+  .brand span:last-child { display: none; }
 }
 
 @media (max-height: 480px) {

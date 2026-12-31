@@ -8,42 +8,43 @@
       </div>
 
       @if (badLink()) {
-        <h1>This link doesn’t work</h1>
+        <h1>{{ 'This link doesn’t work' | tr }}</h1>
         <p class="subtitle">
-          If you already confirmed your email, just sign in. If the link is older than 24 hours, create the account again.
+          {{ 'If you already confirmed your email, just sign in. If the link is older than 24 hours, create the account again.' | tr }}
         </p>
-        <a class="auth-button" routerLink="/login">Sign In</a>
+        <a class="auth-button" routerLink="/login">{{ 'Sign In' | tr }}</a>
         <div class="auth-footer">
-          <a routerLink="/register">Create Account</a>
+          <a routerLink="/register">{{ 'Create Account' | tr }}</a>
         </div>
       } @else {
-        <h1>Confirm your email</h1>
-        <p class="subtitle">Enter the password you chose when you signed up. If you didn’t sign up, close this page.</p>
+        <h1>{{ 'Confirm your email' | tr }}</h1>
+        <p class="subtitle">{{ 'Enter the password you chose when you signed up. If you didn’t sign up, close this page.' | tr }}</p>
         <form (ngSubmit)="confirm()">
           <div class="form-group">
-            <label for="password">Password</label>
+            <label for="password">{{ 'Password' | tr }}</label>
             <div class="input-wrapper">
               <svg class="input-icon" width="20" height="20" viewBox="0 0 24 24" fill="none"
                 stroke="currentColor" stroke-width="1.7" aria-hidden="true">
                 <rect x="4" y="10" width="16" height="11" rx="2"/>
                 <path d="M8 10V6a4 4 0 0 1 8 0v4M12 14v3"/>
               </svg>
-              <input id="password" name="password" type="password" maxlength="255" autocomplete="current-password"
+              <input #passwordField id="password" name="password" type="password" maxlength="255" autocomplete="current-password"
                 [(ngModel)]="password" required>
+              <app-password-eye [field]="passwordField"/>
             </div>
           </div>
           @if (error()) {
-            <div class="error-message" role="alert">{{ error() }}</div>
+            <div class="error-message" role="alert">{{ error() | tr }}</div>
           }
           @if (sending() && auth.checking()) {
-            <p class="hint" role="status">The server is waking up. This can take up to a minute.</p>
+            <p class="hint" role="status">{{ 'The server is waking up. This can take up to a minute.' | tr }}</p>
           }
           <button type="submit" class="auth-button" [attr.aria-busy]="sending()" [disabled]="!password() || sending()">
-            {{ sending() ? 'Confirming…' : 'Confirm and sign in' }}
+            {{ (sending() ? 'Confirming…' : 'Confirm and sign in') | tr }}
           </button>
         </form>
         <div class="auth-footer">
-          <div>Forgot it already? <a routerLink="/register">Create the account again</a></div>
+          <div>{{ 'Forgot it already?' | tr }} <a routerLink="/register">{{ 'Create the account again' | tr }}</a></div>
         </div>
       }
 

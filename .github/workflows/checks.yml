@@ -36,5 +36,6 @@ jobs:
           node-version-file: apps/web/.nvmrc
       - run: npm ci --no-audit --no-fund
       - run: node check-routes.mjs
+      - run: node check-text.mjs
       - run: npm test -- --watch=false
       - run: npm run build

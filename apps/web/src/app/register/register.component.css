@@ -237,9 +237,9 @@
   font-size: 14px;
   line-height: 1.7;
   margin-bottom: 28px;
+  overflow-wrap: anywhere;
 }
 
-.subtitle strong { color: #0f172a; overflow-wrap: anywhere; }
 .hint { font-size: 13px; }
 
 .change-email {
@@ -299,6 +299,9 @@
   transition: border-color 0.2s ease,
               box-shadow 0.2s ease;
 }
+
+.password-field { position: relative; }
+.password-field input { padding-inline-end: 46px; }
 
 .form-group input::placeholder {
   color: #56667d;

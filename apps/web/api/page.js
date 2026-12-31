@@ -28,7 +28,7 @@ const send = (body, type, status = 200) => new Response(body, {status, headers: 
 export async function GET(request) {
   const url = new URL(request.url);
   const path = '/' + (url.searchParams.get('path') ?? url.pathname).replace(/^\//, '');
-  if (path === '/privacy') return send(privacy(), 'text/html');
+  if (/^(\/ar)?\/privacy$/.test(path)) return send(privacy(path === '/privacy' ? 'en' : 'ar'), 'text/html');
   const list = await jobs();
   if (!list) return send('JobHub is waking up. Please try again in a minute.', 'text/plain', 503);
   if (path === '/sitemap.xml') return send(sitemap(list), 'application/xml');
