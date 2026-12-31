@@ -63,7 +63,7 @@ class JobSourcesTest {
     @Test
     void keepsOnlyContractsFromWeWorkRemotely() {
         String item = "<item><title>Native Camp: Online English Teacher</title><region>Anywhere in the World</region>"
-                + "<category>All Other Remote</category><type>%s</type><skills>English, Teaching</skills>"
+                + "<category>All Other Remote</category><type>%s</type><skills>English, Teaching, and Customer Service</skills>"
                 + "<pubDate>Wed, 30 Dec 2026 12:05:00 +0000</pubDate><guid>https://weworkremotely.com/remote-jobs/%s</guid>"
                 + "<link>https://weworkremotely.com/remote-jobs/%s?utm_source=feed</link></item>";
         String feed = "<rss><channel>" + item.formatted("Contract", "teacher", "teacher")
@@ -73,7 +73,7 @@ class JobSourcesTest {
         var job = jobs.get(0);
         assertEquals("Online English Teacher", job.title());
         assertEquals("Native Camp", job.company());
-        assertEquals(List.of("English", "Teaching"), job.tags());
+        assertEquals(List.of("English", "Teaching", "Customer Service"), job.tags());
         assertEquals("https://weworkremotely.com/remote-jobs/teacher?utm_source=feed", job.url());
         assertEquals(WeWorkRemotelySource.idFor("https://weworkremotely.com/remote-jobs/teacher"), job.id());
         assertTrue(job.id() > 0 && job.id() < 1L << 53);

@@ -30,7 +30,7 @@ public class WeWorkRemotelySource implements JobSource {
                     || !FeedTools.safeLink(link, "weworkremotely.com", "/remote-jobs/")) continue;
             jobs.add(new ExternalJob(source(), idFor(item.get("guid")), title[1], title[0],
                     item.get("type"), item.get("region"), null, item.get("category"),
-                    FeedTools.clean(Stream.of(item.get("skills").split(","))), link, null, item.published()));
+                    FeedTools.clean(Stream.of(item.get("skills").split(",\\s*(and\\s+)?"))), link, null, item.published()));
         }
         return jobs;
     }
