@@ -31,7 +31,7 @@
       "handle": "filesystem"
     },
     {
-      "src": "/(login|register|jobs|saved-jobs|applications|profile|admin)",
+      "src": "/(login|register|forgot-password|reset-password|jobs|saved-jobs|applications|profile|admin)",
       "dest": "/index.html"
     },
     {

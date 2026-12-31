@@ -39,6 +39,7 @@ backup*/
 *.sql
 !apps/api/db/bootstrap.sql
 !apps/api/db/upgrade-jobhub.sql
+!apps/api/db/neon-add-*.sql
 !apps/api/src/main/resources/postgresql.sql
 *.mdf
 *.ldf

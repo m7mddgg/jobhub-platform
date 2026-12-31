@@ -17,4 +17,8 @@ public interface LoginSessionRepository extends JpaRepository<LoginSession, Stri
     @Modifying
     @Query("delete from LoginSession s where s.expiresAt <= :now")
     void deleteExpired(Instant now);
+
+    @Modifying
+    @Query("delete from LoginSession s where s.userId = :userId")
+    void deleteForUser(int userId);
 }

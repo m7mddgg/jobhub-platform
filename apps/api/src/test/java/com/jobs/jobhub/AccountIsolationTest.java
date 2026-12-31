@@ -3,10 +3,13 @@ package com.jobs.jobhub;
 import com.jobs.jobhub.enums.JobType;
 import com.jobs.jobhub.enums.Role;
 import com.jobs.jobhub.model.Job;
+import com.jobs.jobhub.model.PasswordReset;
 import com.jobs.jobhub.repository.JobRepository;
+import com.jobs.jobhub.repository.PasswordResetRepository;
 import com.jobs.jobhub.repository.UserRepository;
 import com.jobs.jobhub.model.SavedJob.Source;
 import com.jobs.jobhub.service.RemoteJobService;
+import com.jobs.jobhub.service.ResetMail;
 import com.jobs.jobhub.source.ExternalJob;
 import com.jobs.jobhub.service.SessionService;
 import org.junit.jupiter.api.Test;
@@ -51,7 +54,9 @@ class AccountIsolationTest {
     @Autowired ObjectMapper json;
     @Autowired JobRepository jobs;
     @Autowired UserRepository users;
+    @Autowired PasswordResetRepository resets;
     @MockitoBean RemoteJobService remotive;
+    @MockitoBean ResetMail mail;
     @LocalServerPort int port;
 
     @Test
@@ -89,6 +94,76 @@ class AccountIsolationTest {
         }
         client.post("/auth/login", Map.of("email", email, "password", PASSWORD), 429);
         client.get(PROFILE, 200);
+    }
+
+    private String emailedLink(Browser client, String email) throws Exception {
+        var token = org.mockito.ArgumentCaptor.forClass(String.class);
+        clearInvocations(mail);
+        client.post("/auth/forgot-password", Map.of("email", email.toUpperCase(Locale.ROOT)), 204);
+        verify(mail, timeout(5000)).send(eq(email), token.capture());
+        return token.getValue();
+    }
+
+    private Map<String, String> newPassword(String token) {
+        return Map.of("token", token, "password", "A-new-Password-9");
+    }
+
+    @Test
+    void anEmailedLinkSetsANewPasswordOnceAndSignsOutEveryBrowser() throws Exception {
+        when(mail.enabled()).thenReturn(true);
+        String email = "forgot@example.org";
+        var thief = new Browser();
+        thief.join(email);
+        var other = new Browser();
+        other.join("not-forgot@example.org");
+        var owner = new Browser();
+        for (int i = 0; i < 10; i++) {
+            owner.post("/auth/login", Map.of("email", email, "password", "wrong-password"), 401);
+        }
+        owner.post("/auth/login", Map.of("email", email, "password", PASSWORD), 429);
+
+        String older = emailedLink(owner, email);
+        String token = emailedLink(owner, email);
+        assertTrue(resets.findById(token).isEmpty(), "The emailed code itself must not be stored");
+        owner.post("/auth/reset-password", Map.of("token", token, "password", "short"), 400);
+        owner.post("/auth/reset-password", Map.of("token", token, "password", "\u0639".repeat(40)), 400);
+        owner.send("POST", "/auth/reset-password", newPassword(token), false, 403);
+        owner.post("/auth/reset-password", newPassword(token.substring(1)), 410);
+        thief.get(PROFILE, 200);
+
+        owner.post("/auth/reset-password", newPassword(token), 204);
+        thief.get(PROFILE, 401);
+        other.get(PROFILE, 200);
+        owner.post("/auth/reset-password", newPassword(token), 410);
+        owner.post("/auth/reset-password", newPassword(older), 410);
+        owner.post("/auth/login", Map.of("email", email, "password", PASSWORD), 401);
+        owner.post("/auth/login", Map.of("email", email, "password", "A-new-Password-9"), 200);
+    }
+
+    @Test
+    void expiredLinksFailAndUnknownAddressesGetTheSameAnswerWithoutAnEmail() throws Exception {
+        when(mail.enabled()).thenReturn(true);
+        String email = "late@example.org";
+        var client = new Browser();
+        client.join(email);
+        String token = emailedLink(client, email);
+        var row = resets.findAll().stream().max(java.util.Comparator.comparing(PasswordReset::getExpiresAt)).orElseThrow();
+        resets.save(new PasswordReset(row.getTokenHash(), row.getUserId(), Instant.now().minusSeconds(1)));
+        client.post("/auth/reset-password", newPassword(token), 410);
+
+        clearInvocations(mail);
+        client.post("/auth/forgot-password", Map.of("email", "nobody@example.org"), 204);
+        client.post("/auth/forgot-password", Map.of("email", "not an email"), 400);
+        // One worker sends in order, so this email leaving proves that the unknown address was already handled.
+        client.post("/auth/forgot-password", Map.of("email", email), 204);
+        verify(mail, timeout(5000)).send(eq(email), anyString());
+        verify(mail, never()).send(eq("nobody@example.org"), anyString());
+        client.post("/auth/forgot-password", Map.of("email", email), 204);
+        client.post("/auth/forgot-password", Map.of("email", email), 429);
+        client.post("/auth/forgot-password", Map.of("email", "nobody@example.org"), 204);
+
+        when(mail.enabled()).thenReturn(false);
+        client.post("/auth/forgot-password", Map.of("email", "other@example.org"), 503);
     }
 
     @Test

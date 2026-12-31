@@ -19,7 +19,18 @@ The hosted profile supports PostgreSQL 17 on Neon. Local SQL Server and the Wind
 4. Set `JOBHUB_DB_USER`, `JOBHUB_DB_PASSWORD`, `JOBHUB_JWT_SECRET`, `JOBHUB_COOKIE_SECURE=true` and the exact `JOBHUB_WEB_ORIGIN` on Railway as described in the Java settings below. For a small service, set `JAVA_TOOL_OPTIONS` to `-Xms64m -Xmx256m -XX:+UseSerialGC -XX:ActiveProcessorCount=2` and `SERVER_TOMCAT_THREADS_MAX` to `24`. Keep usage within the account's free limits.
 5. Generate an HTTPS domain for the Railway service. Set its origin on Vercel as `JOBHUB_API_ORIGIN`. Follow the web and acceptance steps below. The first request after idle time can take longer while the backend wakes up.
 
-For a Neon database created before the freelance sources were added, run [neon-add-sources.sql](../apps/api/db/neon-add-sources.sql) as the owner before deploying the new API. Without it, saving a project from a new website fails.
+For a Neon database created before the freelance sources were added, run [neon-add-sources.sql](../apps/api/db/neon-add-sources.sql) as the owner before deploying the new API. Without it, saving a project from a new website fails. Run [neon-add-password-resets.sql](../apps/api/db/neon-add-password-resets.sql) the same way if the database has no `password_resets` table. Without it, the API does not start.
+
+## Password reset emails
+
+Railway blocks SMTP on its free plans, and most email services need a domain you own. JobHub sends the emails through a small Google Apps Script instead, from the Gmail account that owns the script. A personal account can send 100 emails a day.
+
+1. Sign in to the Gmail account that should send the emails and open [script.google.com](https://script.google.com/create). Replace the sample code with [reset-email.gs](../apps/mail/reset-email.gs). Set `SITE` to your web address and save.
+2. Choose **Deploy > New deployment**, then the type **Web app**. Set **Execute as** to yourself and **Who has access** to **Anyone**. Deploy and allow the script to send email as you. Google shows an "unverified app" notice because the script is your own.
+3. Copy the web app address that ends with `/exec`. Set it as `JOBHUB_MAIL_URL` on the Java service. Treat it like a password: anyone who has it can use up the daily emails.
+4. Restart the service. Its log says `Password reset emails are on`. Without the variable, the page tells visitors that emails cannot be sent.
+
+After changing the script, use **Deploy > Manage deployments > Edit > New version** to keep the same address.
 
 ## Database
 
@@ -27,7 +38,7 @@ The following scripts apply only to SQL Server installations.
 
 - **New installation** — provision a dedicated, empty SQL Server database. Select it explicitly and run [bootstrap.sql](../apps/api/db/bootstrap.sql) as a schema administrator. The script refuses system databases and databases with user tables. It creates no users, sample records or credentials.
 - **Existing Windows installation** — back up the installation. Use [upgrade-jobhub.sql](../apps/api/db/upgrade-jobhub.sql) only for a pre-existing `jobhub_db` with the three original tables. Review existing column types and unique keys first. Do not run both scripts on a new installation.
-- Use a separate runtime login with the minimum data access needed for the six application tables. Require encrypted connections with a valid server certificate. Restrict database network access to the Java host. Use the dbo default schema. Keep backups and exported rows outside Git.
+- Use a separate runtime login with the minimum data access needed for the seven application tables. Require encrypted connections with a valid server certificate. Restrict database network access to the Java host. Use the dbo default schema. Keep backups and exported rows outside Git.
 
 ## 1. Java service
 
@@ -41,6 +52,7 @@ Select a host for a long-running Java 17 process with outbound HTTPS access to t
 | `JOBHUB_JWT_SECRET` | A stable Base64-encoded value with at least 32 random bytes from a secret manager |
 | `JOBHUB_COOKIE_SECURE` | `true` |
 | `JOBHUB_WEB_ORIGIN` | The exact HTTPS origin of the web preview, with no trailing slash or path |
+| `JOBHUB_MAIL_URL` | Optional. The Apps Script address from [Password reset emails](#password-reset-emails) |
 | `PORT` | Assigned by the host. Defaults to 8080 |
 
 The production profile validates the schema and rejects missing configuration. Keep the local Windows profile off the host. Use distinct keys and data stores for preview and production. A generated local key changes on restart.

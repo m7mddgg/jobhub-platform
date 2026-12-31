@@ -43,6 +43,12 @@ CREATE TABLE IF NOT EXISTS login_sessions (
 );
 CREATE INDEX IF NOT EXISTS ix_session_expiry ON login_sessions(expires_at);
 
+CREATE TABLE IF NOT EXISTS password_resets (
+    token_hash varchar(64) NOT NULL PRIMARY KEY,
+    user_id int NOT NULL REFERENCES users(id),
+    expires_at timestamptz(6) NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS user_resumes (
     user_id int NOT NULL PRIMARY KEY REFERENCES users(id),
     pdf bytea NOT NULL

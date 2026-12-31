@@ -15,7 +15,8 @@ export class LoginComponent {
   email = '';
   password = '';
   errorMessage = history.state?.expired ? 'Your session ended. Sign in again.' : '';
-  registered = !!history.state?.registered;
+  notice = history.state?.registered ? 'Account created. Sign in with your email and password.'
+    : history.state?.passwordChanged ? 'Password changed. Sign in with your new password.' : '';
   loading = false;
 
   constructor(readonly auth: AuthService, private router: Router) {}
@@ -24,7 +25,7 @@ export class LoginComponent {
     if (this.loading || !this.email.trim() || !this.password) return;
     this.loading = true;
     this.errorMessage = '';
-    this.registered = false;
+    this.notice = '';
     this.auth.login(this.email, this.password).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.password = '';
@@ -35,7 +36,7 @@ export class LoginComponent {
         this.loading = false;
         this.errorMessage = error.status === 401 || error.status === 400
           ? 'Incorrect email or password.'
-          : error.status === 429 ? 'Too many attempts. Wait 15 minutes and try again.'
+          : error.status === 429 ? 'Too many attempts. Wait 15 minutes or set a new password.'
           : 'Unable to sign in right now. Please try again.';
       }
     });

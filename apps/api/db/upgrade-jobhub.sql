@@ -26,6 +26,15 @@ BEGIN
     CREATE INDEX ix_session_expiry ON dbo.login_sessions (expires_at);
 END;
 
+IF OBJECT_ID(N'dbo.password_resets', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.password_resets (
+        token_hash varchar(64) NOT NULL PRIMARY KEY,
+        user_id int NOT NULL,
+        expires_at datetimeoffset(7) NOT NULL
+    );
+END;
+
 IF OBJECT_ID(N'dbo.user_resumes', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.user_resumes (

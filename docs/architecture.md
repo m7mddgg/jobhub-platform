@@ -7,6 +7,7 @@ flowchart LR
     Visitor["Browser"] -->|HTTPS| Web["Angular on Vercel"]
     Web -->|"/api/*"| API["Spring Boot"]
     API -->|JDBC over TLS| DB[("SQL Server")]
+    API -->|Reset links| Mail["Google Apps Script, Gmail"]
     API -->|Read feeds| Remote["Freelancer.com, Jobicy, We Work Remotely, Remotive, aitrainer.work"]
     Visitor -.->|External application| Remote
 ```
@@ -21,6 +22,7 @@ All routes start with `/api`. The server resolves ownership from the signed-in s
 | --- | --- | --- |
 | `/auth/csrf`, `/auth/session` | GET | Obtain the write token or restore the session |
 | `/auth/register`, `/auth/login`, `/auth/logout` | POST | Create a user, start a session or revoke it |
+| `/auth/forgot-password`, `/auth/reset-password` | POST | Email a reset link, then set a new password with it |
 | `/users/me`, `/users/me/cv` | GET, PUT | Current profile and a private PDF up to 2 MiB |
 | `/jobs/external` | GET | Public feed combined from all sources |
 | `/jobs` | GET, POST | Signed-in listing search and administrator creation |
@@ -56,6 +58,8 @@ A close operation sets `closed_at`. Active listings exclude that row. A private 
 
 After login the browser sends the HttpOnly JWT cookie for the `/api` path. The API validates the live session, JWT and current role. The client sends the expected session ID in `X-JobHub-Session` to avoid stale tabs writing to another account. For mutations the interceptor reads a CSRF token and sends it in `X-XSRF-TOKEN`. The server revokes the session on logout.
 
-`AttemptLimiter` counts sign-in and sign-up attempts in memory: 10 per address and email in 15 minutes, 50 per email from all addresses, and 20 new accounts per address in an hour. JSON bodies are limited to 256 KB, and the server handles 30 requests at a time, so large or parallel requests cannot use up its memory. [vercel.json](../apps/web/vercel.json) sets a content security policy that only allows scripts from the site itself.
+A password reset link works once, for 30 minutes. The database keeps only the SHA-256 of its code. The code sits after `#` in the address, so it never appears in server logs. The API answers before it looks for the account, so neither the answer nor its speed shows who is registered. A new password revokes every session and every other link of that account. The email never contains text from the profile, because a stranger can create an account with someone else's address.
+
+`AttemptLimiter` counts sign-in and sign-up attempts in memory: 10 per address and email in 15 minutes, 50 per email from all addresses, 20 new accounts per address in an hour, and 3 reset emails per account in an hour. JSON bodies are limited to 256 KB, and the server handles 30 requests at a time, so large or parallel requests cannot use up its memory. [vercel.json](../apps/web/vercel.json) sets a content security policy that only allows scripts from the site itself.
 
 The [backend tests](../apps/api/src/test/java/com/jobs/jobhub/) exercise independent accounts over HTTP. The [web tests](../apps/web/src/app/) exercise routing, loading and failure states, editing, saved jobs and status changes.

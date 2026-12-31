@@ -59,6 +59,23 @@ export class AuthService {
     );
   }
 
+  forgotPassword(email: string): Observable<void> {
+    return this.restore().pipe(
+      switchMap(() => this.http.post<void>(API + '/auth/forgot-password', {email: email.trim()})));
+  }
+
+  resetPassword(token: string, password: string): Observable<void> {
+    return this.restore().pipe(
+      switchMap(() => this.http.post<void>(API + '/auth/reset-password', {token, password})),
+      tap(() => {
+        // The server also signs this browser out, so clear the menu here and in other tabs.
+        if (!this.isLoggedIn()) return;
+        this.setSession(null);
+        this.changes?.postMessage('changed');
+      })
+    );
+  }
+
   logout(): Observable<void> {
     return this.http.post<void>(API + '/auth/logout', {}).pipe(
       tap(() => {

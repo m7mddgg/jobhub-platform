@@ -51,6 +51,12 @@ CREATE TABLE dbo.login_sessions (
 );
 CREATE INDEX ix_session_expiry ON dbo.login_sessions(expires_at);
 
+CREATE TABLE dbo.password_resets (
+    token_hash varchar(64) NOT NULL PRIMARY KEY,
+    user_id int NOT NULL REFERENCES dbo.users(id),
+    expires_at datetimeoffset(7) NOT NULL
+);
+
 CREATE TABLE dbo.user_resumes (
     user_id int NOT NULL PRIMARY KEY REFERENCES dbo.users(id),
     pdf varbinary(max) NOT NULL

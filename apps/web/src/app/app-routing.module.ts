@@ -5,9 +5,11 @@ import { LoginComponent } from './login/login.component';
 import { RegisterComponent } from './register/register.component';
 import { ProfileComponent } from './profile/profile.component';
 import { ApplicationsComponent } from './applications/applications.component';
-import { AuthGuard, publicPage } from './guards/auth.guard';
+import { AuthGuard, openPage, publicPage } from './guards/auth.guard';
 
 const jobsPage = () => import('./jobs/jobs.component').then(module => module.JobsComponent);
+
+const passwordPage = () => import('./password/password.component').then(module => module.PasswordComponent);
 
 const routes: Routes = [
 
@@ -16,6 +18,19 @@ const routes: Routes = [
   { path: 'login', title: 'Sign In | JobHub', component: LoginComponent, canActivate: [publicPage] },
 
   { path: 'register', title: 'Create Account | JobHub', component: RegisterComponent, canActivate: [publicPage] },
+
+  {
+    path: 'forgot-password',
+    title: 'Forgot Password | JobHub',
+    loadComponent: passwordPage, canActivate: [openPage]
+  },
+
+  {
+    path: 'reset-password',
+    title: 'New Password | JobHub',
+    loadComponent: passwordPage, canActivate: [openPage],
+    data: { choosing: true }
+  },
 
   {
     path: 'jobs',

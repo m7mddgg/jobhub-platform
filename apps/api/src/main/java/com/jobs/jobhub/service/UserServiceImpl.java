@@ -62,7 +62,7 @@ public class UserServiceImpl implements UserService {
         return Profile.from(user);
     }
 
-    private static boolean tooLong(String password) {
+    static boolean tooLong(String password) {
         return password.getBytes(StandardCharsets.UTF_8).length > 72;
     }
 

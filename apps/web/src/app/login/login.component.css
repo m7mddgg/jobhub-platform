@@ -293,6 +293,16 @@
   font-size: 12px;
 }
 
+.forgot {
+  display: block;
+  width: fit-content;
+  margin: 4px 0 0 auto;
+  padding: 6px 0;
+  color: #1d4ed8;
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .input-wrapper input.ng-invalid.ng-touched {
   border-color: #dc2626;
 }

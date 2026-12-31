@@ -16,6 +16,12 @@ export const publicPage: CanActivateFn = route => {
   return true;
 };
 
+// Guests and members can both open these pages. The session check fills the menu and wakes the server.
+export const openPage: CanActivateFn = () => {
+  inject(AuthService).restore().subscribe();
+  return true;
+};
+
 @Injectable({ providedIn: 'root' })
 export class AuthGuard implements CanActivate {
   constructor(private auth: AuthService, private router: Router) {}
