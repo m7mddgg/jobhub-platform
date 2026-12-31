@@ -104,6 +104,7 @@ h3 { color: #0f172a; font-size: 14px; font-weight: 700; line-height: 1.4; overfl
 @keyframes blink { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
 .hidden-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .error-message { margin: 0; font-size: 14px; }
+.error-message button { min-height: 36px; padding: 0 12px; margin-inline-start: 6px; border: 1px solid #fca5a5; border-radius: 9px; background: white; color: #991b1b; font-size: 14px; font-weight: 700; }
 
 form { display: flex; align-items: flex-end; gap: 8px; padding: 12px 12px 6px; border-top: 1px solid var(--border); }
 textarea {
