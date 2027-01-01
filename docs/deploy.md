@@ -21,6 +21,10 @@ The hosted profile supports PostgreSQL 17 on Neon. Local SQL Server and the Wind
 
 For a Neon database created before the freelance sources were added, run [neon-add-sources.sql](../apps/api/db/neon-add-sources.sql) as the owner before deploying the new API. Without it, saving a project from a new website fails. Run [neon-add-password-resets.sql](../apps/api/db/neon-add-password-resets.sql) and [neon-add-pending-accounts.sql](../apps/api/db/neon-add-pending-accounts.sql) the same way if the database has no `password_resets` or `pending_accounts` table, and [neon-add-email-confirmed.sql](../apps/api/db/neon-add-email-confirmed.sql) if `users` has no `email_confirmed` column, and [neon-add-admin-page.sql](../apps/api/db/neon-add-admin-page.sql) if there is no `sent_emails` table, and [neon-add-listing-history.sql](../apps/api/db/neon-add-listing-history.sql) if there is no `seen_jobs` table, and [neon-add-source-copies.sql](../apps/api/db/neon-add-source-copies.sql) if there is no `source_copies` table. Without them, the API does not start.
 
+## The API on Cloider
+
+Cloider builds from the top of the repository, so the [Dockerfile](../Dockerfile) there builds the API only. Create an app from this repository, set the port to 8080 and the health check path to `/api/auth/session`, and add the same variables as on Railway. `SPRING_PROFILES_ACTIVE` is `neon`. Then set the new HTTPS address as `JOBHUB_API_ORIGIN` on Vercel and deploy the web project again.
+
 ## Only the website may call the API
 
 The Java service has a public address. Someone who calls it directly could invent a visitor address and get around the limits on sign-in attempts. To prevent this, set the same long random value as `JOBHUB_PROXY_KEY` on both sides:

@@ -13,3 +13,4 @@
 !src/main/resources/application-prod.properties
 !src/main/resources/application-neon.properties
 !src/main/resources/postgresql.sql
+!src/main/resources/temporary-email-domains.txt

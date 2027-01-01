@@ -1,0 +1,13 @@
+# Only what the API needs. Local settings and keys never reach the image.
+**
+!apps/api/pom.xml
+!apps/api/mvnw
+!apps/api/.mvn/
+!apps/api/.mvn/wrapper/
+!apps/api/.mvn/wrapper/maven-wrapper.properties
+!apps/api/src/main/java/**
+!apps/api/src/main/resources/application.properties
+!apps/api/src/main/resources/application-prod.properties
+!apps/api/src/main/resources/application-neon.properties
+!apps/api/src/main/resources/postgresql.sql
+!apps/api/src/main/resources/temporary-email-domains.txt
