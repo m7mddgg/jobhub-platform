@@ -26,6 +26,32 @@
       "continue": true
     },
     {
+      "src": "/(.*)",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*([Ll]oad-?[Tt]est|[Cc]url/|[Ww]get|[Pp]ython|sqlmap|[Nn]uclei|[Nn]ikto|Go-http-client|[Ss]crapy).*"
+        }
+      ],
+      "mitigate": {
+        "action": "deny"
+      }
+    },
+    {
+      "src": "/api/(.*)",
+      "missing": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "mitigate": {
+        "action": "deny"
+      }
+    },
+    {
       "src": "/api/(.*)",
       "headers": {
         "Cache-Control": "private, no-store"
