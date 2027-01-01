@@ -15,6 +15,7 @@ describe('AdminComponent', () => {
   const member = {id: 2, name: 'Sam Ali', email: 'sam@example.org', joined: '2026-12-31T11:00:00Z', social: false, admin: false};
   const reports = [{id: 'Jobicy/7', title: 'Designer', url: 'https://jobicy.com/jobs/7', closed: 2, wrongLink: 0, wrongDetails: 1, scam: 0,
     lastAt: '2026-12-31T11:00:00Z', hidden: false}];
+  const actions = [{id: 1, adminId: 1, action: 'DELETE_ACCOUNT', target: '41', happenedAt: '2026-12-31T11:00:00Z'}];
   let http: HttpTestingController;
 
   function open(total = 2) {
@@ -24,6 +25,7 @@ describe('AdminComponent', () => {
     fixture.detectChanges();
     http.expectOne(url + '/overview').flush(overview);
     http.expectOne(url + '/reports').flush(reports);
+    http.expectOne(url + '/actions').flush(actions);
     http.expectOne(url + '/members?search=&page=0').flush({members: [owner, member], total});
     fixture.detectChanges();
     return fixture;
@@ -36,7 +38,7 @@ describe('AdminComponent', () => {
 
   it('shows the numbers and which websites respond', () => {
     const text = open().nativeElement.textContent;
-    for (const part of ['3 / 50', 'New this week: 1', 'Jobicy', 'Projects: 100', 'Not responding', 'No update yet', 'sam@example.org']) {
+    for (const part of ['3 / 50', 'New this week: 1', 'Jobicy', 'Projects: 100', 'Not responding', 'No update yet', 'sam@example.org', 'Deleted account number 41']) {
       expect(text).toContain(part);
     }
   });
@@ -48,10 +50,12 @@ describe('AdminComponent', () => {
     const buttons = () => dom.querySelectorAll<HTMLButtonElement>('.reports button');
     buttons()[0].click();
     http.expectOne({method: 'PUT', url: url + '/reports/Jobicy/7?hidden=true'}).flush(null);
+    http.expectOne(url + '/actions').flush(actions);
     fixture.detectChanges();
     expect(buttons()[0].textContent).toContain('Show it again');
     buttons()[1].click();
     http.expectOne({method: 'DELETE', url: url + '/reports/Jobicy/7'}).flush(null);
+    http.expectOne(url + '/actions').flush(actions);
     fixture.detectChanges();
     expect(dom.querySelector('.reports')!.textContent).toContain('No reports');
   });
@@ -76,10 +80,15 @@ describe('AdminComponent', () => {
     fixture.detectChanges();
     expect(dom.textContent).toContain('was not deleted');
     sure().click();
+    http.expectOne({method: 'DELETE', url: url + '/members/2'}).flush(null, {status: 403, statusText: 'Forbidden'});
+    fixture.detectChanges();
+    expect(dom.querySelector('.confirm')!.textContent).toContain('sign in again');
+    sure().click();
     http.expectOne({method: 'DELETE', url: url + '/members/2'}).flush(null, {status: 204, statusText: 'No Content'});
+    http.expectOne(url + '/actions').flush(actions);
     fixture.detectChanges();
     expect(dom.textContent).toContain('The account sam@example.org was deleted.');
-    expect(dom.querySelectorAll('.members:not(.reports) li').length).toBe(1);
+    expect(dom.querySelectorAll('.members:not(.reports, .log) li').length).toBe(1);
   });
 
   it('searches after a pause, ignores an old answer and loads the next page', () => {

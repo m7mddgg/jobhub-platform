@@ -1,10 +1,11 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { debounceTime, finalize, Subject } from 'rxjs';
 import { Language, TranslatePipe } from '../language/language';
 import { API } from '../service/api';
+import { AuthService } from '../service/auth.service';
 import { ExternalSource, SOURCES } from '../service/job.model';
 
 interface Emails { sent: number; limit: number; }
@@ -31,6 +32,21 @@ interface Report {
   hidden: boolean;
 }
 
+interface Action {
+  id: number;
+  adminId: number;
+  action: keyof typeof ACTIONS;
+  target: string;
+  happenedAt: string;
+}
+
+const ACTIONS = {
+  DELETE_ACCOUNT: 'Deleted account number {0}',
+  HIDE_PROJECT: 'Hid the project {0}',
+  SHOW_PROJECT: 'Showed the project {0} again',
+  IGNORE_REPORTS: 'Ignored the reports of {0}'
+};
+
 interface Member {
   id: number;
   name: string;
@@ -54,6 +70,7 @@ export class AdminComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly language = inject(Language);
   private readonly url = API + '/admin';
+  readonly auth = inject(AuthService);
   readonly names = SOURCES;
 
   readonly overview = signal<Overview | null>(null);
@@ -62,6 +79,7 @@ export class AdminComponent implements OnInit {
 
   readonly reports = signal<Report[]>([]);
   readonly reportFailed = signal(false);
+  readonly actions = signal<Action[]>([]);
 
   readonly query = signal('');
   readonly members = signal<Member[]>([]);
@@ -74,6 +92,8 @@ export class AdminComponent implements OnInit {
   readonly chosen = signal<number | null>(null);
   readonly deleting = signal(false);
   readonly deleteFailed = signal(false);
+  // The server deletes an account only for someone who signed in a few minutes ago.
+  readonly signInAgain = signal(false);
   readonly deleted = signal('');
 
   readonly numbers = computed(() => {
@@ -101,7 +121,17 @@ export class AdminComponent implements OnInit {
     ).subscribe({next: overview => this.overview.set(overview), error: () => this.failed.set(true)});
     this.http.get<Report[]>(this.url + '/reports').pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({next: reports => this.reports.set(reports), error: () => this.failed.set(true)});
+    this.loadActions();
     this.loadMembers();
+  }
+
+  private loadActions(): void {
+    this.http.get<Action[]>(this.url + '/actions').pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({next: actions => this.actions.set(actions), error: () => this.failed.set(true)});
+  }
+
+  describe(action: Action): string {
+    return this.language.text(ACTIONS[action.action], action.target);
   }
 
   reasons(report: Report): string {
@@ -113,7 +143,10 @@ export class AdminComponent implements OnInit {
   hide(report: Report, hidden: boolean): void {
     this.reportFailed.set(false);
     this.http.put(this.url + '/reports/' + report.id, null, {params: {hidden}}).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => this.reports.update(all => all.map(item => item === report ? {...item, hidden} : item)),
+      next: () => {
+        this.reports.update(all => all.map(item => item === report ? {...item, hidden} : item));
+        this.loadActions();
+      },
       error: () => this.reportFailed.set(true)
     });
   }
@@ -121,7 +154,10 @@ export class AdminComponent implements OnInit {
   dismiss(report: Report): void {
     this.reportFailed.set(false);
     this.http.delete(this.url + '/reports/' + report.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => this.reports.update(all => all.filter(item => item !== report)),
+      next: () => {
+        this.reports.update(all => all.filter(item => item !== report));
+        this.loadActions();
+      },
       error: () => this.reportFailed.set(true)
     });
   }
@@ -157,6 +193,7 @@ export class AdminComponent implements OnInit {
   choose(member: Member | null): void {
     this.chosen.set(member?.id ?? null);
     this.deleteFailed.set(false);
+    this.signInAgain.set(false);
     this.deleted.set('');
   }
 
@@ -173,8 +210,9 @@ export class AdminComponent implements OnInit {
         this.members.update(members => members.filter(other => other.id !== member.id));
         this.total.update(total => total - 1);
         this.overview.update(now => now && {...now, members: now.members - 1});
+        this.loadActions();
       },
-      error: () => this.deleteFailed.set(true)
+      error: (error: HttpErrorResponse) => (error.status === 403 ? this.signInAgain : this.deleteFailed).set(true)
     });
   }
 

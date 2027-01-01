@@ -446,6 +446,13 @@ export const ARABIC = new Map(Object.entries({
   'Hide it from the site': 'اخفيه من الموقع',
   'Ignore': 'تجاهل',
   'No reports.': 'مفيش بلاغات.',
+  'To protect the members, sign in again and then delete the account within 10 minutes.': 'عشان نحمي الأعضاء، سجّل دخول تاني وامسح الحساب في خلال 10 دقايق.',
+  'Sign in again': 'سجّل دخول تاني',
+  'Latest changes by administrators': 'آخر تغييرات عملها المديرين',
+  'Deleted account number {0}': 'مسح الحساب رقم {0}',
+  'Hid the project {0}': 'أخفى المشروع {0}',
+  'Showed the project {0} again': 'رجّع عرض المشروع {0}',
+  'Ignored the reports of {0}': 'تجاهل بلاغات {0}',
 
   // The chat
   'Ask the assistant': 'اسأل المساعد',

@@ -1,6 +1,13 @@
 name: JobHub checks
 on:
+  push:
+    branches: [main]
+  pull_request:
   workflow_dispatch:
+# A newer push replaces a run that is still working on an older one.
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 
@@ -20,6 +27,40 @@ jobs:
           distribution: temurin
           java-version: '17'
       - run: sh mvnw --batch-mode --no-transfer-progress package
+
+  # The same tests with the database and the tables of the live website.
+  api-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/api
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: jobhub
+          POSTGRES_USER: tests
+          POSTGRES_PASSWORD: tests-only
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://localhost/jobhub
+      SPRING_DATASOURCE_USERNAME: tests
+      SPRING_DATASOURCE_PASSWORD: tests-only
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
+      SPRING_SQL_INIT_MODE: always
+      SPRING_SQL_INIT_SCHEMA_LOCATIONS: classpath:postgresql.sql
+      SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: sh mvnw --batch-mode --no-transfer-progress test
 
   web:
     runs-on: ubuntu-latest

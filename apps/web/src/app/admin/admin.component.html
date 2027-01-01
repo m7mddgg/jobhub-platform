@@ -103,6 +103,11 @@
               @if (deleteFailed()) {
                 <p class="error-message">{{ 'The account was not deleted. Please try again.' | tr }}</p>
               }
+              @if (signInAgain()) {
+                <p class="error-message">{{ 'To protect the members, sign in again and then delete the account within 10 minutes.' | tr }}
+                  <button type="button" class="link" (click)="auth.logout().subscribe()">{{ 'Sign in again' | tr }}</button>
+                </p>
+              }
               <button type="button" class="delete sure" [disabled]="deleting()" (click)="remove(member)">
                 {{ (deleting() ? 'Deleting…' : 'Delete forever') | tr }}
               </button>
@@ -120,5 +125,19 @@
       <button type="button" class="refresh more" [disabled]="searching()" (click)="loadMembers(true)">{{ 'Show more' | tr }}</button>
     }
   </section>
+
+  @if (actions().length) {
+    <section class="panel">
+      <h2>{{ 'Latest changes by administrators' | tr }}</h2>
+      <ul class="members log">
+        @for (action of actions(); track action.id) {
+          <li>
+            <div class="who"><span>{{ describe(action) }}</span></div>
+            <span class="about">{{ format(action.happenedAt, {dateStyle: 'medium', timeStyle: 'short'}) }}</span>
+          </li>
+        }
+      </ul>
+    </section>
+  }
 
 </div>
