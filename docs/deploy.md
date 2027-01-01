@@ -23,7 +23,7 @@ For a Neon database created before the freelance sources were added, run [neon-a
 
 ## The API on Cloider
 
-Cloider builds from the top of the repository, so the [Dockerfile](../Dockerfile) there builds the API only. Create an app from this repository, set the port to 8080 and the health check path to `/api/auth/session`, and add the same variables as on Railway. `SPRING_PROFILES_ACTIVE` is `neon`. Then set the new HTTPS address as `JOBHUB_API_ORIGIN` on Vercel and deploy the web project again.
+After every push to `main` that passes all checks, GitHub publishes the image `ghcr.io/m7mddgg/jobhub-api`, built with the [Dockerfile](../Dockerfile) at the top of the repository. Create a Cloider app from that image, so Cloider needs no access to the GitHub account. Use the tag of the exact commit. Set the port to 8080 and the health check path to `/api/auth/session`, and add the same variables as on Railway. `SPRING_PROFILES_ACTIVE` is `neon`. Then set the new HTTPS address as `JOBHUB_API_ORIGIN` on Vercel and deploy the web project again.
 
 ## Only the website may call the API
 

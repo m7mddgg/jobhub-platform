@@ -80,3 +80,24 @@ jobs:
       - run: node check-text.mjs
       - run: npm test -- --watch=false
       - run: npm run build
+
+  # A ready image of the API for the host, built only when every check above has passed. It holds no keys.
+  image:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [api, api-postgres, web]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - run: |
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER}/jobhub-api"
+          docker build --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" --tag "$image:$GITHUB_SHA" --tag "$image:latest" .
+          docker push --all-tags "$image"
