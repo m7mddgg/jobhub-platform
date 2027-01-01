@@ -1,5 +1,7 @@
 package com.jobs.jobhub.service;
 
+import com.jobs.jobhub.listing.JobReports.Summary;
+import com.jobs.jobhub.listing.SourceCopies;
 import com.jobs.jobhub.model.SavedJob.Source;
 import com.jobs.jobhub.source.ExternalJob;
 import com.jobs.jobhub.source.JobSource;
@@ -163,5 +165,40 @@ class RemoteJobServiceTest {
         jobicy.answer = List.of(job(Source.Jobicy, 4, start), job(Source.Jobicy, 2, start.minus(Duration.ofDays(5))));
         at(Duration.ofHours(1));
         assertEquals(List.of(4L, 2L), ids());
+    }
+
+    @Test
+    void showsTheSavedCopyAtOnceAndReadsTheWebsitesInTheBackground() {
+        var saved = new java.util.EnumMap<Source, SourceCopies.Copy>(Source.class);
+        saved.put(Source.Freelancer, new SourceCopies.Copy(List.of(job(Source.Freelancer, 1, start)), start));
+        saved.put(Source.Jobicy, new SourceCopies.Copy(List.of(job(Source.Jobicy, 9, start)), start));
+        var copies = new RemoteJobService.Copies() {
+            public java.util.Map<Source, SourceCopies.Copy> read() { return saved; }
+            public void save(Source source, List<ExternalJob> jobs, Instant time) { saved.put(source, new SourceCopies.Copy(jobs, time)); }
+        };
+        var later = new java.util.ArrayDeque<Runnable>();
+        var restarted = new RemoteJobService(List.of(freelancer, jobicy), RestClient.create(), clock,
+                (source, jobs, now) -> jobs, () -> Summary.EMPTY, copies, later::add);
+        freelancer.answer = List.of(job(Source.Freelancer, 2, start.plusSeconds(60)));
+        jobicy.down = true;
+
+        // A recent copy is as good as a new answer, so the websites are not asked again after a restart.
+        at(Duration.ofMinutes(30));
+        assertEquals(start.plus(Duration.ofMinutes(30)), restarted.getFeed().fetchedAt());
+        assertEquals(0, later.size());
+
+        at(Duration.ofHours(2));
+        var old = restarted.getFeed();
+        assertEquals(List.of(9L, 1L), old.jobs().stream().map(ExternalJob::id).toList());
+        assertEquals(start, old.fetchedAt(), "The page must be able to tell that this copy is old");
+        restarted.getFeed();
+        assertEquals(2, later.size(), "Visitors share one request to each website");
+        while (!later.isEmpty()) later.remove().run();
+        var fresh = restarted.getFeed();
+        assertEquals(start.plus(Duration.ofHours(2)), fresh.fetchedAt());
+        assertEquals(List.of(9L, 2L, 1L), fresh.jobs().stream().map(ExternalJob::id).toList());
+        assertTrue(fresh.stale(), "Jobicy is down, so its last copy stays");
+        assertEquals(2, saved.get(Source.Freelancer).jobs().size());
+        assertEquals(start, saved.get(Source.Jobicy).fetchedAt());
     }
 }

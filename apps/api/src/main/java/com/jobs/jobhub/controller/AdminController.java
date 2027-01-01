@@ -2,7 +2,10 @@ package com.jobs.jobhub.controller;
 
 import com.jobs.jobhub.listing.JobReport;
 import com.jobs.jobhub.listing.JobReports;
+import com.jobs.jobhub.model.AdminAction;
+import com.jobs.jobhub.model.AdminAction.Kind;
 import com.jobs.jobhub.model.SavedJob.Source;
+import com.jobs.jobhub.repository.AdminActionRepository;
 import com.jobs.jobhub.service.AdminService;
 import com.jobs.jobhub.service.AdminService.Members;
 import com.jobs.jobhub.service.AdminService.Overview;
@@ -18,18 +21,24 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 
 // SecurityConfig lets only administrators in.
 @RestController
 @RequestMapping("/api/admin")
 public class AdminController {
+    // Someone who finds the page open must not be able to delete accounts.
+    private static final Duration RECENT = Duration.ofMinutes(10);
     private final AdminService admin;
     private final JobReports reports;
+    private final AdminActionRepository actions;
 
-    public AdminController(AdminService admin, JobReports reports) {
+    public AdminController(AdminService admin, JobReports reports, AdminActionRepository actions) {
         this.admin = admin;
         this.reports = reports;
+        this.actions = actions;
     }
 
     @GetMapping("/overview")
@@ -46,8 +55,11 @@ public class AdminController {
     @DeleteMapping("/members/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable int id, @AuthenticationPrincipal Jwt jwt) {
+        if (jwt.getIssuedAt().isBefore(Instant.now().minus(RECENT))) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Sign in again");
+        }
         try {
-            admin.delete(id, Integer.parseInt(jwt.getSubject()));
+            admin.delete(id, idOf(jwt));
         } catch (DataIntegrityViolationException busy) {
             // The member saved something at the same moment. Nothing was deleted, so trying again works.
             throw new ResponseStatusException(HttpStatus.CONFLICT, "The account is in use");
@@ -61,13 +73,25 @@ public class AdminController {
 
     @PutMapping("/reports/{source}/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void hide(@PathVariable Source source, @PathVariable long id, @RequestParam boolean hidden) {
+    public void hide(@PathVariable Source source, @PathVariable long id, @RequestParam boolean hidden,
+                     @AuthenticationPrincipal Jwt jwt) {
         reports.hide(source + "/" + id, hidden);
+        actions.save(new AdminAction(idOf(jwt), hidden ? Kind.HIDE_PROJECT : Kind.SHOW_PROJECT, source + "/" + id));
     }
 
     @DeleteMapping("/reports/{source}/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void dismiss(@PathVariable Source source, @PathVariable long id) {
+    public void dismiss(@PathVariable Source source, @PathVariable long id, @AuthenticationPrincipal Jwt jwt) {
         reports.dismiss(source + "/" + id);
+        actions.save(new AdminAction(idOf(jwt), Kind.IGNORE_REPORTS, source + "/" + id));
+    }
+
+    @GetMapping("/actions")
+    public List<AdminAction> actions() {
+        return actions.findTop10ByOrderByIdDesc();
+    }
+
+    private static int idOf(Jwt jwt) {
+        return Integer.parseInt(jwt.getSubject());
     }
 }

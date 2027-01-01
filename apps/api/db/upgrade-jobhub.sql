@@ -39,6 +39,23 @@ BEGIN
     );
 END;
 
+IF OBJECT_ID(N'dbo.source_copies', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.source_copies (
+        source varchar(20) PRIMARY KEY,
+        fetched_at datetimeoffset(7) NOT NULL,
+        jobs varbinary(max) NOT NULL
+    );
+
+    CREATE TABLE dbo.admin_actions (
+        id bigint IDENTITY(1, 1) NOT NULL PRIMARY KEY,
+        admin_id int NOT NULL,
+        action varchar(20) NOT NULL,
+        target varchar(60) NOT NULL,
+        happened_at datetimeoffset(7) NOT NULL
+    );
+END;
+
 IF OBJECT_ID(N'dbo.seen_jobs', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.seen_jobs (

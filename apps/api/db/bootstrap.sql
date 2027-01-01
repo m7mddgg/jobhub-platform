@@ -106,6 +106,20 @@ CREATE TABLE dbo.seen_jobs (
     posted_before datetimeoffset(7)
 );
 
+CREATE TABLE dbo.source_copies (
+    source varchar(20) PRIMARY KEY,
+    fetched_at datetimeoffset(7) NOT NULL,
+    jobs varbinary(max) NOT NULL
+);
+
+CREATE TABLE dbo.admin_actions (
+    id bigint IDENTITY PRIMARY KEY,
+    admin_id int NOT NULL,
+    action varchar(20) NOT NULL,
+    target varchar(60) NOT NULL,
+    happened_at datetimeoffset(7) NOT NULL
+);
+
 CREATE TABLE dbo.job_reports (
     job_key varchar(60) PRIMARY KEY,
     title nvarchar(300) NOT NULL,

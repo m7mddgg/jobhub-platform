@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Duration;
+import java.time.Instant;
 
 @RestController
 @RequestMapping("/api/jobs/external")
@@ -46,7 +47,9 @@ public class RemoteJobController {
         var feed = service.getFeed();
         var answer = ResponseEntity.ok();
         if (!feed.jobs().isEmpty() && feed.unavailable().isEmpty()) {
-            answer.header("Vercel-CDN-Cache-Control", "public, max-age=60, stale-while-revalidate=86400");
+            // While the websites are read in the background, a newer list is only seconds away.
+            boolean old = feed.fetchedAt().isBefore(Instant.now().minusSeconds(60));
+            answer.header("Vercel-CDN-Cache-Control", "public, max-age=" + (old ? 10 : 60) + ", stale-while-revalidate=86400");
         }
         return answer.body(feed);
     }

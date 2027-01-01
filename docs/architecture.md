@@ -42,7 +42,8 @@ All routes start with `/api`. The server resolves ownership from the signed-in s
 | `/applications/{id}` | PATCH | Change an application decision as an administrator |
 | `/admin/overview` | GET | Member, email and job source numbers for an administrator |
 | `/admin/reports`, `/admin/reports/{source}/{id}` | GET, PUT, DELETE | Reported listings: hide one from the site or ignore its reports |
-| `/admin/members`, `/admin/members/{id}` | GET, DELETE | Search accounts by name or email, or delete one with all its data |
+| `/admin/members`, `/admin/members/{id}` | GET, DELETE | Search accounts by name or email, or delete one with all its data. Deleting needs a sign-in from the last 10 minutes |
+| `/admin/actions` | GET | The last 10 changes by administrators |
 
 ## Job assistant
 
@@ -52,7 +53,7 @@ The browser keeps the conversation and sends it with each question, so the serve
 
 ## Job sources
 
-Each website is one class that implements [JobSource](../apps/api/src/main/java/com/jobs/jobhub/source/JobSource.java). `RemoteJobService` reads them at the same time, caches each answer in memory and merges the results. To add a website, write another class, add its name to `SavedJob.Source` and to the `job_source` check in the database, then add its label to `SOURCES` in the web app.
+Each website is one class that implements [JobSource](../apps/api/src/main/java/com/jobs/jobhub/source/JobSource.java). `RemoteJobService` reads them at the same time, keeps each answer in memory and in the `source_copies` table, and merges the results. When an answer gets old, visitors still get it at once while the website is read in the background. Only a website without a copy from the last day makes them wait. To add a website, write another class, add its name to `SavedJob.Source` and to the `job_source` check in the database, then add its label to `SOURCES` in the web app.
 
 | Source | Format | Reused for | Kept |
 | --- | --- | --- | --- |

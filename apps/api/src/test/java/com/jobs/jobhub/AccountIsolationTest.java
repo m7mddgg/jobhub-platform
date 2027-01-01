@@ -1,8 +1,10 @@
 package com.jobs.jobhub;
 
+import com.jobs.jobhub.controller.AdminController;
 import com.jobs.jobhub.enums.JobType;
 import com.jobs.jobhub.enums.Role;
 import com.jobs.jobhub.listing.JobReports;
+import com.jobs.jobhub.listing.SourceCopies;
 import com.jobs.jobhub.model.Job;
 import com.jobs.jobhub.model.PasswordReset;
 import com.jobs.jobhub.model.PendingAccount;
@@ -19,6 +21,7 @@ import com.jobs.jobhub.service.AccountMail;
 import com.jobs.jobhub.service.EmailQuota;
 import com.jobs.jobhub.service.RemoteJobService;
 import com.jobs.jobhub.source.ExternalJob;
+import com.jobs.jobhub.source.Facts;
 import com.jobs.jobhub.service.SessionService;
 import com.jobs.jobhub.service.SocialClient;
 import com.jobs.jobhub.service.SocialClient.Person;
@@ -29,11 +32,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
+import java.math.BigDecimal;
 import java.net.CookieManager;
 import java.net.HttpCookie;
 import java.net.URI;
@@ -74,6 +79,8 @@ class AccountIsolationTest {
     @Autowired SentEmailRepository sentEmails;
     @Autowired EmailQuota quota;
     @Autowired JobReports reports;
+    @Autowired SourceCopies copies;
+    @Autowired AdminController adminPage;
     @MockitoBean RemoteJobService remotive;
     @MockitoBean AccountMail mail;
     @MockitoBean SocialClient social;
@@ -767,7 +774,9 @@ class AccountIsolationTest {
         var listed = busy.send("GET", "/jobs/external", null, false, 200).headers();
         assertTrue(listed.firstValue(copies).orElse("").startsWith("public, max-age=60"));
         assertTrue(listed.allValues("set-cookie").isEmpty(), "A shared copy must not hold anyone's cookie");
-        for (int i = 3; i < 60; i++) busy.get("/jobs/external", 200);
+        when(remotive.getFeed()).thenReturn(new RemoteJobService.Feed(List.of(job), Instant.now().minusSeconds(900), false, List.of()));
+        assertTrue(busy.send("GET", "/jobs/external", null, false, 200).headers().firstValue(copies).orElse("").startsWith("public, max-age=10,"));
+        for (int i = 4; i < 60; i++) busy.get("/jobs/external", 200);
         busy.get("/jobs/external", 429);
         new Browser().get("/jobs/external", 200);
     }
@@ -804,6 +813,12 @@ class AccountIsolationTest {
         member.write("PUT", "/admin/reports/Jobicy/1?hidden=true", null, 404);
         member.write("DELETE", "/admin/reports/Jobicy/77", null, 204);
         assertEquals(0, member.get("/admin/reports", 200).size());
+        guest.get("/admin/actions", 401);
+        var log = member.get("/admin/actions", 200);
+        assertEquals("IGNORE_REPORTS", log.at("/0/action").asString());
+        assertEquals("HIDE_PROJECT", log.at("/1/action").asString());
+        assertEquals("Jobicy/77", log.at("/1/target").asString());
+        assertEquals(id, log.at("/1/adminId").intValue());
     }
 
     @Test
@@ -878,12 +893,35 @@ class AccountIsolationTest {
         admin.send("DELETE", "/admin/members/" + id, null, false, 403);
         admin.write("DELETE", "/admin/members/" + adminId, null, 409);
         admin.write("DELETE", "/admin/members/999999", null, 404);
+        // A sign-in from before the last ten minutes is not enough to delete an account.
+        var old = Jwt.withTokenValue("old").header("alg", "HS256").subject("" + adminId).issuedAt(Instant.now().minusSeconds(660)).build();
+        var refused = assertThrows(ResponseStatusException.class, () -> adminPage.delete(id, old));
+        assertEquals(HttpStatus.FORBIDDEN, refused.getStatusCode());
+        assertTrue(users.findById(id).isPresent());
         admin.write("DELETE", "/admin/members/" + id, null, 204);
+        assertEquals("DELETE_ACCOUNT", admin.get("/admin/actions", 200).at("/0/action").asString());
+        assertEquals("" + id, admin.get("/admin/actions", 200).at("/0/target").asString());
         assertTrue(users.findById(id).isEmpty());
         member.get(PROFILE, 401);
         member.post("/auth/login", Map.of("email", email, "password", PASSWORD), 401);
         other.get(PROFILE, 200);
         assertNotEquals(id, new Browser().join(email));
+    }
+
+    @Test
+    void keepsTheWholeProjectsOfEachWebsite() {
+        var facts = new Facts(new BigDecimal("7.50"), BigDecimal.TEN, "USD", "hour", true, null, false, null, 2, true, "asks", null, null,
+                "Arabic", null, null, false, true);
+        Instant time = Instant.parse("2026-12-01T12:00:00.123456Z");
+        var job = new ExternalJob(Source.AiTrainer, 5, "مهمة", "Studio", "contract", null, "$7/hr", "AI", List.of("a", "b"),
+                "https://example.org/5", "Short", time, "https://example.org/apply", facts, time, time, null, "The whole text ".repeat(2000));
+        copies.save(Source.AiTrainer, List.of(job), time);
+        copies.save(Source.AiTrainer, List.of(job, job), time);
+        copies.save(Source.Jobicy, List.of(), time);
+        var kept = copies.read();
+        assertEquals(List.of(job, job), kept.get(Source.AiTrainer).jobs());
+        assertEquals(time, kept.get(Source.AiTrainer).fetchedAt());
+        assertEquals(List.of(), kept.get(Source.Jobicy).jobs());
     }
 
     @Test

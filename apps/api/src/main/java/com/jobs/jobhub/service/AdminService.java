@@ -3,6 +3,7 @@ package com.jobs.jobhub.service;
 import com.jobs.jobhub.assistant.AssistantQuota;
 import com.jobs.jobhub.assistant.AssistantService;
 import com.jobs.jobhub.enums.Role;
+import com.jobs.jobhub.model.AdminAction;
 import com.jobs.jobhub.model.SentEmail.Kind;
 import com.jobs.jobhub.model.SocialLogin;
 import com.jobs.jobhub.model.User;
@@ -44,6 +45,7 @@ public class AdminService {
     private final SavedSearchRepository searches;
     private final ResumeRepository resumes;
     private final ApplicationRepository applications;
+    private final AdminActionRepository actions;
     private final EmailQuota emails;
     private final RemoteJobService jobs;
     private final AssistantService assistant;
@@ -51,7 +53,7 @@ public class AdminService {
 
     public AdminService(UserRepository users, PendingAccountRepository pending, SocialLoginRepository socialLogins,
                         LoginSessionRepository sessions, PasswordResetRepository resets, SavedJobRepository savedJobs, SavedSearchRepository searches,
-                        ResumeRepository resumes, ApplicationRepository applications, EmailQuota emails,
+                        ResumeRepository resumes, ApplicationRepository applications, AdminActionRepository actions, EmailQuota emails,
                         RemoteJobService jobs, AssistantService assistant, AssistantQuota assistantQuota) {
         this.users = users;
         this.pending = pending;
@@ -62,6 +64,7 @@ public class AdminService {
         this.searches = searches;
         this.resumes = resumes;
         this.applications = applications;
+        this.actions = actions;
         this.emails = emails;
         this.jobs = jobs;
         this.assistant = assistant;
@@ -105,6 +108,7 @@ public class AdminService {
         sessions.deleteForUser(id);
         pending.deleteForEmail(UserServiceImpl.normalize(user.getEmail()));
         users.delete(user);
+        actions.save(new AdminAction(adminId, AdminAction.Kind.DELETE_ACCOUNT, Integer.toString(id)));
         log.info("Administrator {} deleted account {}", adminId, id);
     }
 }

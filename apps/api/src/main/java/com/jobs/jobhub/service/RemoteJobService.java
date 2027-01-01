@@ -3,6 +3,7 @@ package com.jobs.jobhub.service;
 import com.jobs.jobhub.listing.JobReports;
 import com.jobs.jobhub.listing.JobReports.Summary;
 import com.jobs.jobhub.listing.SeenJobs;
+import com.jobs.jobhub.listing.SourceCopies;
 import com.jobs.jobhub.model.SavedJob.Source;
 import com.jobs.jobhub.source.ExternalJob;
 import com.jobs.jobhub.source.JobSource;
@@ -29,6 +30,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -45,7 +47,11 @@ public class RemoteJobService {
     private final List<CachedSource> sources;
     private final History history;
     private final Supplier<Summary> reports;
+    private final Copies copies;
+    private final Executor background;
+    private boolean loaded;
 
+    // fetchedAt is older while a website is being read again, and the jobs are then its last copy.
     // reportedClosed: listings that several visitors reported as closed, with the number of reports.
     public record Feed(List<ExternalJob> jobs, Instant fetchedAt, boolean stale, List<Source> unavailable,
                        Map<String, Integer> reportedClosed) {
@@ -58,20 +64,36 @@ public class RemoteJobService {
         List<ExternalJob> mark(Source source, List<ExternalJob> jobs, Instant now);
     }
 
+    interface Copies {
+        Map<Source, SourceCopies.Copy> read();
+        void save(Source source, List<ExternalJob> jobs, Instant fetchedAt);
+
+        Copies NONE = new Copies() {
+            public Map<Source, SourceCopies.Copy> read() { return Map.of(); }
+            public void save(Source source, List<ExternalJob> jobs, Instant fetchedAt) {}
+        };
+    }
+
     @Autowired
-    public RemoteJobService(List<JobSource> sources, SeenJobs seen, JobReports reports) {
-        this(sources, defaultClient(), Clock.systemUTC(), seen::mark, reports::summary);
+    public RemoteJobService(List<JobSource> sources, SeenJobs seen, JobReports reports, SourceCopies copies) {
+        this(sources, defaultClient(), Clock.systemUTC(), seen::mark, reports::summary, new Copies() {
+            public Map<Source, SourceCopies.Copy> read() { return copies.read(); }
+            public void save(Source source, List<ExternalJob> jobs, Instant fetchedAt) { copies.save(source, jobs, fetchedAt); }
+        }, CompletableFuture::runAsync);
     }
 
     RemoteJobService(List<JobSource> sources, RestClient client, Clock clock) {
-        this(sources, client, clock, (source, jobs, now) -> jobs, () -> Summary.EMPTY);
+        this(sources, client, clock, (source, jobs, now) -> jobs, () -> Summary.EMPTY, Copies.NONE, Runnable::run);
     }
 
-    RemoteJobService(List<JobSource> sources, RestClient client, Clock clock, History history, Supplier<Summary> reports) {
+    RemoteJobService(List<JobSource> sources, RestClient client, Clock clock, History history, Supplier<Summary> reports,
+                     Copies copies, Executor background) {
         this.client = client;
         this.history = history;
         this.reports = reports;
         this.clock = clock;
+        this.copies = copies;
+        this.background = background;
         this.sources = sources.stream().map(CachedSource::new).toList();
     }
 
@@ -92,15 +114,36 @@ public class RemoteJobService {
                 source.fetchedAt, source.fetchedAt != null && !source.failed)).toList();
     }
 
-    // Ask all websites at the same time. One that is down does not hide the others.
-    private void refresh(Instant now) {
-        sources.stream().map(source -> CompletableFuture.runAsync(() -> source.refresh(now)))
-                .toList().forEach(CompletableFuture::join);
+    // Asks the websites whose time has come, all at once. One that is down does not hide the others. Nobody waits for
+    // a website that has a usable copy: it is read in the background. Returns the time of the oldest such copy.
+    private Instant refresh(Instant now) {
+        load();
+        Instant oldest = now;
+        var waiting = new ArrayList<CompletableFuture<Void>>();
+        for (var source : sources) {
+            var reading = source.refresh(now);
+            if (reading.isDone()) continue;
+            if (!source.usable(now)) waiting.add(reading);
+            else if (source.fetchedAt.isBefore(oldest)) oldest = source.fetchedAt;
+        }
+        waiting.forEach(CompletableFuture::join);
+        return oldest;
+    }
+
+    private synchronized void load() {
+        if (loaded) return;
+        loaded = true;
+        try {
+            var kept = copies.read();
+            for (var source : sources) source.restore(kept.get(source.origin.source()));
+        } catch (RuntimeException ex) {
+            log.warn("The copies of the websites are not available: {}", ex.getClass().getSimpleName());
+        }
     }
 
     public Feed getFeed() {
         Instant now = clock.instant();
-        refresh(now);
+        Instant fetchedAt = refresh(now);
         var jobs = new ArrayList<ExternalJob>();
         var unavailable = new ArrayList<Source>();
         boolean stale = false;
@@ -121,7 +164,7 @@ public class RemoteJobService {
         // Mix the AI training platforms first, then mix them with the other websites.
         var mixed = takeTurns(takeTurns(jobs, job -> job.source() == Source.AiTrainer ? job.company() : job.source()),
                 ExternalJob::source);
-        return new Feed(mixed, now, stale, unavailable, summary.closed());
+        return new Feed(mixed, fetchedAt, stale, unavailable, summary.closed());
     }
 
     public Optional<ExternalJob> find(Source source, long id) {
@@ -145,24 +188,41 @@ public class RemoteJobService {
         private volatile Instant fetchedAt;
         private volatile boolean failed;
         private Instant nextFetch = Instant.MIN;
+        private CompletableFuture<Void> reading = CompletableFuture.completedFuture(null);
 
         CachedSource(JobSource origin) {
             this.origin = origin;
         }
 
         // Visitors arriving together share one request to the website.
-        synchronized void refresh(Instant now) {
-            if (now.isBefore(nextFetch)) return;
-            nextFetch = now.plus(Duration.ofMinutes(15));
+        synchronized CompletableFuture<Void> refresh(Instant now) {
+            if (reading.isDone() && !now.isBefore(nextFetch)) {
+                nextFetch = now.plus(Duration.ofMinutes(15));
+                reading = CompletableFuture.runAsync(() -> read(now), background);
+            }
+            return reading;
+        }
+
+        private void read(Instant now) {
             try {
-                jobs = history.mark(origin.source(), merge(origin.fetch(client), now), now);
-                fetchedAt = now;
-                failed = false;
-                nextFetch = now.plus(origin.refreshEvery());
+                var latest = history.mark(origin.source(), merge(origin.fetch(client), now), now);
+                keep(latest, now);
+                background.execute(() -> copies.save(origin.source(), latest, now));
             } catch (RuntimeException ex) {
                 failed = true;
                 log.warn("{} feed failed: {}", origin.source(), ex.toString());
             }
+        }
+
+        void restore(SourceCopies.Copy copy) {
+            if (copy != null) keep(copy.jobs(), copy.fetchedAt());
+        }
+
+        private synchronized void keep(List<ExternalJob> latest, Instant time) {
+            jobs = latest;
+            fetchedAt = time;
+            failed = false;
+            nextFetch = time.plus(origin.refreshEvery());
         }
 
         boolean usable(Instant now) {
