@@ -755,8 +755,19 @@ class AccountIsolationTest {
     @Test
     void oneVisitorCannotAskForTheListAllTheTime() throws Exception {
         when(remotive.getFeed()).thenReturn(new RemoteJobService.Feed(List.of(), Instant.now(), false, List.of()));
+        String copies = "Vercel-CDN-Cache-Control";
         var busy = new Browser();
-        for (int i = 0; i < 60; i++) busy.get("/jobs/external", 200);
+        // An empty or incomplete list must not stay in the website's cache.
+        assertTrue(busy.send("GET", "/jobs/external", null, false, 200).headers().firstValue(copies).isEmpty());
+        var job = new ExternalJob(Source.Jobicy, 79, "Open role", "Studio", "contract", null, null, null, List.of(),
+                "https://jobicy.com/jobs/79", "Short", null);
+        when(remotive.getFeed()).thenReturn(new RemoteJobService.Feed(List.of(job), Instant.now(), false, List.of(Source.Remotive)));
+        assertTrue(busy.send("GET", "/jobs/external", null, false, 200).headers().firstValue(copies).isEmpty());
+        when(remotive.getFeed()).thenReturn(new RemoteJobService.Feed(List.of(job), Instant.now(), false, List.of()));
+        var listed = busy.send("GET", "/jobs/external", null, false, 200).headers();
+        assertTrue(listed.firstValue(copies).orElse("").startsWith("public, max-age=60"));
+        assertTrue(listed.allValues("set-cookie").isEmpty(), "A shared copy must not hold anyone's cookie");
+        for (int i = 3; i < 60; i++) busy.get("/jobs/external", 200);
         busy.get("/jobs/external", 429);
         new Browser().get("/jobs/external", 200);
     }

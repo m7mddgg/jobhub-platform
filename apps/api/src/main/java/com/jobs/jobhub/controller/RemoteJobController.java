@@ -10,6 +10,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -31,16 +32,23 @@ public class RemoteJobController {
     public record Details(ExternalJob job, String text) {}
     public record Report(@NotNull Reason reason) {}
 
-    // An open page asks for this list every 15 minutes. It is large, and the host charges for the traffic, so one
-    // visitor cannot ask for it all day. Many people can share one address, so the limits leave room for them.
+    // Vercel keeps a copy of a complete list. Visitors get it at once, also while this server sleeps, and a copy older
+    // than a minute is replaced in the background. The header does not reach browsers.
+    // The list is large, and the host charges for the traffic, so one visitor cannot go around the copy all day.
+    // Many people can share one address, so the limits leave room for them.
     @GetMapping
-    public RemoteJobService.Feed getExternalJobs(HttpServletRequest request) {
+    public ResponseEntity<RemoteJobService.Feed> getExternalJobs(HttpServletRequest request) {
         String address = SessionCookies.address(request);
         if (address != null) {
             limiter.use("list " + address, 60, Duration.ofMinutes(1));
             limiter.use("list hour " + address, 1000, Duration.ofHours(1));
         }
-        return service.getFeed();
+        var feed = service.getFeed();
+        var answer = ResponseEntity.ok();
+        if (!feed.jobs().isEmpty() && feed.unavailable().isEmpty()) {
+            answer.header("Vercel-CDN-Cache-Control", "public, max-age=60, stale-while-revalidate=86400");
+        }
+        return answer.body(feed);
     }
 
     @GetMapping("/{source}/{id}")

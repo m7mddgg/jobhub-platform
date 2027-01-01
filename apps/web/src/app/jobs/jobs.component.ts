@@ -1,7 +1,8 @@
 import { Component, computed, DestroyRef, effect, inject, OnInit, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { filter, finalize, fromEvent, interval, merge, switchMap } from 'rxjs';
+import { catchError, filter, finalize, fromEvent, interval, merge, switchMap, throwError, timer } from 'rxjs';
 import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { jobKey, SavedJobsService } from '../service/saved-jobs.service';
@@ -21,6 +22,9 @@ const PAGE_SIZE = 24;
 const REFRESH_AFTER = 15 * 60_000;
 // A tab in the background only refreshes for alerts, and less often, so it does not keep the server awake.
 const REFRESH_HIDDEN_AFTER = 30 * 60_000;
+// Vercel answers from its last copy while the server wakes up. An old copy is replaced as soon as there is a new one.
+const OLD_COPY = 5 * 60_000;
+const NEW_COPY_AFTER = 20_000;
 
 @Component({
   imports: [CommonModule, FormsModule, RouterLink, JobDetailsComponent, SiteLogoComponent, TranslatePipe],
@@ -83,6 +87,7 @@ export class JobsComponent implements OnInit {
 
   readonly newCounts = computed(() => new Map(this.searches.items().map(search => [search.id, this.newOnes(search, this.jobs()).length])));
   private lastLoad = 0;
+  private oldCopies = 0;
 
   constructor() {
     // The page can open before the saved session arrives.
@@ -113,15 +118,23 @@ export class JobsComponent implements OnInit {
     this.lastLoad = Date.now();
     this.failed.set(false);
     this.loading.set(true);
-    this.auth.restore().pipe(switchMap(() => this.jobService.getRemoteJobs()), takeUntilDestroyed(this.destroyRef),
+    const list = this.jobService.getRemoteJobs();
+    // Without a copy, a sleeping server can refuse the first request. Wait for it and ask again.
+    list.pipe(catchError((error: HttpErrorResponse) => [0, 502, 504].includes(error.status)
+        ? this.auth.restore().pipe(switchMap(() => list)) : throwError(() => error)), takeUntilDestroyed(this.destroyRef),
       finalize(() => this.loading.set(false))).subscribe({
         next: feed => {
           this.alert(feed.jobs);
           this.jobs.set(feed.jobs);
           this.reportedClosed.set(feed.reportedClosed ?? {});
-          this.checkedAt.set(new Date());
+          const readAt = Date.parse(feed.fetchedAt) || Date.now();
+          this.checkedAt.set(new Date(readAt));
           this.stale.set(feed.stale);
           this.unavailable.set(feed.unavailable);
+          if (Date.now() - readAt < OLD_COPY) this.oldCopies = 0;
+          else if (this.oldCopies++ < 3) {
+            timer(NEW_COPY_AFTER).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadJobs());
+          }
         },
         // A failed refresh keeps the projects that are already on the page.
         error: () => this.failed.set(!this.jobs().length)

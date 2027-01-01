@@ -67,6 +67,30 @@ describe('JobsComponent', () => {
     return fixture;
   }
 
+  it('shows the last copy at once and replaces it when the server is awake', () => {
+    vi.useFakeTimers({now: new Date('2026-12-31T12:00:00Z')});
+    const fixture = openFeed(false, {...feed, jobs: [jobicy], fetchedAt: '2026-12-31T07:00:00Z'});
+    const page = fixture.nativeElement as HTMLElement;
+    expect(page.textContent).toContain('Designer');
+    expect(page.textContent).not.toContain('Online store');
+    vi.advanceTimersByTime(20_000);
+    http.expectOne(base + 'jobs/external').flush({...feed, fetchedAt: '2026-12-31T12:00:15Z'});
+    fixture.detectChanges();
+    expect(page.textContent).toContain('Online store');
+    vi.advanceTimersByTime(60_000);
+    http.expectNone(base + 'jobs/external');
+    fixture.destroy();
+    vi.useRealTimers();
+  });
+
+  it('asks again when a sleeping server refuses the first request', () => {
+    const fixture = openPage();
+    http.expectOne(base + 'jobs/external').flush(null, {status: 502, statusText: 'Bad Gateway'});
+    http.expectOne(base + 'jobs/external').flush(feed);
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Online store');
+  });
+
   it('shows the logo of the website that the Apply button opens', () => {
     const role = {source: 'AiTrainer', id: 1, company: 'Mercor', title: 'Reviewer', tags: [], url: 'https://aitrainer.work/jobs/mercor/reviewer'};
     const jobs = [freelancer, {...role, applyUrl: 'https://work.mercor.com/jobs/1'},
