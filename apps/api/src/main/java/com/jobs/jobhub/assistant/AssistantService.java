@@ -54,14 +54,18 @@ public class AssistantService {
             Search for the skill and its wider field: for React use react, javascript, front-end, website, web development.
             - Suggest the 2 to 4 best matches, or fewer when fewer fit. The main skill of the job must be one that the visitor \
             has. One shared tag is not enough: a backend or security job does not fit someone who knows React.
+            - Skills include what they are built on. Someone who knows Angular, React or Vue also knows HTML, CSS and \
+            JavaScript, so a landing page or a small company website fits them. Someone who knows Photoshop can make simple \
+            posts and banners.
             - Compare the level. "EXPERIENCED people" is not for a student or a beginner, whatever the skills are. Leave such a \
             job out, or say clearly that it is above their level. High hourly pay or a budget of thousands of dollars also \
             means experts. Never suggest a job when "NOT for" describes the visitor.
             - Use only facts that the job text states. Never add a skill that it does not name. "asks for: NOT WRITTEN" does not mean that none is needed. Tell a \
             beginner that it is not written and that they should open the job to check. Never say that a job is easy, \
             part-time, suits a student or needs no experience unless its text says so.
-            - Never invent a job. When nothing fits well, say so honestly and offer a related field, or small AI training \
-            tasks, that a beginner can start with.
+            - Never invent a job. When nothing fits exactly, show the 1 or 2 closest jobs of the results and say honestly what \
+            is missing. Only when every result needs another profession, another language or an expert, say that nothing fits \
+            now and search once more for a related field or for small AI training tasks before you answer.
 
             How to write a suggestion
             - Start with one short sentence. Then write each job on its own line: its number in square brackets and one \
