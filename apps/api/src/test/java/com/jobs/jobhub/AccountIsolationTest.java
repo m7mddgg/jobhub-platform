@@ -868,7 +868,7 @@ class AccountIsolationTest {
         var overview = admin.get("/admin/overview", 200);
         assertEquals(users.count(), overview.get("members").longValue());
         assertTrue(overview.get("newMembers").longValue() >= 3);
-        assertEquals(50, overview.at("/signUpEmails/limit").intValue());
+        assertEquals(80, overview.at("/signUpEmails/limit").intValue());
 
         // An underscore is a letter here, not a wildcard.
         var found = admin.get("/admin/members?search=LEAVING_member", 200);
@@ -928,10 +928,10 @@ class AccountIsolationTest {
     void theDailyEmailLimitIsKeptInTheDatabase() {
         sentEmails.deleteAll();
         sentEmails.save(new SentEmail(SentEmail.Kind.RESET, Instant.now().minus(Duration.ofHours(25))));
-        for (int i = 0; i < 40; i++) quota.use(SentEmail.Kind.RESET);
+        for (int i = 0; i < 15; i++) quota.use(SentEmail.Kind.RESET);
         assertThrows(ResponseStatusException.class, () -> quota.use(SentEmail.Kind.RESET));
-        assertEquals(40, quota.sent(SentEmail.Kind.RESET));
-        assertEquals(40, sentEmails.count(), "Older rows must not pile up");
+        assertEquals(15, quota.sent(SentEmail.Kind.RESET));
+        assertEquals(15, sentEmails.count(), "Older rows must not pile up");
         assertDoesNotThrow(() -> quota.use(SentEmail.Kind.SIGN_UP));
         sentEmails.deleteAll();
     }

@@ -110,7 +110,7 @@ export const ARABIC = new Map(Object.entries({
   'Choose a password of at least 8 characters and at most 72 bytes.': 'اختار كلمة سر من 8 حروف أو أرقام على الأقل، ومتكونش طويلة أوي.',
   'This email address is already registered. Sign in or use a different address.': 'الإيميل ده متسجل قبل كده. ادخل بيه أو استخدم إيميل تاني.',
   'We already sent a few emails. Use the newest one, or try again in an hour.': 'بعتنالك كذا إيميل. استخدم آخر واحد، أو جرّب تاني بعد ساعة.',
-  'Too many sign-ups right now. Please try again later.': 'فيه تسجيلات كتير دلوقتي. جرّب تاني بعد شوية.',
+  'Too many sign-ups right now. Use the Google button, which needs no email from us, or try again later.': 'فيه تسجيلات كتير دلوقتي. سجّل بزرار Google لأنه مش محتاج إيميل مننا، أو جرّب تاني بعد شوية.',
   'Check your registration details and try again.': 'راجع البيانات وجرّب تاني.',
   'We couldn’t send your confirmation email. Please try again in a few minutes.': 'معرفناش نبعت إيميل التأكيد. جرّب تاني بعد كام دقيقة.',
   'Unable to create your account right now. Please try again.': 'مش عارفين نعمل الحساب دلوقتي. جرّب تاني.',

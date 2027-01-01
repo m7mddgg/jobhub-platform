@@ -58,7 +58,7 @@ export class RegisterComponent {
             ? 'This email address is already registered. Sign in or use a different address.'
             : error.status === 429 ? this.waiting
               ? 'We already sent a few emails. Use the newest one, or try again in an hour.'
-              : 'Too many sign-ups right now. Please try again later.'
+              : 'Too many sign-ups right now. Use the Google button, which needs no email from us, or try again later.'
             : error.status === 422
               ? 'Temporary email addresses don’t work here. Use your usual email address.'
             : error.status === 400

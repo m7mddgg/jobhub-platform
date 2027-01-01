@@ -22,7 +22,7 @@ public class EmailQuota {
     }
 
     public static int limit(Kind kind) {
-        return kind == Kind.SIGN_UP ? 50 : 40;
+        return kind == Kind.SIGN_UP ? 80 : 15;
     }
 
     public int sent(Kind kind) {

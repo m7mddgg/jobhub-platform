@@ -32,7 +32,7 @@ To change it, remove it from the Java service first, then repeat both steps. Wit
 
 ## Account emails
 
-Railway blocks SMTP on its free plans, and most email services need a domain you own. JobHub sends the password reset and sign-up emails through a small Google Apps Script instead, from the Gmail account that owns the script. A personal account can send 100 emails a day, so the API stops at 50 sign-ups and 40 resets.
+Railway blocks SMTP on its free plans, and most email services need a domain you own. JobHub sends the password reset and sign-up emails through a small Google Apps Script instead, from the Gmail account that owns the script. A personal account can send 100 emails a day, so the API stops at 80 sign-ups and 15 resets. Signing in with Google needs no email.
 
 1. Sign in to the Gmail account that should send the emails and open [script.google.com](https://script.google.com/create). Replace the sample code with [account-emails.gs](../apps/mail/account-emails.gs). Set `SITE` to your web address and save.
 2. Choose **Deploy > New deployment**, then the type **Web app**. Set **Execute as** to yourself and **Who has access** to **Anyone**. Deploy and allow the script to send email as you. Google shows an "unverified app" notice because the script is your own.
