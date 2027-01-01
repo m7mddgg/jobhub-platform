@@ -31,8 +31,15 @@ public class RemoteJobController {
     public record Details(ExternalJob job, String text) {}
     public record Report(@NotNull Reason reason) {}
 
+    // An open page asks for this list every 15 minutes. It is large, and the host charges for the traffic, so one
+    // visitor cannot ask for it all day. Many people can share one address, so the limits leave room for them.
     @GetMapping
-    public RemoteJobService.Feed getExternalJobs() {
+    public RemoteJobService.Feed getExternalJobs(HttpServletRequest request) {
+        String address = SessionCookies.address(request);
+        if (address != null) {
+            limiter.use("list " + address, 60, Duration.ofMinutes(1));
+            limiter.use("list hour " + address, 1000, Duration.ofHours(1));
+        }
         return service.getFeed();
     }
 

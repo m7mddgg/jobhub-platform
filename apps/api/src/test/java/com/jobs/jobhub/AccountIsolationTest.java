@@ -753,6 +753,15 @@ class AccountIsolationTest {
     }
 
     @Test
+    void oneVisitorCannotAskForTheListAllTheTime() throws Exception {
+        when(remotive.getFeed()).thenReturn(new RemoteJobService.Feed(List.of(), Instant.now(), false, List.of()));
+        var busy = new Browser();
+        for (int i = 0; i < 60; i++) busy.get("/jobs/external", 200);
+        busy.get("/jobs/external", 429);
+        new Browser().get("/jobs/external", 200);
+    }
+
+    @Test
     void visitorsReportAListingOnceAndTheAdministratorDecides() throws Exception {
         var job = new ExternalJob(Source.Jobicy, 77, "Closed role", "Studio", "contract", null, null, null, List.of(),
                 "https://jobicy.com/jobs/77", "Short", null).withFacts(null, "The whole text");
