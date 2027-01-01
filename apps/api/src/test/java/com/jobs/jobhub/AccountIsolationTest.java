@@ -297,7 +297,39 @@ class AccountIsolationTest {
         stranger.post("/auth/login", Map.of("email", email, "password", "stranger-Password-1"), 401);
         owner.login(email);
         assertEquals("Member", owner.get(PROFILE, 200).get("firstName").asString());
-        stranger.post("/auth/register", fake, 409);
+        assertEquals("Member", owner.get(PROFILE, 200).get("firstName").asString());
+    }
+
+    @Test
+    void signUpDoesNotShowWhoHasAnAccountAndRefusesTemporaryAddresses() throws Exception {
+        String email = "known@example.org";
+        var owner = new Browser();
+        int id = owner.join(email);
+        when(mail.enabled()).thenReturn(true);
+        var stranger = new Browser();
+        var token = org.mockito.ArgumentCaptor.forClass(String.class);
+        clearInvocations(mail);
+        // The same answer as for a new address. The owner gets a link that sets a new password.
+        stranger.post("/auth/register", registration("KNOWN@example.org"), 202);
+        verify(mail).sendReset(eq(email), token.capture());
+        verify(mail, never()).sendConfirmation(anyString(), anyString());
+        assertTrue(pending.findAll().stream().noneMatch(row -> row.getEmail().equals(email)));
+        owner.login(email);
+        owner.post("/auth/reset-password", Map.of("token", token.getValue(), "password", "A-new-Password-9"), 204);
+        var login = Map.of("email", email, "password", "A-new-Password-9");
+        owner.post("/auth/login", login, 200);
+        assertEquals(id, owner.get(PROFILE, 200).get("id").intValue());
+
+        doThrow(new IllegalStateException()).when(mail).sendReset(eq(email), anyString());
+        stranger.post("/auth/register", registration(email), 503);
+        stranger.post("/auth/register", registration(email), 503);
+        stranger.post("/auth/register", registration(email), 429);
+
+        clearInvocations(mail);
+        for (String address : List.of("a@guerrillamailblock.com", "a@Mailinator.com", "a@inbox.mailinator.com")) {
+            stranger.post("/auth/register", registration(address), 422);
+        }
+        verify(mail, never()).sendConfirmation(anyString(), anyString());
     }
 
     @Test

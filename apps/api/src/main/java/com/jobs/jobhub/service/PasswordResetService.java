@@ -57,19 +57,27 @@ public class PasswordResetService {
 
     private void sendLink(String email) {
         try {
-            var matches = users.findAccounts(email);
-            if (matches.size() != 1) return;
-            var user = matches.get(0);
+            if (users.findAccounts(email).size() != 1) return;
             quota.use(Kind.RESET);
-            Instant now = Instant.now();
-            resets.deleteExpired(now);
-            String token = EmailToken.create();
-            resets.save(new PasswordReset(EmailToken.hash(token), user.getId(), now.plus(LIFETIME)));
-            mail.sendReset(user.getEmail(), token);
+            sendTo(email);
         } catch (RuntimeException ex) {
             // The message can contain the private address of the mail script.
             log.error("A password reset email was not sent: {}", ex.getClass().getSimpleName());
         }
+    }
+
+    // Emails a link at once. Returns false when the address has no account.
+    boolean sendTo(String email) {
+        var matches = users.findAccounts(email);
+        // An old database may hold one address twice. Nobody gets a link then.
+        if (matches.size() != 1) return !matches.isEmpty();
+        var user = matches.get(0);
+        Instant now = Instant.now();
+        resets.deleteExpired(now);
+        String token = EmailToken.create();
+        resets.save(new PasswordReset(EmailToken.hash(token), user.getId(), now.plus(LIFETIME)));
+        mail.sendReset(user.getEmail(), token);
+        return true;
     }
 
     // Returns the account's email address.

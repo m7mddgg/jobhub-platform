@@ -98,6 +98,10 @@ export const ARABIC = new Map(Object.entries({
   'Check your email': 'شوف إيميلك',
   'We sent a link to {0}. Open it and enter your password to finish. It works for 24 hours.':
     'بعتنا لينك على {0}. افتحه واكتب كلمة السر عشان الحساب يكمل. اللينك شغال لمدة 24 ساعة.',
+  'If this address already has an account, the email lets you choose a new password instead.':
+    'لو الإيميل ده عليه حساب، الرسالة هتخليك تختار كلمة سر جديدة بدل كده.',
+  'Temporary email addresses don’t work here. Use your usual email address.':
+    'الإيميلات المؤقتة مش شغالة هنا. استخدم إيميلك العادي.',
   'Nothing after a few minutes? Look in your spam folder or send it again.': 'ماوصلش بعد كام دقيقة؟ دوّر في الـSpam أو ابعته تاني.',
   'Send again': 'ابعت تاني',
   'Sending…': 'بنبعت…',

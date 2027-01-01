@@ -59,6 +59,8 @@ export class RegisterComponent {
             : error.status === 429 ? this.waiting
               ? 'We already sent a few emails. Use the newest one, or try again in an hour.'
               : 'Too many sign-ups right now. Please try again later.'
+            : error.status === 422
+              ? 'Temporary email addresses don’t work here. Use your usual email address.'
             : error.status === 400
               ? 'Check your registration details and try again.'
             : error.status === 503 ? 'We couldn’t send your confirmation email. Please try again in a few minutes.'

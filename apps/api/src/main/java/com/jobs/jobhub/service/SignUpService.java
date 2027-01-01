@@ -28,22 +28,30 @@ public class SignUpService {
     private final AccountMail mail;
     private final AttemptLimiter limiter;
     private final EmailQuota quota;
+    private final PasswordResetService resets;
+    private final TemporaryEmails temporary;
     private final PasswordEncoder passwords;
     private final ObjectMapper json;
 
     public SignUpService(UserService users, PendingAccountRepository pending, AccountMail mail,
-                         AttemptLimiter limiter, EmailQuota quota, PasswordEncoder passwords, ObjectMapper json) {
+                         AttemptLimiter limiter, EmailQuota quota, PasswordResetService resets,
+                         TemporaryEmails temporary, PasswordEncoder passwords, ObjectMapper json) {
         this.users = users;
         this.pending = pending;
         this.mail = mail;
         this.limiter = limiter;
         this.quota = quota;
+        this.resets = resets;
+        this.temporary = temporary;
         this.passwords = passwords;
         this.json = json;
     }
 
     // Returns true when the visitor has to open an emailed link before the account exists.
     public boolean start(Registration form) {
+        if (temporary.matches(form.email())) {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT, "Temporary email address");
+        }
         NewAccount account = users.prepare(form);
         if (!mail.enabled()) {
             // Without an email script, as in local development, accounts work at once.
@@ -52,6 +60,19 @@ public class SignUpService {
         }
         limiter.use("confirm " + account.email(), 3, Duration.ofHours(1));
         quota.use(Kind.SIGN_UP);
+        try {
+            // An address that has an account gets the same answer, so nobody can use this to check who is registered.
+            // Only its owner sees the difference: the email offers a new password.
+            if (!resets.sendTo(account.email())) sendConfirmation(account);
+        } catch (RuntimeException ex) {
+            // The message can contain the private address of the mail script.
+            log.error("A sign-up email was not sent: {}", ex.getClass().getSimpleName());
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "The email was not sent");
+        }
+        return true;
+    }
+
+    private void sendConfirmation(NewAccount account) {
         Instant now = Instant.now();
         pending.deleteExpired(now);
         String token = EmailToken.create();
@@ -61,12 +82,9 @@ public class SignUpService {
         try {
             mail.sendConfirmation(account.email(), token);
         } catch (RuntimeException ex) {
-            // The message can contain the private address of the mail script.
-            log.error("A sign-up email was not sent: {}", ex.getClass().getSimpleName());
             pending.deleteById(hash);
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "The email was not sent");
+            throw ex;
         }
-        return true;
     }
 
     // Several links can wait for one address. The first one opened decides, and the others stop working.

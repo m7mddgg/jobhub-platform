@@ -32,7 +32,6 @@ public class UserServiceImpl implements UserService {
         if (tooLong(form.password())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password exceeds 72 bytes");
         }
-        if (!users.findAccounts(email).isEmpty()) throw duplicateEmail();
         return new NewAccount(email, passwords.encode(form.password()),
                 new ProfileUpdate(form.firstName(), form.lastName(), form.phone(),
                         form.specialization(), form.skills(), form.experience()));

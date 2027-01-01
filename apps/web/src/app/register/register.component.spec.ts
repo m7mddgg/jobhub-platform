@@ -68,6 +68,14 @@ describe('RegisterComponent', () => {
     expect(component.errorMessage).toContain('already registered');
   });
 
+  it('explains that a temporary address does not work', () => {
+    component.register();
+    http.expectOne('http://localhost:8080/api/auth/session').flush(null);
+    http.expectOne('http://localhost:8080/api/auth/csrf').flush({token: 'csrf'});
+    http.expectOne(register).flush(null, { status: 422, statusText: 'Unprocessable Content' });
+    expect(component.errorMessage).toContain('Temporary email addresses');
+  });
+
   it('checks the password length in UTF-8 bytes', () => {
     component.user.password = 'ع'.repeat(37);
     component.register();
