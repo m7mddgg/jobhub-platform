@@ -16,7 +16,7 @@
 
   @if (welcome) {
     <p class="success-message welcome" role="status">
-      {{ 'Your account is ready. Your name and email came from {0}. Add your skills and CV to finish your profile.' | tr: welcome }}
+      {{ 'Your account is ready. Your name and email came from {0}. Add your phone number, skills and CV to finish your profile.' | tr: welcome }}
     </p>
   }
 
@@ -93,41 +93,45 @@
 
         </div>
 
-        <form (ngSubmit)="profileForm.valid && updateProfile()" (input)="profileSaved = false; profileError = ''" #profileForm="ngForm">
+        <form (ngSubmit)="profileForm.valid ? updateProfile() : showMissing(profileForm, $event)" (input)="profileSaved = false; profileError = ''" #profileForm="ngForm">
 
           <div class="form-grid">
 
             <div class="form-group">
 
-              <label for="firstName">{{ 'First Name *' | tr }}</label>
+              <label for="firstName">{{ 'First Name' | tr }}</label>
 
               <input
                 id="firstName"
                 dir="auto"
                 type="text"
                 name="firstName"
+                #firstNameField="ngModel"
                 maxlength="100"
                 [readOnly]="saving"
                 [placeholder]="'First name' | tr"
                 [(ngModel)]="user.firstName"
                 required>
+              <app-required [field]="firstNameField"/>
 
             </div>
 
             <div class="form-group">
 
-              <label for="lastName">{{ 'Last Name *' | tr }}</label>
+              <label for="lastName">{{ 'Last Name' | tr }}</label>
 
               <input
                 id="lastName"
                 dir="auto"
                 type="text"
                 name="lastName"
+                #lastNameField="ngModel"
                 maxlength="100"
                 [readOnly]="saving"
                 [placeholder]="'Last name' | tr"
                 [(ngModel)]="user.lastName"
                 required>
+              <app-required [field]="lastNameField"/>
 
             </div>
 
@@ -140,9 +144,14 @@
                 type="tel"
                 name="phone"
                 maxlength="20"
+                [pattern]="phonePattern"
+                #phoneField="ngModel"
+                autocomplete="tel"
                 [readOnly]="saving"
                 [placeholder]="'Your phone number' | tr"
-                [(ngModel)]="user.phone">
+                [(ngModel)]="user.phone"
+                required>
+              <app-required [field]="phoneField" [problem]="'Enter a valid phone number.' | tr"/>
 
             </div>
 
@@ -225,7 +234,7 @@
             <button
               type="submit"
               class="btn btn-primary"
-              [disabled]="profileForm.invalid || saving">
+              [disabled]="saving">
 
               <svg width="18" height="18"
                 viewBox="0 0 24 24"

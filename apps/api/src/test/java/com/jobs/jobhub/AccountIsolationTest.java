@@ -114,7 +114,7 @@ class AccountIsolationTest {
         var client = new Browser();
         String email = "guessed@example.org";
         client.join(email);
-        client.write("PUT", PROFILE, Map.of("firstName", "a\u0000b", "lastName", "Example"), 400);
+        client.write("PUT", PROFILE, Map.of("firstName", "a\u0000b", "lastName", "Example", "phone", "01001234567"), 400);
         client.post("/auth/login", Map.of("email", email, "password", "A".repeat(300_000)), 400);
         for (int i = 0; i < 10; i++) {
             client.post("/auth/login", Map.of("email", email, "password", "wrong-password"), 401);
@@ -397,11 +397,13 @@ class AccountIsolationTest {
         int secondId = second.join("other@example.org");
         assertNotEquals(firstId, secondId);
 
-        Map<String, Object> changes = Map.of("firstName", "Ada", "lastName", "Example", "skills", "Java");
+        Map<String, Object> changes = Map.of("firstName", "Ada", "lastName", "Example", "phone", "01001234567", "skills", "Java");
         first.write("PUT", PROFILE, changes, 200);
+        first.write("PUT", PROFILE, Map.of("firstName", "Ada", "lastName", "Example"), 400);
         var owner = first.get(PROFILE, 200);
         assertEquals("Ada", owner.get("firstName").asString());
         assertEquals("Java", owner.get("skills").asString());
+        assertEquals("01001234567", owner.get("phone").asString());
         assertFalse(owner.has("password"));
         second.get("/users/" + firstId, 403, 404);
         second.write("PUT", "/users/" + firstId, changes, 403, 404);
@@ -629,6 +631,13 @@ class AccountIsolationTest {
         form.put("password", "short");
         browser.post("/auth/register", form, 400);
         form.put("password", "ع".repeat(37));
+        browser.post("/auth/register", form, 400);
+        form.put("password", PASSWORD);
+        for (String phone : List.of("", "   ", "12345", "call me", "01001234567\n", "<b>01001234567</b>", "٠١٠٠١٢٣٤٥٦٧")) {
+            form.put("phone", phone);
+            browser.post("/auth/register", form, 400);
+        }
+        form.remove("phone");
         browser.post("/auth/register", form, 400);
         browser.join("validation@example.org");
         browser.send("PUT", CV, "not a PDF".getBytes(UTF_8), true, 400);
@@ -937,7 +946,7 @@ class AccountIsolationTest {
     }
 
     private Map<String, Object> registration(String email) {
-        return Map.of("firstName", "Member", "lastName", "Test", "email", email, "password", PASSWORD);
+        return Map.of("firstName", "Member", "lastName", "Test", "phone", "+20 100 123 4567", "email", email, "password", PASSWORD);
     }
 
     private Browser administrator(String email) throws Exception {

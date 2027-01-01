@@ -18,7 +18,7 @@ describe('UserService', () => {
 
   it('sends only the six editable fields to the current profile endpoint', () => {
     const editable = {
-      firstName: 'Jane', lastName: 'Roe', phone: null, specialization: 'Design',
+      firstName: 'Jane', lastName: 'Roe', phone: '+20 100 123 4567', specialization: 'Design',
       skills: 'Figma', experience: null
     };
     const profile = { ...editable, id: 17, role: 'USER', email: 'jane@example.com' };

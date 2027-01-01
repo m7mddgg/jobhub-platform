@@ -14,18 +14,21 @@ public interface UserService {
     // open someone else's account.
     String EMAIL = "[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9.-]+";
 
+    // 7 to 19 digits with spaces, brackets or dashes between them.
+    String PHONE = "\\+?[0-9][0-9 ()-]{6,18}";
+
     record Registration(@NotBlank @Size(max=100) @Pattern(regexp=NO_NUL) String firstName,
                         @NotBlank @Size(max=100) @Pattern(regexp=NO_NUL) String lastName,
                         @NotBlank @Email @Size(max=255) @Pattern(regexp=EMAIL) String email,
                         @NotBlank @Size(min=8, max=72) String password,
-                        @Size(max=20) @Pattern(regexp=NO_NUL) String phone,
+                        @NotBlank @Size(max=20) @Pattern(regexp=PHONE) String phone,
                         @Size(max=150) @Pattern(regexp=NO_NUL) String specialization,
                         @Size(max=500) @Pattern(regexp=NO_NUL) String skills,
                         @Size(max=1000) @Pattern(regexp=NO_NUL) String experience) {}
 
     record ProfileUpdate(@NotBlank @Size(max=100) @Pattern(regexp=NO_NUL) String firstName,
                          @NotBlank @Size(max=100) @Pattern(regexp=NO_NUL) String lastName,
-                         @Size(max=20) @Pattern(regexp=NO_NUL) String phone,
+                         @NotBlank @Size(max=20) @Pattern(regexp=PHONE) String phone,
                          @Size(max=150) @Pattern(regexp=NO_NUL) String specialization,
                          @Size(max=500) @Pattern(regexp=NO_NUL) String skills,
                          @Size(max=1000) @Pattern(regexp=NO_NUL) String experience) {}

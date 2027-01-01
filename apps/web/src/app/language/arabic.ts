@@ -50,6 +50,9 @@ export const ARABIC = new Map(Object.entries({
   'Show password': 'إظهار كلمة السر',
   'Hide password': 'إخفاء كلمة السر',
   'Enter a valid email address.': 'اكتب إيميل صحيح.',
+  'This field is required.': 'الحقل ده مطلوب.',
+  'Enter a valid phone number.': 'اكتب رقم موبايل صحيح.',
+  'Other members can’t see it.': 'باقي الأعضاء مش بيشوفوه.',
   'Forgot password?': 'نسيت كلمة السر؟',
   'Signing in…': 'بندخّلك…',
   'New to JobHub?': 'أول مرة هنا؟',
@@ -218,8 +221,8 @@ export const ARABIC = new Map(Object.entries({
   // Profile
   'MY ACCOUNT': 'حسابي',
   'Manage your personal information and build your professional identity.': 'عدّل بياناتك وجهّز ملفك المهني.',
-  'Your account is ready. Your name and email came from {0}. Add your skills and CV to finish your profile.':
-    'حسابك جاهز. اسمك وإيميلك جم من {0}. ضيف مهاراتك والـCV عشان ملفك الشخصي يكمل.',
+  'Your account is ready. Your name and email came from {0}. Add your phone number, skills and CV to finish your profile.':
+    'حسابك جاهز. اسمك وإيميلك جم من {0}. ضيف رقم موبايلك ومهاراتك والـCV عشان ملفك الشخصي يكمل.',
   'Loading your profile…': 'بنجيب ملفك الشخصي…',
   'Unable to load your profile.': 'مش عارفين نجيب ملفك الشخصي.',
   'Add your specialization': 'ضيف تخصصك',
@@ -227,8 +230,6 @@ export const ARABIC = new Map(Object.entries({
   'JobHub Member': 'عضو في JobHub',
   'Personal Information': 'البيانات الشخصية',
   'Keep your personal details up to date.': 'خلّي بياناتك متحدّثة.',
-  'First Name *': 'الاسم الأول *',
-  'Last Name *': 'الاسم الأخير *',
   'Phone Number': 'رقم الموبايل',
   'Your phone number': 'رقم موبايلك',
   'Specialization': 'التخصص',

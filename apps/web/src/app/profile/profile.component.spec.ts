@@ -43,6 +43,15 @@ describe('ProfileComponent', () => {
     expect(fixture.nativeElement.querySelector('form [role="status"]').textContent).toContain('saved');
   });
 
+  it('asks for a phone number before it saves', async () => {
+    await fixture.whenStable();
+    const dom = fixture.nativeElement as HTMLElement;
+    dom.querySelector<HTMLButtonElement>('form button[type=submit]')!.click();
+    fixture.detectChanges();
+    expect([...dom.querySelectorAll('app-required small')].map(item => item.textContent)).toEqual(['This field is required.']);
+    http.expectNone('http://localhost:8080/api/auth/csrf');
+  });
+
   it('shows the account role on the profile badge', () => {
     const badge = fixture.nativeElement.querySelector('.profile-badge');
     expect(badge.textContent.trim()).toBe('JobHub Member');

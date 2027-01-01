@@ -13,6 +13,7 @@ import { TitleStrategy } from '@angular/router';
 import { LanguageButtonComponent } from './language/language-button.component';
 import { PageTitle, TranslatePipe } from './language/language';
 import { PasswordEyeComponent } from './password-eye/password-eye.component';
+import { RequiredComponent } from './required/required.component';
 import { SocialLoginComponent } from './social/social-login.component';
 
 @NgModule({
@@ -29,6 +30,7 @@ import { SocialLoginComponent } from './social/social-login.component';
     SocialLoginComponent,
     LanguageButtonComponent,
     PasswordEyeComponent,
+    RequiredComponent,
     TranslatePipe
   ],
   providers: [

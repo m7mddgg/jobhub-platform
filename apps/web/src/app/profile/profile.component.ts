@@ -4,10 +4,11 @@ import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { TranslatePipe } from '../language/language';
-import { UserProfile, UserService } from '../service/user.service';
+import { RequiredComponent, showMissing } from '../required/required.component';
+import { PHONE, UserProfile, UserService } from '../service/user.service';
 
 @Component({
-  imports: [FormsModule, TranslatePipe],
+  imports: [FormsModule, RequiredComponent, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-profile',
   templateUrl: './profile.component.html',
@@ -18,6 +19,8 @@ export class ProfileComponent implements OnInit {
   // Set after the first sign-in with Google or LinkedIn.
   readonly welcome = {google: 'Google', linkedin: 'LinkedIn'}[
     inject(ActivatedRoute).snapshot.queryParamMap.get('welcome') ?? ''];
+  readonly phonePattern = PHONE;
+  readonly showMissing = showMissing;
   profile: UserProfile | null = null;
   profileError = '';
   profileSaved = false;

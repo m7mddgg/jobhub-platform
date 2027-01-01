@@ -38,8 +38,10 @@
   box-sizing: border-box;
 }
 
+/* The space at the top keeps a focused field, with its label, out from under the top bar. */
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 130px;
 }
 
 body {
@@ -128,6 +130,13 @@ label {
   font-size: 13px;
   font-weight: 600;
   margin-bottom: 7px;
+}
+
+/* A star on every field that must be filled in. Screen readers hear "required" from the field itself. */
+.form-group:has([required]) > label::after {
+  content: " *";
+  content: " *" / "";
+  color: #b91c1c;
 }
 
 a {

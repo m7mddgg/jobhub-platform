@@ -13,9 +13,18 @@ export interface ProfileFields {
   experience: string | null;
 }
 
+// 7 to 19 digits, in English or Arabic, with spaces, brackets or dashes between them. The API has the same rule.
+export const PHONE = '\\+?[0-9٠-٩][0-9٠-٩ \\(\\)\\-]{6,18}';
+
+// The server keeps English digits only.
+function plain(phone: string): string {
+  return phone.trim().replace(/[٠-٩]/g, digit => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)));
+}
+
 export interface Registration {
   firstName: string;
   lastName: string;
+  phone: string;
   email: string;
   password: string;
 }
@@ -39,7 +48,7 @@ export class UserService {
   register(data: Registration): Observable<boolean> {
     // The session check also waits for a sleeping server to wake up.
     return this.auth.restore().pipe(
-      switchMap(() => this.http.post<void>(this.api + '/auth/register', data, {observe: 'response'})),
+      switchMap(() => this.http.post<void>(this.api + '/auth/register', {...data, phone: plain(data.phone)}, {observe: 'response'})),
       map(response => response.status === 202));
   }
 
@@ -50,7 +59,7 @@ export class UserService {
   updateProfile(fields: ProfileFields): Observable<UserProfile> {
     const { firstName, lastName, phone, specialization, skills, experience } = fields;
     return this.http.put<UserProfile>(this.me, {
-      firstName: firstName.trim(), lastName: lastName.trim(), phone, specialization, skills, experience
+      firstName: firstName.trim(), lastName: lastName.trim(), phone: plain(phone ?? ''), specialization, skills, experience
     });
   }
 

@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, DestroyRef, inject } from '@angular
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { AuthService } from '../service/auth.service';
-import { Registration, UserService } from '../service/user.service';
+import { showMissing } from '../required/required.component';
+import { PHONE, Registration, UserService } from '../service/user.service';
 
 @Component({
   standalone: false,
@@ -14,7 +15,9 @@ import { Registration, UserService } from '../service/user.service';
 export class RegisterComponent {
   private readonly destroyRef = inject(DestroyRef);
   readonly auth = inject(AuthService);
-  user: Registration = {firstName: '', lastName: '', email: '', password: ''};
+  user: Registration = {firstName: '', lastName: '', phone: '', email: '', password: ''};
+  readonly phonePattern = PHONE;
+  readonly showMissing = showMissing;
   submitting = false;
   // The account waits for a link that we emailed.
   waiting = false;

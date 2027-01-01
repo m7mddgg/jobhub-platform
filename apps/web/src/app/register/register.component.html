@@ -181,7 +181,7 @@
 
       <app-social-login [first]="true"/>
 
-      <form (ngSubmit)="registerForm.valid && register()" #registerForm="ngForm">
+      <form (ngSubmit)="registerForm.valid ? register() : showMissing(registerForm, $event)" #registerForm="ngForm">
 
         <div class="form-grid">
 
@@ -196,11 +196,13 @@
               dir="auto"
               type="text"
               name="firstName"
+              #firstNameField="ngModel"
               maxlength="100"
               [placeholder]="'First name' | tr"
               autocomplete="given-name"
               [(ngModel)]="user.firstName"
               required>
+            <app-required [field]="firstNameField"/>
 
           </div>
 
@@ -215,11 +217,36 @@
               dir="auto"
               type="text"
               name="lastName"
+              #lastNameField="ngModel"
               maxlength="100"
               [placeholder]="'Last name' | tr"
               autocomplete="family-name"
               [(ngModel)]="user.lastName"
               required>
+            <app-required [field]="lastNameField"/>
+
+          </div>
+
+          <div class="form-group full-width">
+
+            <label for="phone">
+              {{ 'Phone Number' | tr }}
+            </label>
+
+            <input
+              id="phone"
+              type="tel"
+              name="phone"
+              maxlength="20"
+              [pattern]="phonePattern"
+              #phoneField="ngModel"
+              aria-describedby="phoneHint"
+              placeholder="01012345678"
+              autocomplete="tel"
+              [(ngModel)]="user.phone"
+              required>
+            <app-required [field]="phoneField" [problem]="'Enter a valid phone number.' | tr"/>
+            <small id="phoneHint">{{ 'Other members can’t see it.' | tr }}</small>
 
           </div>
 
@@ -240,9 +267,7 @@
               autocomplete="email"
               [(ngModel)]="user.email"
               required>
-            @if (emailField.touched && emailField.invalid) {
-              <small role="alert">{{ 'Enter a valid email address.' | tr }}</small>
-            }
+            <app-required [field]="emailField" [problem]="'Enter a valid email address.' | tr"/>
 
           </div>
 
@@ -258,6 +283,7 @@
               id="password"
               type="password"
               name="password"
+              #passwordModel="ngModel"
               minlength="8"
               aria-describedby="passwordHint"
               [placeholder]="'Create a password' | tr"
@@ -266,6 +292,7 @@
               required>
             <app-password-eye [field]="passwordField"/>
             </div>
+            <app-required [field]="passwordModel"/>
             <small id="passwordHint">{{ 'Use at least 8 characters.' | tr }}</small>
             @if (passwordTooLong) {
               <small role="alert">{{ 'Please shorten your password. It exceeds the 72-byte limit.' | tr }}</small>
@@ -294,7 +321,7 @@
           type="submit"
           class="auth-button"
           [attr.aria-busy]="submitting"
-          [disabled]="registerForm.invalid || passwordTooLong || submitting">
+          [disabled]="passwordTooLong || submitting">
 
           {{ (submitting ? 'Creating account…' : 'Create Account') | tr }}
 

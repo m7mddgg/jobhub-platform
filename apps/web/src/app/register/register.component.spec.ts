@@ -21,7 +21,7 @@ describe('RegisterComponent', () => {
     fixture = TestBed.createComponent(RegisterComponent);
     component = fixture.componentInstance;
     Object.assign(component.user, {
-      firstName: 'Sam', lastName: 'Ali', email: 'sam@example.com', password: 'example-123'
+      firstName: 'Sam', lastName: 'Ali', phone: ' ٠١٠ ١٢٣٤ ٥٦٧٨ ', email: 'sam@example.com', password: 'example-123'
     });
     fixture.detectChanges();
   });
@@ -38,10 +38,32 @@ describe('RegisterComponent', () => {
     http.expectOne('http://localhost:8080/api/auth/session').flush(null);
     http.expectOne('http://localhost:8080/api/auth/csrf').flush({token: 'csrf'});
     const req = http.expectOne({ method: 'POST', url: register });
-    expect(req.request.body).toEqual({firstName: 'Sam', lastName: 'Ali', email: 'sam@example.com', password: 'example-123'});
+    expect(req.request.body).toEqual({firstName: 'Sam', lastName: 'Ali', phone: '010 1234 5678', email: 'sam@example.com', password: 'example-123'});
     req.flush(null, { status: 201, statusText: 'Created' });
     expect(component.user.password).toBe('');
     expect(navigate).toHaveBeenCalledWith(['/login'], { state: { registered: true } });
+  });
+
+  it('says which fields are required and sends nothing until they are filled', async () => {
+    Object.assign(component.user, {firstName: '', lastName: '', phone: '', email: '', password: ''});
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const dom = fixture.nativeElement as HTMLElement;
+    const messages = () => [...dom.querySelectorAll('app-required small')].map(item => item.textContent);
+    expect(messages()).toEqual([]);
+    dom.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+    fixture.detectChanges();
+    expect(messages()).toEqual(Array(5).fill('This field is required.'));
+
+    const phone = dom.querySelector<HTMLInputElement>('#phone')!;
+    for (const [value, message] of [['123', 'Enter a valid phone number.'], ['call me now', 'Enter a valid phone number.'],
+      ['01012345678', ''], ['+20 (10) 1234-5678', ''], ['٠١٠١٢٣٤٥٦٧٨', '']]) {
+      phone.value = value;
+      phone.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      expect(phone.parentElement!.querySelector('app-required small')?.textContent ?? '').toBe(message);
+    }
+    http.expectNone('http://localhost:8080/api/auth/session');
   });
 
   it('waits for the emailed link and can send it again', () => {

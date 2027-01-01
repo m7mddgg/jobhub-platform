@@ -126,7 +126,7 @@
         <p class="success-message" role="status">{{ notice | tr }}</p>
       }
 
-      <form (ngSubmit)="login()" #loginForm="ngForm">
+      <form (ngSubmit)="loginForm.valid ? login() : showMissing(loginForm, $event)" #loginForm="ngForm">
 
         <!-- Email address -->
 
@@ -160,9 +160,7 @@
               required>
 
           </div>
-          @if (emailField.touched && emailField.invalid) {
-            <small role="alert">{{ 'Enter a valid email address.' | tr }}</small>
-          }
+          <app-required [field]="emailField" [problem]="'Enter a valid email address.' | tr"/>
 
         </div>
 
@@ -193,6 +191,7 @@
               id="password"
               type="password"
               name="password"
+              #passwordModel="ngModel"
               [placeholder]="'Enter your password' | tr"
               autocomplete="current-password"
               [(ngModel)]="password"
@@ -200,6 +199,8 @@
             <app-password-eye [field]="passwordField"/>
 
           </div>
+
+          <app-required [field]="passwordModel"/>
 
           <a class="forgot" routerLink="/forgot-password" [state]="{email: email.trim()}">{{ 'Forgot password?' | tr }}</a>
 
@@ -224,7 +225,7 @@
           type="submit"
           class="auth-button"
           [attr.aria-busy]="loading"
-          [disabled]="loginForm.invalid || loading">
+          [disabled]="loading">
 
           @if (loading) {
             <span class="spinner" aria-hidden="true"></span>

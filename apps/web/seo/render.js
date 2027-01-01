@@ -199,8 +199,8 @@ const PRIVACY = {
 <p class="lead">You can browse every project without an account. This page explains what JobHub keeps if you create one.</p>
 <h2>What JobHub keeps</h2>
 <ul>
-<li>Your name, your email address and the day you joined. Your password is kept in a form that nobody can read.</li>
-<li>What you choose to add: phone number, specialization, skills, experience, a CV, and the projects and searches you save.</li>
+<li>Your name, your phone number, your email address and the day you joined. Your password is kept in a form that nobody can read.</li>
+<li>What you choose to add: specialization, skills, experience, a CV, and the projects and searches you save.</li>
 <li>If you sign in with Google: your name and email address from your Google account. JobHub never sees your Google password and cannot read or post anything there.</li>
 </ul>
 <h2>What it is used for</h2>
@@ -213,15 +213,15 @@ const PRIVACY = {
 <p>Other members cannot see your profile, your CV or what you saved. The administrator of JobHub can see your name, email address and joining date, to help you when you ask. When you apply for a project, you leave JobHub, and the other website's own rules apply.</p>
 <h2>Deleting your data</h2>
 <p>Reply to any email that JobHub sent you and ask for your account to be deleted.</p>
-<p class="credit">Last changed on 31 December 2026.</p>
+<p class="credit">Last changed on 1 January 2027.</p>
 </article>`],
   ar: ['الخصوصية', 'JobHub بيحفظ إيه عنك، وليه، وإزاي تطلب مسحه.', `<article>
 <h1>الخصوصية</h1>
 <p class="lead">تقدر تشوف كل المشاريع من غير حساب. الصفحة دي بتوضّح JobHub بيحفظ إيه لو عملت حساب.</p>
 <h2>JobHub بيحفظ إيه</h2>
 <ul>
-<li>اسمك وإيميلك ويوم ما سجّلت. كلمة السر بتتحفظ بشكل محدش يقدر يقراه.</li>
-<li>اللي تختار تضيفه: رقم الموبايل والتخصص والمهارات والخبرة والـCV، والمشاريع والبحوث اللي تحفظها.</li>
+<li>اسمك ورقم موبايلك وإيميلك ويوم ما سجّلت. كلمة السر بتتحفظ بشكل محدش يقدر يقراه.</li>
+<li>اللي تختار تضيفه: التخصص والمهارات والخبرة والـCV، والمشاريع والبحوث اللي تحفظها.</li>
 <li>لو دخلت بحساب Google: اسمك وإيميلك من حسابك. JobHub مش بيشوف كلمة سر Google، ومش بيقدر يقرا أو ينشر أي حاجة هناك.</li>
 </ul>
 <h2>بيستخدمها في إيه</h2>
@@ -234,7 +234,7 @@ const PRIVACY = {
 <p>الأعضاء التانيين مش بيشوفوا ملفك الشخصي ولا الـCV ولا اللي حفظته. مدير JobHub بيقدر يشوف اسمك وإيميلك ويوم تسجيلك عشان يساعدك لما تطلب. لما تقدّم على مشروع بتخرج من JobHub، وساعتها بتطبّق قواعد الموقع التاني.</p>
 <h2>مسح بياناتك</h2>
 <p>رد على أي إيميل وصلك من JobHub واطلب مسح حسابك.</p>
-<p class="credit">آخر تعديل 31 ديسمبر 2026.</p>
+<p class="credit">آخر تعديل 1 يناير 2027.</p>
 </article>`]
 };
 

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
+import { showMissing } from '../required/required.component';
 import { AuthService } from '../service/auth.service';
 
 // Reasons why Google or LinkedIn sign-in came back without an account.
@@ -27,6 +28,7 @@ export class LoginComponent {
   notice = history.state?.registered ? 'Account created. Sign in with your email and password.'
     : history.state?.passwordChanged ? 'Password changed. Sign in with your new password.' : '';
   loading = false;
+  readonly showMissing = showMissing;
 
   constructor(readonly auth: AuthService, private router: Router) {}
 
