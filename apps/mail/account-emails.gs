@@ -1,5 +1,4 @@
 // Sends JobHub's account emails from the Gmail account that owns this script.
-// Setup steps: docs/deploy.md, "Account emails".
 const SITE = 'https://jobhub-platform-liart.vercel.app';
 
 // Each kind is one fixed message to one address, so the script is useless for sending anything else.

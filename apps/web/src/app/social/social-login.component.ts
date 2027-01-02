@@ -5,7 +5,7 @@ import { API } from '../service/api';
 
 const PROVIDERS = {google: 'Google', linkedin: 'LinkedIn'} as const;
 
-// Add a website here after its ID and secret are set on the server. See docs/deploy.md.
+// Add a website here after its ID and secret are set on the server.
 export const SIGN_IN_WITH: (keyof typeof PROVIDERS)[] = ['google'];
 
 @Component({
