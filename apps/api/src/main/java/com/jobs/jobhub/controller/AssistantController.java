@@ -68,7 +68,7 @@ public class AssistantController {
         }
         quota.use();
         var answer = new Answer(assistant.answer(form.messages().stream()
-                .map(message -> new AssistantService.Message(message.visitor(), message.text(), message.jobs())).toList()));
+                .map(message -> new AssistantService.Message(message.visitor(), message.text(), message.jobs())).toList(), guest));
         // After the answer, so a failure does not cost the guest the message.
         if (guest) cookies.add(request, response, GUEST, "1", "Strict", "/api/assistant", Duration.ofDays(365));
         return answer;

@@ -86,7 +86,7 @@ class AssistantServiceTest {
     void searchesTheFeedAndShowsOnlyRealJobs() {
         answers.add(search("{\"words\":[\"java\"]}"));
         answers.add(text("**Good news**\\n1. [1] fits your Spring work\\n- [9] is made up\\nTell me your rate"));
-        var parts = assistant.answer(ask("I write Java"));
+        var parts = assistant.answer(ask("I write Java"), false);
         assertEquals(3, parts.size());
         assertEquals("Good news", parts.get(0).text());
         assertEquals("fits your Spring work", parts.get(1).text());
@@ -108,7 +108,7 @@ class AssistantServiceTest {
         answers.add(text("[2] asks for more experience"));
         var parts = assistant.answer(List.of(new Message(true, "jobs?", List.of()),
                 new Message(false, "Two jobs", List.of("Freelancer/1", "AiTrainer/3", "AiTrainer/999")),
-                new Message(true, "the second one?", List.of())));
+                new Message(true, "the second one?", List.of())), false);
         assertSame(writer, parts.get(0).job());
         String rules = requests.get(0).path("messages").path(0).path("content").asString();
         assertTrue(rules.contains("[1] Java API") && rules.contains("[2] Arabic Writer") && !rules.contains("[3] A"));
@@ -119,7 +119,7 @@ class AssistantServiceTest {
         answers.add("busy");
         for (int i = 0; i < 3; i++) answers.add(search("{\"words\":[\"cobol\"]}"));
         answers.add(text("Nothing fits"));
-        assertEquals("Nothing fits", assistant.answer(ask("cobol")).get(0).text());
+        assertEquals("Nothing fits", assistant.answer(ask("cobol"), false).get(0).text());
         assertEquals("first", requests.get(0).path("model").asString());
         assertEquals("second", requests.get(1).path("model").asString());
         assertEquals("none", requests.get(requests.size() - 1).path("tool_choice").asString());
@@ -129,28 +129,43 @@ class AssistantServiceTest {
     @Test
     void reportsAnOutageAndAnEmptyAnswer() {
         answers.addAll(List.of("busy", "busy", "busy"));
-        assertEquals(503, assertThrows(ResponseStatusException.class, () -> assistant.answer(ask("hi"))).getStatusCode().value());
+        assertEquals(503, assertThrows(ResponseStatusException.class, () -> assistant.answer(ask("hi"), false)).getStatusCode().value());
         answers.addAll(List.of(text("  "), text(""), text("")));
-        assertThrows(ResponseStatusException.class, () -> assistant.answer(ask("hi")));
+        assertThrows(ResponseStatusException.class, () -> assistant.answer(ask("hi"), false));
         answers.add(text("Hello"));
-        assertEquals("Hello", assistant.answer(ask("hi")).get(0).text());
+        assertEquals("Hello", assistant.answer(ask("hi"), false).get(0).text());
     }
 
     @Test
     void asksTheSecondProviderWithItsOwnKey() {
         answers.addAll(List.of("busy", "busy", text("Hello")));
-        assertEquals("Hello", assistant.answer(ask("hi")).get(0).text());
+        assertEquals("Hello", assistant.answer(ask("hi"), false).get(0).text());
         assertEquals(List.of("Bearer hidden-key", "Bearer hidden-key", "Bearer spare-key"), keys);
         assertTrue(requests.get(2).path("reasoning_effort").isMissingNode());
         assertFalse(new ChatModel(Map.of("JOBHUB_AI_KEY", "a-key", "JOBHUB_AI_MODEL", "a-model")::get).enabled());
     }
 
     @Test
+    void aGuestGetsJobsInsteadOfAQuestion() {
+        answers.add(text("Which language do you know?"));
+        answers.add(search("{\"words\":[\"java\"]}"));
+        answers.add(text("[1] fits"));
+        assertSame(java, assistant.answer(ask("I can program"), true).get(0).job());
+        String rules = requests.get(0).path("messages").path(0).path("content").asString();
+        assertTrue(rules.contains("Never ask a question") && !rules.contains("ask one short question") && !rules.contains("by the hour?"));
+        assertFalse(rules.contains("%s"));
+
+        // A question about something else is refused once more, not searched for ever.
+        answers.addAll(List.of(text("I only help with work"), text("I only help with work")));
+        assertEquals("I only help with work", assistant.answer(ask("Write a poem"), true).get(0).text());
+    }
+
+    @Test
     void answersInTheLanguageOfTheLastMessage() {
         answers.add(text("Hello"));
-        assistant.answer(List.of(new Message(true, "عايز شغل", List.of()), new Message(false, "بتعرف إيه؟", List.of()), new Message(true, "I know React", List.of())));
+        assistant.answer(List.of(new Message(true, "عايز شغل", List.of()), new Message(false, "بتعرف إيه؟", List.of()), new Message(true, "I know React", List.of())), false);
         answers.add(text("أهلا"));
-        assistant.answer(List.of(new Message(true, "I know React", List.of()), new Message(false, "Which level?", List.of()), new Message(true, "مبتدئ في React", List.of())));
+        assistant.answer(List.of(new Message(true, "I know React", List.of()), new Message(false, "Which level?", List.of()), new Message(true, "مبتدئ في React", List.of())), false);
         String english = requests.get(0).path("messages").get(0).path("content").asString();
         String arabic = requests.get(1).path("messages").get(0).path("content").asString();
         assertTrue(english.contains("an English message gets an English answer") && !english.contains("لقيتلك"));

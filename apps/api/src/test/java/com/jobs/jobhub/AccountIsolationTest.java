@@ -299,7 +299,7 @@ class AccountIsolationTest {
         var first = Map.of("messages", List.of(question));
         var second = Map.of("messages", List.of(question, reply, question));
         when(assistant.enabled()).thenReturn(true);
-        when(assistant.answer(any())).thenThrow(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE)).thenReturn(List.of());
+        when(assistant.answer(any(), org.mockito.ArgumentMatchers.anyBoolean())).thenThrow(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE)).thenReturn(List.of());
 
         var guest = new Browser();
         guest.post("/assistant", second, 401);
