@@ -193,7 +193,6 @@
           <thead>
             <tr>
               <th>Application</th>
-              <th>Job ID</th>
               <th>Applied on</th>
               <th>Status</th>
             </tr>
@@ -218,14 +217,9 @@
                       <strong>
                         {{ application.jobTitle || 'Listing no longer available' }}
                       </strong>
-                      <small>{{ application.company || 'JobHub' }} · Application #{{ application.id }}</small>
+                      <small>{{ application.company || 'JobHub' }}</small>
                     </div>
                   </div>
-                </td>
-                <td data-label="Job ID">
-                  <span class="job-id">
-                    #{{ application.jobId }}
-                  </span>
                 </td>
                 <td class="date-cell" data-label="Applied on">
                   {{ application.appliedAt | date:'MMM d, y' }}

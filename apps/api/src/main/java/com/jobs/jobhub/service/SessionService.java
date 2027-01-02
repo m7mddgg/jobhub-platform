@@ -53,7 +53,7 @@ public class SessionService {
         String id = UUID.randomUUID().toString();
         sessions.deleteExpired(now);
         sessions.save(new LoginSession(id, userId, expiry));
-        var claims = JwtClaimsSet.builder().id(id).subject(Integer.toString(userId))
+        var claims = JwtClaimsSet.builder().id(id)
                 .issuer(JwtConfig.ISSUER).audience(List.of(JwtConfig.AUDIENCE))
                 .issuedAt(now).expiresAt(expiry).build();
         return encoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims));
@@ -61,16 +61,13 @@ public class SessionService {
 
     // JWT validation runs first. Resolve the current role and reject revoked sessions on every request.
     public JwtAuthenticationToken authentication(Jwt jwt) {
-        if (jwt.getId() == null || jwt.getSubject() == null) throw invalidSession();
-        int userId;
-        try {
-            userId = Integer.parseInt(jwt.getSubject());
-        } catch (NumberFormatException ex) {
-            throw invalidSession();
-        }
-        var user = sessions.currentAccount(jwt.getId(), userId, Instant.now()).orElseThrow(this::invalidSession);
+        if (jwt.getId() == null) throw invalidSession();
+        var user = sessions.currentAccount(jwt.getId(), Instant.now()).orElseThrow(this::invalidSession);
+        // The cookie holds only the random session ID. The account number is added here and never leaves the server.
+        var signedIn = Jwt.withTokenValue(jwt.getTokenValue()).headers(headers -> headers.putAll(jwt.getHeaders()))
+                .claims(claims -> claims.putAll(jwt.getClaims())).subject(Integer.toString(user.getId())).build();
         var authority = new SimpleGrantedAuthority(user.getRole() == Role.ADMIN ? "ROLE_ADMIN" : "ROLE_USER");
-        return new JwtAuthenticationToken(jwt, List.of(authority));
+        return new JwtAuthenticationToken(signedIn, List.of(authority));
     }
 
     private InvalidBearerTokenException invalidSession() {

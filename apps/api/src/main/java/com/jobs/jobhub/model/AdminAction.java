@@ -1,5 +1,6 @@
 package com.jobs.jobhub.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -15,8 +16,10 @@ public class AdminAction {
     public enum Kind { DELETE_ACCOUNT, HIDE_PROJECT, SHOW_PROJECT, IGNORE_REPORTS }
 
     @Id
+    @JsonIgnore
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private long id;
+    @JsonIgnore
     @Column(name = "admin_id", nullable = false)
     private int adminId;
     @Enumerated(EnumType.STRING)
@@ -32,5 +35,10 @@ public class AdminAction {
         this.action = action;
         this.target = target;
         this.happenedAt = Instant.now();
+    }
+
+    // The number of a deleted account stays in the database.
+    public String getTarget() {
+        return action == Kind.DELETE_ACCOUNT ? "" : target;
     }
 }

@@ -30,7 +30,6 @@ export interface Registration {
 }
 
 export interface UserProfile extends ProfileFields {
-  readonly id: number;
   readonly role: 'USER' | 'ADMIN';
   readonly email: string;
 }

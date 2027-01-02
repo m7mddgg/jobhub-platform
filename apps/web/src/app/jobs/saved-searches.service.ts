@@ -5,7 +5,7 @@ import { AuthService } from '../service/auth.service';
 import { Kind } from './find-jobs';
 
 export interface Criteria { words: string; source: string; egyptOnly: boolean; minPay: number; kind: Kind }
-export interface SavedSearch extends Criteria { id: number; seenAt: string }
+export interface SavedSearch extends Criteria { id: string; seenAt: string }
 
 const ALERTS = 'jobhub-alerts';
 

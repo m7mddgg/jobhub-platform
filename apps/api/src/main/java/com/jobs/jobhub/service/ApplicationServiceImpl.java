@@ -58,7 +58,7 @@ public class ApplicationServiceImpl implements ApplicationService {
         var listings = details.stream().collect(Collectors.toMap(JobSummary::getId, Function.identity()));
         return page.map(item -> {
             JobSummary job = listings.get(item.getJobId());
-            return new HistoryItem(item.getId(), item.getUserId(), item.getJobId(), item.getStatus(),
+            return new HistoryItem(item.getId(), item.getJobId(), item.getStatus(),
                     item.getAppliedAt(), job == null ? null : job.getTitle(), job == null ? null : job.getCompany());
         });
     }

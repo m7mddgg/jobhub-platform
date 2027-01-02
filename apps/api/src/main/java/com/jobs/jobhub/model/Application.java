@@ -1,6 +1,7 @@
 package com.jobs.jobhub.model;
 
 import com.jobs.jobhub.enums.ApplicationStatus;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -17,6 +18,7 @@ public class Application {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private int id;
 
+    @JsonIgnore
     @Column(name = "user_id", nullable = false)
     private int userId;
 

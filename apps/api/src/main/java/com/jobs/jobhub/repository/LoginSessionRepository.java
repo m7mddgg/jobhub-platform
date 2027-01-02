@@ -11,8 +11,8 @@ import java.util.Optional;
 
 public interface LoginSessionRepository extends JpaRepository<LoginSession, String> {
     @Query("select u from User u join LoginSession s on u.id = s.userId " +
-            "where s.id = :sessionId and u.id = :userId and s.expiresAt > :now")
-    Optional<User> currentAccount(String sessionId, int userId, Instant now);
+            "where s.id = :sessionId and s.expiresAt > :now")
+    Optional<User> currentAccount(String sessionId, Instant now);
 
     @Modifying
     @Query("delete from LoginSession s where s.expiresAt <= :now")

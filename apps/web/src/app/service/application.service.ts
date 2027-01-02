@@ -4,7 +4,6 @@ import { HttpClient } from '@angular/common/http';
 
 export interface HistoryItem {
   id: number;
-  userId: number;
   jobId: number;
   status: 'PENDING' | 'ACCEPTED' | 'REJECTED';
   appliedAt: string;

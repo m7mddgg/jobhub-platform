@@ -451,7 +451,7 @@ export const ARABIC = new Map(Object.entries({
   'To protect the members, sign in again and then delete the account within 10 minutes.': 'عشان نحمي الأعضاء، سجّل دخول تاني وامسح الحساب في خلال 10 دقايق.',
   'Sign in again': 'سجّل دخول تاني',
   'Latest changes by administrators': 'آخر تغييرات عملها المديرين',
-  'Deleted account number {0}': 'مسح الحساب رقم {0}',
+  'Deleted an account': 'مسح حساب',
   'Hid the project {0}': 'أخفى المشروع {0}',
   'Showed the project {0} again': 'رجّع عرض المشروع {0}',
   'Ignored the reports of {0}': 'تجاهل بلاغات {0}',

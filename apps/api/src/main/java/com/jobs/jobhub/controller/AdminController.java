@@ -9,6 +9,7 @@ import com.jobs.jobhub.repository.AdminActionRepository;
 import com.jobs.jobhub.service.AdminService;
 import com.jobs.jobhub.service.AdminService.Members;
 import com.jobs.jobhub.service.AdminService.Overview;
+import com.jobs.jobhub.service.PublicIds;
 import com.jobs.jobhub.service.UserService;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -34,11 +35,13 @@ public class AdminController {
     private final AdminService admin;
     private final JobReports reports;
     private final AdminActionRepository actions;
+    private final PublicIds ids;
 
-    public AdminController(AdminService admin, JobReports reports, AdminActionRepository actions) {
+    public AdminController(AdminService admin, JobReports reports, AdminActionRepository actions, PublicIds ids) {
         this.admin = admin;
         this.reports = reports;
         this.actions = actions;
+        this.ids = ids;
     }
 
     @GetMapping("/overview")
@@ -54,12 +57,12 @@ public class AdminController {
 
     @DeleteMapping("/members/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable int id, @AuthenticationPrincipal Jwt jwt) {
+    public void delete(@PathVariable String id, @AuthenticationPrincipal Jwt jwt) {
         if (jwt.getIssuedAt().isBefore(Instant.now().minus(RECENT))) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Sign in again");
         }
         try {
-            admin.delete(id, idOf(jwt));
+            admin.delete((int) ids.read(PublicIds.Kind.MEMBER, id), idOf(jwt));
         } catch (DataIntegrityViolationException busy) {
             // The member saved something at the same moment. Nothing was deleted, so trying again works.
             throw new ResponseStatusException(HttpStatus.CONFLICT, "The account is in use");

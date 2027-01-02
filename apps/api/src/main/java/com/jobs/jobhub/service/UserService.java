@@ -2,6 +2,7 @@ package com.jobs.jobhub.service;
 
 import com.jobs.jobhub.enums.Role;
 import com.jobs.jobhub.model.User;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -33,7 +34,7 @@ public interface UserService {
                          @Size(max=500) @Pattern(regexp=NO_NUL) String skills,
                          @Size(max=1000) @Pattern(regexp=NO_NUL) String experience) {}
 
-    record Profile(int id, String firstName, String lastName, String email, String phone,
+    record Profile(@JsonIgnore int id, String firstName, String lastName, String email, String phone,
                    String specialization, String skills, String experience, Role role) {
         static Profile from(User user) {
             return new Profile(user.getId(), user.getFirstName(), user.getLastName(), user.getEmail(),

@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 public interface ApplicationService {
-    record HistoryItem(int id, int userId, int jobId, ApplicationStatus status,
+    record HistoryItem(int id, int jobId, ApplicationStatus status,
                        LocalDateTime appliedAt, String jobTitle, String company) {}
 
     Application applyApplication(int userId, int jobId);

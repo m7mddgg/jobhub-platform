@@ -33,22 +33,20 @@ interface Report {
 }
 
 interface Action {
-  id: number;
-  adminId: number;
   action: keyof typeof ACTIONS;
   target: string;
   happenedAt: string;
 }
 
 const ACTIONS = {
-  DELETE_ACCOUNT: 'Deleted account number {0}',
+  DELETE_ACCOUNT: 'Deleted an account',
   HIDE_PROJECT: 'Hid the project {0}',
   SHOW_PROJECT: 'Showed the project {0} again',
   IGNORE_REPORTS: 'Ignored the reports of {0}'
 };
 
 interface Member {
-  id: number;
+  id: string;
   name: string;
   email: string;
   joined: string | null;
@@ -89,7 +87,7 @@ export class AdminComponent implements OnInit {
   private readonly searches = new Subject<void>();
 
   // The account that waits for a second click before it is deleted.
-  readonly chosen = signal<number | null>(null);
+  readonly chosen = signal<string | null>(null);
   readonly deleting = signal(false);
   readonly deleteFailed = signal(false);
   // The server deletes an account only for someone who signed in a few minutes ago.

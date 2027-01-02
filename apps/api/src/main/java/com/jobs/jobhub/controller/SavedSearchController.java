@@ -3,6 +3,7 @@ package com.jobs.jobhub.controller;
 import com.jobs.jobhub.listing.SavedSearch;
 import com.jobs.jobhub.repository.SavedSearchRepository;
 import com.jobs.jobhub.repository.UserRepository;
+import com.jobs.jobhub.service.PublicIds;
 import com.jobs.jobhub.service.UserService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
@@ -23,20 +24,22 @@ public class SavedSearchController {
 
     private final SavedSearchRepository searches;
     private final UserRepository users;
+    private final PublicIds ids;
 
-    public SavedSearchController(SavedSearchRepository searches, UserRepository users) {
+    public SavedSearchController(SavedSearchRepository searches, UserRepository users, PublicIds ids) {
         this.searches = searches;
         this.users = users;
+        this.ids = ids;
     }
 
     public record Form(@NotNull @Size(max=100) @Pattern(regexp=UserService.NO_NUL) String words,
                        @NotNull @Size(max=100) @Pattern(regexp=UserService.NO_NUL) String source,
                        boolean egyptOnly, @Min(0) @Max(1000) int minPay, @NotNull @Pattern(regexp="|ongoing|once") String kind) {}
-    public record Search(long id, String words, String source, boolean egyptOnly, int minPay, String kind, Instant seenAt) {}
+    public record Search(String id, String words, String source, boolean egyptOnly, int minPay, String kind, Instant seenAt) {}
 
     @GetMapping
     public List<Search> list(@AuthenticationPrincipal Jwt jwt) {
-        return searches.findByUserIdOrderById(user(jwt)).stream().map(SavedSearchController::view).toList();
+        return searches.findByUserIdOrderById(user(jwt)).stream().map(this::view).toList();
     }
 
     @PostMapping
@@ -58,7 +61,7 @@ public class SavedSearchController {
 
     @PutMapping("/{id}/seen")
     @Transactional
-    public Search seen(@AuthenticationPrincipal Jwt jwt, @PathVariable long id) {
+    public Search seen(@AuthenticationPrincipal Jwt jwt, @PathVariable String id) {
         var search = own(jwt, id);
         search.seen(Instant.now());
         return view(search);
@@ -67,20 +70,20 @@ public class SavedSearchController {
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Transactional
-    public void remove(@AuthenticationPrincipal Jwt jwt, @PathVariable long id) {
+    public void remove(@AuthenticationPrincipal Jwt jwt, @PathVariable String id) {
         searches.delete(own(jwt, id));
     }
 
-    private SavedSearch own(Jwt jwt, long id) {
-        return searches.findByIdAndUserId(id, user(jwt)).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    private SavedSearch own(Jwt jwt, String id) {
+        return searches.findByIdAndUserId(ids.read(PublicIds.Kind.SEARCH, id), user(jwt)).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
     private static int user(Jwt jwt) {
         return Integer.parseInt(jwt.getSubject());
     }
 
-    private static Search view(SavedSearch search) {
-        return new Search(search.getId(), search.getWords(), search.getSource(), search.isEgyptOnly(), search.getMinPay(),
+    private Search view(SavedSearch search) {
+        return new Search(ids.of(PublicIds.Kind.SEARCH, search.getId()), search.getWords(), search.getSource(), search.isEgyptOnly(), search.getMinPay(),
                 search.getKind(), search.getSeenAt());
     }
 }

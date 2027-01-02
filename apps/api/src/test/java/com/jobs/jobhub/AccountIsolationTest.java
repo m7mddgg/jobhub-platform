@@ -85,6 +85,7 @@ class AccountIsolationTest {
     @MockitoBean AccountMail mail;
     @MockitoBean SocialClient social;
     @MockitoBean com.jobs.jobhub.assistant.AssistantService assistant;
+    @Autowired com.jobs.jobhub.service.PublicIds publicIds;
     @LocalServerPort int port;
 
     @Test
@@ -100,11 +101,11 @@ class AccountIsolationTest {
 
         int id = client.login(email);
         var session = client.get("/auth/session", 200);
-        assertEquals(id, session.at("/user/id").intValue());
+        assertFalse(session.get("user").has("id"));
         assertEquals(email, session.at("/user/email").asString());
         assertFalse(session.get("user").has("password"));
         assertTrue(session.has("expiresAt"));
-        assertEquals(id, client.get(PROFILE, 200).get("id").intValue());
+        assertEquals(id, idOf(client));
         client.post("/auth/logout", Map.of(), 204);
         client.get(PROFILE, 401);
         client.get(MINE, 401);
@@ -202,24 +203,24 @@ class AccountIsolationTest {
         assertEquals("Titi", profile.get("firstName").asString());
         assertEquals("social@example.org", profile.get("email").asString());
         assertEquals("USER", profile.get("role").asString());
-        int id = profile.get("id").intValue();
+        int id = idOf(client);
 
         var again = new Browser();
         var renamed = new Person("g-1", "new-address@example.org", true, "Other", "Name");
         assertEquals("/jobs", signInWith(again, SocialProvider.google, renamed));
         // Signing up again opens the account that is already there.
         assertEquals("/jobs", signInWith(new Browser(), SocialProvider.google, person, "?new=true"));
-        assertEquals(id, again.get(PROFILE, 200).get("id").intValue());
+        assertEquals(id, idOf(again));
         var other = new Browser();
         assertEquals("/jobs", signInWith(other, SocialProvider.linkedin,
                 new Person("l-1", "social@example.org", true, "Titi", "Example")));
-        assertEquals(id, other.get(PROFILE, 200).get("id").intValue());
+        assertEquals(id, idOf(other));
 
         String email = "password-owner@example.org";
         when(mail.enabled()).thenReturn(true);
         var owner = new Browser();
         owner.post("/auth/confirm-email", Map.of("token", confirmation(owner, registration(email)), "password", PASSWORD), 200);
-        int ownerId = owner.get(PROFILE, 200).get("id").intValue();
+        int ownerId = idOf(owner);
         assertEquals("/jobs", signInWith(new Browser(), SocialProvider.google, new Person("g-2", email, true, "X", "Y")));
         assertEquals(ownerId, owner.login(email));
         assertEquals("Member", owner.get(PROFILE, 200).get("firstName").asString());
@@ -232,7 +233,7 @@ class AccountIsolationTest {
         int id = stranger.join(email);
         var owner = new Browser();
         assertEquals("/jobs", signInWith(owner, SocialProvider.google, new Person("g-3", email, true, "X", "Y")));
-        assertEquals(id, owner.get(PROFILE, 200).get("id").intValue());
+        assertEquals(id, idOf(owner));
         stranger.get(PROFILE, 401);
         stranger.post("/auth/login", Map.of("email", email, "password", PASSWORD), 401);
         // Later sign-ins change nothing.
@@ -317,6 +318,14 @@ class AccountIsolationTest {
         new Browser("shared").post("/assistant", first, 401);
     }
 
+    private int idOf(Browser client) throws Exception {
+        return users.findAccounts(client.get(PROFILE, 200).get("email").asString()).get(0).getId();
+    }
+
+    private String member(int id) {
+        return publicIds.of(com.jobs.jobhub.service.PublicIds.Kind.MEMBER, id);
+    }
+
     private String confirmation(Browser client, Map<String, Object> form) throws Exception {
         var token = org.mockito.ArgumentCaptor.forClass(String.class);
         clearInvocations(mail);
@@ -374,7 +383,7 @@ class AccountIsolationTest {
         owner.post("/auth/reset-password", Map.of("token", token.getValue(), "password", "A-new-Password-9"), 204);
         var login = Map.of("email", email, "password", "A-new-Password-9");
         owner.post("/auth/login", login, 200);
-        assertEquals(id, owner.get(PROFILE, 200).get("id").intValue());
+        assertEquals(id, idOf(owner));
 
         doThrow(new IllegalStateException()).when(mail).sendReset(eq(email), anyString());
         stranger.post("/auth/register", registration(email), 503);
@@ -459,7 +468,8 @@ class AccountIsolationTest {
         second.write("PUT", PROFILE, Map.of("id", firstId, "role", "ADMIN", "email", "owner@example.org",
                 "firstName", "Mary", "lastName", "Example"), 200, 400, 403);
         var other = second.get(PROFILE, 200);
-        assertEquals(secondId, other.get("id").intValue());
+        assertFalse(other.has("id"));
+        assertEquals(secondId, idOf(second));
         assertEquals("other@example.org", other.get("email").asString());
         assertEquals("USER", other.get("role").asString());
         assertEquals("Ada", first.get(PROFILE, 200).get("firstName").asString());
@@ -501,7 +511,7 @@ class AccountIsolationTest {
         assertEquals(otherJob, entry.get("jobId").intValue());
         assertNotEquals(applicationId, entry.get("id").intValue());
         assertEquals("PENDING", entry.get("status").asString());
-        if (entry.has("userId")) assertEquals(secondId, entry.get("userId").intValue());
+        assertFalse(entry.has("userId"));
         second.get("/applications/job/" + job, 403);
         second.write("PATCH", APPLY + "/" + applicationId, Map.of("status", "ACCEPTED"), 403);
         second.post("/jobs", Map.of("title", "Test"), 403);
@@ -596,7 +606,7 @@ class AccountIsolationTest {
         member.post(APPLY, Map.of("jobId", jobId), 201);
         var rows = admin.get(applicants, 200);
         assertEquals(1, rows.size());
-        assertEquals(userId, rows.at("/0/userId").intValue());
+        assertFalse(rows.get(0).has("userId"));
         assertEquals(jobId, rows.at("/0/jobId").intValue());
         assertEquals("PENDING", rows.at("/0/status").asString());
         int applicationId = rows.at("/0/id").intValue();
@@ -793,7 +803,9 @@ class AccountIsolationTest {
         owner.post(path, form, 401);
         int id = owner.join("searcher@example.org");
         owner.post(path, form, 201);
-        long search = owner.get(path, 200).at("/0/id").longValue();
+        String search = owner.get(path, 200).at("/0/id").asString();
+        owner.write("DELETE", path + "/1", null, 404);
+        owner.write("DELETE", path + "/" + member(id), null, 404);
         owner.post(path, form, 201);
         assertEquals(1, owner.get(path, 200).size());
         assertEquals("react", owner.get(path, 200).at("/0/words").asString());
@@ -814,7 +826,7 @@ class AccountIsolationTest {
         assertEquals(9, owner.get(path, 200).size());
 
         var admin = administrator("search-admin@example.org");
-        admin.write("DELETE", "/admin/members/" + id, null, 204);
+        admin.write("DELETE", "/admin/members/" + member(id), null, 204);
     }
 
     @Test
@@ -876,7 +888,8 @@ class AccountIsolationTest {
         assertEquals("IGNORE_REPORTS", log.at("/0/action").asString());
         assertEquals("HIDE_PROJECT", log.at("/1/action").asString());
         assertEquals("Jobicy/77", log.at("/1/target").asString());
-        assertEquals(id, log.at("/1/adminId").intValue());
+        assertFalse(log.get(1).has("adminId"));
+        assertFalse(log.get(1).has("id"));
     }
 
     @Test
@@ -919,10 +932,10 @@ class AccountIsolationTest {
             new Browser().get(path, 401);
             member.get(path, 403);
         }
-        member.write("DELETE", "/admin/members/" + id, null, 403);
+        member.write("DELETE", "/admin/members/" + member(id), null, 403);
 
         var admin = administrator("page-admin@example.org");
-        int adminId = admin.get(PROFILE, 200).get("id").intValue();
+        int adminId = idOf(admin);
         var overview = admin.get("/admin/overview", 200);
         assertEquals(users.count(), overview.get("members").longValue());
         assertTrue(overview.get("newMembers").longValue() >= 3);
@@ -948,17 +961,18 @@ class AccountIsolationTest {
         assertEquals("/jobs", signInWith(new Browser(), SocialProvider.google, new Person("g-gone", email, true, "X", "Y")));
         resets.save(new PasswordReset("a".repeat(64), id, Instant.now().plusSeconds(60)));
 
-        admin.send("DELETE", "/admin/members/" + id, null, false, 403);
-        admin.write("DELETE", "/admin/members/" + adminId, null, 409);
-        admin.write("DELETE", "/admin/members/999999", null, 404);
+        admin.send("DELETE", "/admin/members/" + member(id), null, false, 403);
+        admin.write("DELETE", "/admin/members/" + member(adminId), null, 409);
+        admin.write("DELETE", "/admin/members/" + member(999999), null, 404);
+        admin.write("DELETE", "/admin/members/" + id, null, 404);
         // A sign-in from before the last ten minutes is not enough to delete an account.
         var old = Jwt.withTokenValue("old").header("alg", "HS256").subject("" + adminId).issuedAt(Instant.now().minusSeconds(660)).build();
-        var refused = assertThrows(ResponseStatusException.class, () -> adminPage.delete(id, old));
+        var refused = assertThrows(ResponseStatusException.class, () -> adminPage.delete(member(id), old));
         assertEquals(HttpStatus.FORBIDDEN, refused.getStatusCode());
         assertTrue(users.findById(id).isPresent());
-        admin.write("DELETE", "/admin/members/" + id, null, 204);
+        admin.write("DELETE", "/admin/members/" + member(id), null, 204);
         assertEquals("DELETE_ACCOUNT", admin.get("/admin/actions", 200).at("/0/action").asString());
-        assertEquals("" + id, admin.get("/admin/actions", 200).at("/0/target").asString());
+        assertEquals("", admin.get("/admin/actions", 200).at("/0/target").asString());
         assertTrue(users.findById(id).isEmpty());
         member.get(PROFILE, 401);
         member.post("/auth/login", Map.of("email", email, "password", PASSWORD), 401);
@@ -1056,10 +1070,15 @@ class AccountIsolationTest {
             assertTrue(response.headers().allValues("set-cookie").stream()
                     .anyMatch(header -> header.toLowerCase(Locale.ROOT).contains("httponly")
                             && header.split(";", 2)[0].split("\\.").length == 3));
+            // Anyone can read the middle of the token, so it holds no account number.
+            String token = cookies.getCookieStore().getCookies().stream().filter(cookie -> cookie.getName().equals("JOBHUB_SESSION"))
+                    .findFirst().orElseThrow().getValue().split("\\.")[1];
+            assertFalse(json.readTree(java.util.Base64.getUrlDecoder().decode(token)).has("sub"));
             var user = json.readTree(response.body()).get("user");
             assertFalse(user.has("password"));
             assertEquals("USER", user.get("role").asString());
-            return user.get("id").intValue();
+            assertFalse(user.has("id"));
+            return users.findAccounts(email.toLowerCase(Locale.ROOT)).get(0).getId();
         }
 
         JsonNode get(String path, Integer... expected) throws Exception {

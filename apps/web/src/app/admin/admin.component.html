@@ -130,7 +130,7 @@
     <section class="panel">
       <h2>{{ 'Latest changes by administrators' | tr }}</h2>
       <ul class="members log">
-        @for (action of actions(); track action.id) {
+        @for (action of actions(); track $index) {
           <li>
             <div class="who"><span>{{ describe(action) }}</span></div>
             <span class="about">{{ format(action.happenedAt, {dateStyle: 'medium', timeStyle: 'short'}) }}</span>

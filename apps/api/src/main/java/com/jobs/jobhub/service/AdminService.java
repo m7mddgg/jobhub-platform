@@ -33,7 +33,7 @@ public class AdminService {
     public record Overview(long members, long newMembers, long waiting, Emails signUpEmails, Emails resetEmails,
                            Assistant assistant, List<SourceStatus> sources) {}
     // Only what is needed to recognise an account. Phone numbers, CVs and saved projects stay private.
-    public record Member(int id, String name, String email, Instant joined, boolean social, boolean admin) {}
+    public record Member(String id, String name, String email, Instant joined, boolean social, boolean admin) {}
     public record Members(List<Member> members, long total) {}
 
     private final UserRepository users;
@@ -50,11 +50,13 @@ public class AdminService {
     private final RemoteJobService jobs;
     private final AssistantService assistant;
     private final AssistantQuota assistantQuota;
+    private final PublicIds ids;
 
     public AdminService(UserRepository users, PendingAccountRepository pending, SocialLoginRepository socialLogins,
                         LoginSessionRepository sessions, PasswordResetRepository resets, SavedJobRepository savedJobs, SavedSearchRepository searches,
                         ResumeRepository resumes, ApplicationRepository applications, AdminActionRepository actions, EmailQuota emails,
-                        RemoteJobService jobs, AssistantService assistant, AssistantQuota assistantQuota) {
+                        RemoteJobService jobs, AssistantService assistant, AssistantQuota assistantQuota,
+                        PublicIds ids) {
         this.users = users;
         this.pending = pending;
         this.socialLogins = socialLogins;
@@ -69,6 +71,7 @@ public class AdminService {
         this.jobs = jobs;
         this.assistant = assistant;
         this.assistantQuota = assistantQuota;
+        this.ids = ids;
     }
 
     public Overview overview() {
@@ -87,7 +90,7 @@ public class AdminService {
         var found = users.search(like, PageRequest.of(page, PAGE_SIZE));
         var social = socialLogins.findByUserIdIn(found.map(User::getId).toList()).stream()
                 .map(SocialLogin::getUserId).collect(Collectors.toSet());
-        return new Members(found.map(user -> new Member(user.getId(),
+        return new Members(found.map(user -> new Member(ids.of(PublicIds.Kind.MEMBER, user.getId()),
                 (user.getFirstName() + " " + user.getLastName()).strip(), user.getEmail(), user.getCreatedAt(),
                 social.contains(user.getId()), user.getRole() == Role.ADMIN)).toList(), found.getTotalElements());
     }

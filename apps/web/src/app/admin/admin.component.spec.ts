@@ -11,11 +11,11 @@ describe('AdminComponent', () => {
   const overview = {members: 2, newMembers: 1, waiting: 0, signUpEmails: {sent: 3, limit: 50}, resetEmails: {sent: 0, limit: 40}, assistant: {on: true, messages: 7, limit: 300},
     sources: [{source: 'Jobicy', jobs: 100, fetchedAt: '2026-12-31T11:00:00Z', working: true},
       {source: 'Remotive', jobs: 0, fetchedAt: null, working: false}]};
-  const owner = {id: 1, name: 'Titi', email: 'titi@example.org', joined: null, social: true, admin: true};
-  const member = {id: 2, name: 'Sam Ali', email: 'sam@example.org', joined: '2026-12-31T11:00:00Z', social: false, admin: false};
+  const owner = {id: 'a1', name: 'Titi', email: 'titi@example.org', joined: null, social: true, admin: true};
+  const member = {id: 'b2', name: 'Sam Ali', email: 'sam@example.org', joined: '2026-12-31T11:00:00Z', social: false, admin: false};
   const reports = [{id: 'Jobicy/7', title: 'Designer', url: 'https://jobicy.com/jobs/7', closed: 2, wrongLink: 0, wrongDetails: 1, scam: 0,
     lastAt: '2026-12-31T11:00:00Z', hidden: false}];
-  const actions = [{id: 1, adminId: 1, action: 'DELETE_ACCOUNT', target: '41', happenedAt: '2026-12-31T11:00:00Z'}];
+  const actions = [{action: 'DELETE_ACCOUNT', target: '', happenedAt: '2026-12-31T11:00:00Z'}];
   let http: HttpTestingController;
 
   function open(total = 2) {
@@ -38,7 +38,7 @@ describe('AdminComponent', () => {
 
   it('shows the numbers and which websites respond', () => {
     const text = open().nativeElement.textContent;
-    for (const part of ['3 / 50', 'New this week: 1', 'Jobicy', 'Projects: 100', 'Not responding', 'No update yet', 'sam@example.org', 'Deleted account number 41']) {
+    for (const part of ['3 / 50', 'New this week: 1', 'Jobicy', 'Projects: 100', 'Not responding', 'No update yet', 'sam@example.org', 'Deleted an account']) {
       expect(text).toContain(part);
     }
   });
@@ -76,15 +76,15 @@ describe('AdminComponent', () => {
     const sure = () => dom.querySelector<HTMLButtonElement>('.delete.sure')!;
     sure().click();
     sure().click();
-    http.expectOne({method: 'DELETE', url: url + '/members/2'}).flush(null, {status: 503, statusText: 'Offline'});
+    http.expectOne({method: 'DELETE', url: url + '/members/b2'}).flush(null, {status: 503, statusText: 'Offline'});
     fixture.detectChanges();
     expect(dom.textContent).toContain('was not deleted');
     sure().click();
-    http.expectOne({method: 'DELETE', url: url + '/members/2'}).flush(null, {status: 403, statusText: 'Forbidden'});
+    http.expectOne({method: 'DELETE', url: url + '/members/b2'}).flush(null, {status: 403, statusText: 'Forbidden'});
     fixture.detectChanges();
     expect(dom.querySelector('.confirm')!.textContent).toContain('sign in again');
     sure().click();
-    http.expectOne({method: 'DELETE', url: url + '/members/2'}).flush(null, {status: 204, statusText: 'No Content'});
+    http.expectOne({method: 'DELETE', url: url + '/members/b2'}).flush(null, {status: 204, statusText: 'No Content'});
     http.expectOne(url + '/actions').flush(actions);
     fixture.detectChanges();
     expect(dom.textContent).toContain('The account sam@example.org was deleted.');
@@ -103,12 +103,12 @@ describe('AdminComponent', () => {
     expect(page.members().length).toBe(2);
     vi.advanceTimersByTime(300);
     http.expectOne(url + '/members?search=sam&page=0').flush({members: [member], total: 2});
-    const many = Array.from({length: 20}, (_, i) => ({...member, id: 100 + i}));
+    const many = Array.from({length: 20}, (_, i) => ({...member, id: 'm' + i}));
     page.loadMembers(true);
     http.expectOne(url + '/members?search=sam&page=0').flush({members: [member, ...many.slice(1)], total: 22});
     expect(page.members().length).toBe(20);
     page.loadMembers(true);
-    http.expectOne(url + '/members?search=sam&page=1').flush({members: [many[19], {...member, id: 5}], total: 22});
+    http.expectOne(url + '/members?search=sam&page=1').flush({members: [many[19], {...member, id: 'c5'}], total: 22});
     expect(page.members().length).toBe(21);
   });
 });
