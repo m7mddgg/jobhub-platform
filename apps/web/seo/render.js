@@ -208,12 +208,12 @@ const PRIVACY = {
 <h2>The job assistant</h2>
 <p>Your messages to the assistant go to an outside artificial intelligence service that writes the answer, without your name or email address. JobHub does not keep them. Please do not write private details there.</p>
 <h2>Cookies</h2>
-<p>JobHub uses only the cookies that keep you signed in and protect your account.</p>
+<p>JobHub uses only the cookies that keep you signed in, protect your account, and remember that you used your free message to the assistant.</p>
 <h2>Who can see it</h2>
 <p>Other members cannot see your profile, your CV or what you saved. The administrator of JobHub can see your name, email address and joining date, to help you when you ask. When you apply for a project, you leave JobHub, and the other website's own rules apply.</p>
 <h2>Deleting your data</h2>
 <p>Reply to any email that JobHub sent you and ask for your account to be deleted.</p>
-<p class="credit">Last changed on 1 January 2027.</p>
+<p class="credit">Last changed on 2 January 2027.</p>
 </article>`],
   ar: ['الخصوصية', 'JobHub بيحفظ إيه عنك، وليه، وإزاي تطلب مسحه.', `<article>
 <h1>الخصوصية</h1>
@@ -229,12 +229,12 @@ const PRIVACY = {
 <h2>مساعد الشغل</h2>
 <p>رسايلك للمساعد بتروح لخدمة ذكاء اصطناعي خارجية بتكتب الرد، من غير اسمك ولا إيميلك. JobHub مش بيحفظها. من فضلك ماتكتبش فيها بيانات خاصة.</p>
 <h2>الكوكيز</h2>
-<p>JobHub بيستخدم بس الكوكيز اللي بتخلّيك داخل على حسابك وبتحميه.</p>
+<p>JobHub بيستخدم بس الكوكيز اللي بتخلّيك داخل على حسابك وبتحميه، وكوكي بتفتكر إنك استخدمت رسالتك المجانية مع المساعد.</p>
 <h2>مين بيشوفها</h2>
 <p>الأعضاء التانيين مش بيشوفوا ملفك الشخصي ولا الـCV ولا اللي حفظته. مدير JobHub بيقدر يشوف اسمك وإيميلك ويوم تسجيلك عشان يساعدك لما تطلب. لما تقدّم على مشروع بتخرج من JobHub، وساعتها بتطبّق قواعد الموقع التاني.</p>
 <h2>مسح بياناتك</h2>
 <p>رد على أي إيميل وصلك من JobHub واطلب مسح حسابك.</p>
-<p class="credit">آخر تعديل 1 يناير 2027.</p>
+<p class="credit">آخر تعديل 2 يناير 2027.</p>
 </article>`]
 };
 

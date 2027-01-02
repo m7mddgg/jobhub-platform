@@ -20,11 +20,16 @@ public class AttemptLimiter {
     private final Map<String, Attempts> attempts = new ConcurrentHashMap<>();
 
     public void use(String key, int max, Duration window) {
+        if (!allows(key, max, window)) throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Too many attempts");
+    }
+
+    // Counts this attempt and tells whether it is still within the limit.
+    public boolean allows(String key, int max, Duration window) {
         Instant now = Instant.now();
         if (attempts.size() > MAX_KEYS) makeRoom(now);
         var entry = attempts.merge(key, new Attempts(1, now.plus(window)), (old, first) ->
                 old.resetAt().isAfter(now) ? new Attempts(old.used() + 1, old.resetAt()) : first);
-        if (entry.used() > max) throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Too many attempts");
+        return entry.used() <= max;
     }
 
     // Drops the least used half. Clearing everything would let a flood of new keys unblock an old one.

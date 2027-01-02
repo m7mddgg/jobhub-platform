@@ -21,6 +21,8 @@ public class SessionCookies {
 
     void signIn(HttpServletRequest request, HttpServletResponse response, Jwt jwt) {
         add(request, response, SessionService.COOKIE, jwt.getTokenValue(), "Strict", "/api", SessionService.LIFETIME);
+        // A write token from before the sign-in must not work after it.
+        add(request, response, SessionService.CSRF_COOKIE, "", "Strict", "/api", Duration.ZERO);
     }
 
     void signOut(HttpServletRequest request, HttpServletResponse response) {

@@ -129,6 +129,12 @@ textarea:focus { outline: 3px solid rgba(37, 99, 235, .3); border-color: var(--p
 form button { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; background: var(--primary); color: white; }
 form button:hover:enabled { background: var(--primary-dark); }
 form button:disabled { background: #cbd5e1; color: #475569; }
+.gate { padding: 14px 14px 10px; border-top: 1px solid var(--border); }
+.gate p { margin-bottom: 10px; color: var(--text-primary); font-size: 15px; font-weight: 600; text-align: center; }
+.gate div { display: flex; gap: 8px; }
+.gate a { flex: 1; display: grid; place-items: center; min-height: 46px; padding: 6px 10px; border: 1px solid var(--primary); border-radius: 12px; color: var(--primary-dark); font-size: 15px; font-weight: 700; text-align: center; }
+.gate .join { background: var(--primary); color: white; }
+.gate .join:hover { background: var(--primary-dark); }
 .note { padding: 0 14px 10px; color: var(--text-secondary); font-size: 12px; line-height: 1.5; }
 .note a { color: var(--primary-dark); text-decoration: underline; }
 :is(button, a, .log):focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }

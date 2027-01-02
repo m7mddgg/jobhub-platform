@@ -26,6 +26,7 @@ import java.util.UUID;
 public class SessionService {
     public static final Duration LIFETIME = Duration.ofHours(1);
     public static final String COOKIE = "JOBHUB_SESSION";
+    public static final String CSRF_COOKIE = "JOBHUB_CSRF";
     private final LoginSessionRepository sessions;
     private final UserRepository users;
     private final JwtEncoder encoder;

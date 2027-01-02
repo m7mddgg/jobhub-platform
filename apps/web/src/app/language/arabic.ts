@@ -458,6 +458,10 @@ export const ARABIC = new Map(Object.entries({
 
   // The chat
   'Ask the assistant': 'اسأل المساعد',
+  'Welcome!': 'أهلًا بيك!',
+  'Can I help you find work that suits you today?': 'أقدر أساعدك تلاقي شغل يناسبك النهارده؟',
+  'To continue the chat, sign in or create a free account.': 'عشان تكمّل الشات، ادخل بحسابك أو اعمل حساب مجاني.',
+  'You can send one message without an account.': 'تقدر تبعت رسالة واحدة من غير حساب.',
   'Job assistant': 'مساعد الشغل',
   'Finds projects that suit you': 'بيلاقيلك المشاريع اللي تناسبك',
   'New chat': 'محادثة جديدة',

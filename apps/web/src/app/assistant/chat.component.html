@@ -4,7 +4,7 @@
       <h2 #title id="chat-title" tabindex="-1">{{ 'Job assistant' | tr }}</h2>
       <p>{{ 'Finds projects that suit you' | tr }}</p>
     </div>
-    @if (chat.messages().length) {
+    @if (chat.messages().length && !chat.locked()) {
       <button type="button" class="new" (click)="chat.clear()">{{ 'New chat' | tr }}</button>
     }
     <button type="button" class="close" [attr.aria-label]="'Close' | tr" (click)="closed.emit()">
@@ -62,6 +62,15 @@
     }
   </div>
 
+  @if (chat.locked()) {
+    <div class="gate" role="status">
+      <p>{{ 'To continue the chat, sign in or create a free account.' | tr }}</p>
+      <div>
+        <a routerLink="/register" class="join" (click)="chat.signIn()">{{ 'Create Account' | tr }}</a>
+        <a routerLink="/login" (click)="chat.signIn()">{{ 'Sign In' | tr }}</a>
+      </div>
+    </div>
+  } @else {
   <form (ngSubmit)="send()">
     <textarea #input name="message" rows="1" maxlength="600" dir="auto" [placeholder]="'Write your message' | tr"
               [attr.aria-label]="'Write your message' | tr" [ngModel]="draft()" (ngModelChange)="draft.set($event)"
@@ -70,6 +79,10 @@
       <svg class="flip" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
     </button>
   </form>
+  @if (!chat.auth.isLoggedIn() && !chat.auth.checking()) {
+    <p class="note">{{ 'You can send one message without an account.' | tr }}</p>
+  }
+  }
   <p class="note">{{ 'This is AI and it can be wrong. Read the project before you apply, and do not share private details.' | tr }}
     <a [href]="'/privacy' | tr" target="_blank">{{ 'Privacy' | tr }}</a>
   </p>

@@ -1,6 +1,10 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { DeferBlockState, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { vi } from 'vitest';
+import { AuthService } from '../service/auth.service';
 import { AssistantComponent } from './assistant.component';
 import { AssistantService } from './assistant.service';
 
@@ -8,11 +12,15 @@ describe('AssistantComponent', () => {
   const url = 'http://localhost:8080/api/assistant';
   const job = {source: 'AiTrainer', id: 3, company: 'Mercor', title: 'Arabic Writer', tags: [], salary: '$20/hr', category: null,
     jobType: null, location: null, url: 'https://aitrainer.work/jobs/3', applyUrl: 'https://work.mercor.com/jobs/3'};
+  const member = signal(true);
   let http: HttpTestingController;
 
   beforeEach(() => {
+    member.set(true);
+    sessionStorage.clear();
     window.matchMedia ??= (() => ({matches: true})) as never;
-    TestBed.configureTestingModule({imports: [AssistantComponent], providers: [provideHttpClient(), provideHttpClientTesting()]});
+    TestBed.configureTestingModule({imports: [AssistantComponent], providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+      {provide: AuthService, useValue: {isLoggedIn: member, checking: () => false}}]});
     http = TestBed.inject(HttpTestingController);
   });
 
@@ -57,6 +65,55 @@ describe('AssistantComponent', () => {
     second.flush({parts: [{text: '<b>No</b>'}]});
     fixture.detectChanges();
     expect(page.querySelector('.log b')).toBeNull();
+  });
+
+  it('gives a guest one answer and goes on after the sign-in', async () => {
+    member.set(false);
+    const {fixture, page} = await openChat();
+    const chat = TestBed.inject(AssistantService);
+    chat.send('Hello');
+    http.expectOne(url).flush({parts: [{text: 'Hi'}]});
+    fixture.detectChanges();
+    expect(page.querySelector('textarea')).toBeNull();
+    expect([...page.querySelectorAll('.gate a')].map(link => link.getAttribute('href'))).toEqual(['/register', '/login']);
+    chat.send('More');
+    http.expectNone(url);
+    chat.signIn();
+    expect(sessionStorage.getItem('jobhub-chat')).toContain('Hello');
+    member.set(true);
+    fixture.detectChanges();
+    expect(sessionStorage.getItem('jobhub-chat')).toBeNull();
+    expect(page.querySelector('textarea')).toBeTruthy();
+    expect(page.querySelectorAll('.message')).toHaveLength(3);
+  });
+
+  it('answers the refused message after a sign-in that left the page', () => {
+    member.set(false);
+    sessionStorage.setItem('jobhub-chat', JSON.stringify([{visitor: true, parts: [{text: 'Hello again'}]}]));
+    const chat = TestBed.inject(AssistantService);
+    TestBed.tick();
+    expect(chat.locked()).toBe(true);
+    member.set(true);
+    TestBed.tick();
+    expect(chat.open()).toBe(true);
+    http.expectOne(url).flush({parts: [{text: 'Hi'}]});
+    expect(chat.messages()).toHaveLength(2);
+  });
+
+  it('greets once per visit', () => {
+    vi.useFakeTimers();
+    try {
+      const greeting = () => {
+        const fixture = TestBed.createComponent(AssistantComponent);
+        vi.advanceTimersByTime(2000);
+        fixture.detectChanges();
+        return fixture.nativeElement.querySelector('.greeting');
+      };
+      expect(greeting()?.textContent).toContain('Welcome!');
+      expect(greeting()).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('offers another try without repeating the message', async () => {

@@ -84,6 +84,7 @@ class AccountIsolationTest {
     @MockitoBean RemoteJobService remotive;
     @MockitoBean AccountMail mail;
     @MockitoBean SocialClient social;
+    @MockitoBean com.jobs.jobhub.assistant.AssistantService assistant;
     @LocalServerPort int port;
 
     @Test
@@ -276,6 +277,44 @@ class AccountIsolationTest {
         when(social.enabled(SocialProvider.google)).thenReturn(false);
         assertEquals("/login?notice=failed", landing(client, "/auth/social/google"));
         client.get("/auth/social/other", 400);
+    }
+
+    @Test
+    void readingDoesNotBreakAWriteAndASignInReplacesTheWriteToken() throws Exception {
+        var client = new Browser();
+        client.register("token@example.org");
+        String before = client.writeToken();
+        client.login("token@example.org");
+        String after = client.writeToken();
+        assertNotEquals(before, after);
+        client.get(PROFILE, 200);
+        assertEquals(after, client.writeToken());
+    }
+
+    @Test
+    void aGuestGetsOneAnswerFromTheAssistantAndAMemberCanGoOn() throws Exception {
+        var question = Map.of("visitor", true, "text", "I know Java", "jobs", List.of());
+        var reply = Map.of("visitor", false, "text", "Here is one", "jobs", List.of());
+        var first = Map.of("messages", List.of(question));
+        var second = Map.of("messages", List.of(question, reply, question));
+        when(assistant.enabled()).thenReturn(true);
+        when(assistant.answer(any())).thenThrow(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE)).thenReturn(List.of());
+
+        var guest = new Browser();
+        guest.post("/assistant", second, 401);
+        // A failed answer does not use up the message.
+        guest.post("/assistant", first, 503);
+        guest.post("/assistant", first, 200);
+        guest.post("/assistant", first, 401);
+        guest.join("chatting@example.org");
+        guest.post("/assistant", second, 200);
+        guest.post("/assistant", second, 200);
+        guest.post("/auth/logout", Map.of(), 204);
+        guest.post("/assistant", first, 401);
+
+        // Clearing the cookies helps only a few times.
+        for (int i = 0; i < 10; i++) new Browser("shared").post("/assistant", first, 200);
+        new Browser("shared").post("/assistant", first, 401);
     }
 
     private String confirmation(Browser client, Map<String, Object> form) throws Exception {
@@ -985,11 +1024,26 @@ class AccountIsolationTest {
     private final class Browser {
         private final CookieManager cookies = new CookieManager();
         // Each browser is a separate visitor for the sign-up and login limits.
-        private final String address = UUID.randomUUID().toString();
+        private final String address;
         private final HttpClient http = HttpClient.newBuilder().cookieHandler(cookies).build();
+
+        Browser() {
+            this(UUID.randomUUID().toString());
+        }
+
+        Browser(String address) {
+            this.address = address;
+        }
 
         void register(String email) throws Exception {
             post("/auth/register", registration(email), 201);
+        }
+
+        // The cookie, because the token in the answer looks different each time.
+        String writeToken() throws Exception {
+            get("/auth/csrf", 200);
+            return cookies.getCookieStore().getCookies().stream().filter(cookie -> cookie.getName().equals("JOBHUB_CSRF"))
+                    .findFirst().orElseThrow().getValue();
         }
 
         int join(String email) throws Exception {

@@ -24,6 +24,7 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.authentication.session.NullAuthenticatedSessionStrategy;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -37,7 +38,7 @@ import java.util.Set;
 public class SecurityConfig {
     private static final Set<String> PUBLIC = Set.of("/api/auth/register", "/api/auth/login",
             "/api/auth/forgot-password", "/api/auth/reset-password", "/api/auth/confirm-email",
-            "/api/auth/csrf", "/api/jobs/external", "/api/assistant");
+            "/api/auth/csrf", "/api/jobs/external");
 
     @Bean
     PasswordEncoder passwordEncoder() {
@@ -75,14 +76,17 @@ public class SecurityConfig {
         };
 
         var csrfCookies = new CookieCsrfTokenRepository();
-        csrfCookies.setCookieName("JOBHUB_CSRF");
+        csrfCookies.setCookieName(SessionService.CSRF_COOKIE);
         csrfCookies.setCookieCustomizer(cookie -> {
             cookie.path("/api").sameSite("Strict").httpOnly(true);
             if (secure) cookie.secure(true);
         });
 
         return http.cors(Customizer.withDefaults())
-                .csrf(csrf -> csrf.csrfTokenRepository(csrfCookies))
+                // Every request signs in again with its cookie. Spring would drop the token each time and break a write
+                // that another tab or request is about to send. SessionCookies drops it at the real sign-in.
+                .csrf(csrf -> csrf.csrfTokenRepository(csrfCookies)
+                        .sessionAuthenticationStrategy(new NullAuthenticatedSessionStrategy()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .requestCache(cache -> cache.disable())
                 .logout(logout -> logout.disable())

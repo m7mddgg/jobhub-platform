@@ -1,5 +1,6 @@
 import { afterNextRender, Component, effect, ElementRef, inject, Injector, output, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { JobWords } from '../jobs/job-words';
 import { SiteLogoComponent } from '../jobs/site-logo.component';
 import { Language, TranslatePipe } from '../language/language';
@@ -8,7 +9,7 @@ import { AssistantService } from './assistant.service';
 
 @Component({
   selector: 'app-chat',
-  imports: [FormsModule, SiteLogoComponent, TranslatePipe],
+  imports: [FormsModule, RouterLink, SiteLogoComponent, TranslatePipe],
   templateUrl: './chat.component.html',
   styleUrls: ['./chat.component.css']
 })
@@ -23,12 +24,16 @@ export class ChatComponent {
   private readonly language = inject(Language);
   private readonly injector = inject(Injector);
   private readonly log = viewChild.required<ElementRef<HTMLElement>>('log');
-  private readonly input = viewChild.required<ElementRef<HTMLTextAreaElement>>('input');
+  private readonly input = viewChild<ElementRef<HTMLTextAreaElement>>('input');
   private readonly title = viewChild.required<ElementRef<HTMLElement>>('title');
 
   constructor() {
     // On a phone the keyboard would cover the suggestions, so only the title gets the focus there.
-    afterNextRender(() => (matchMedia('(pointer: fine)').matches ? this.input() : this.title()).nativeElement.focus());
+    afterNextRender(() => (matchMedia('(pointer: fine)').matches && this.input() || this.title()).nativeElement.focus());
+    // The box that had the focus is gone, and Escape still has to close the chat.
+    effect(() => {
+      if (this.chat.locked()) afterNextRender(() => this.title().nativeElement.focus(), {injector: this.injector});
+    });
     effect(() => {
       this.chat.messages();
       this.chat.waiting();
