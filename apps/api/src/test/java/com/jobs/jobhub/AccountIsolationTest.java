@@ -169,12 +169,16 @@ class AccountIsolationTest {
 
     // Opens the button's address and returns where the visitor lands after the provider sends them back.
     private String signInWith(Browser client, SocialProvider provider, Person person) throws Exception {
+        return signInWith(client, provider, person, "");
+    }
+
+    private String signInWith(Browser client, SocialProvider provider, Person person, String query) throws Exception {
         var state = org.mockito.ArgumentCaptor.forClass(String.class);
         clearInvocations(social);
         when(social.enabled(provider)).thenReturn(true);
         when(social.signInAddress(eq(provider), anyString(), anyString())).thenReturn("https://provider.example.org/");
         when(social.person(eq(provider), eq("one-time"), anyString())).thenReturn(person);
-        client.send("GET", "/auth/social/" + provider, null, false, 302);
+        client.send("GET", "/auth/social/" + provider + query, null, false, 302);
         verify(social).signInAddress(eq(provider), state.capture(), anyString());
         return landing(client, "/auth/social/" + provider + "/callback?code=one-time&state=" + state.getValue());
     }
@@ -188,7 +192,11 @@ class AccountIsolationTest {
     void googleAndLinkedInFillInANewAccountAndOpenTheSameOneLater() throws Exception {
         var client = new Browser();
         var person = new Person("g-1", "Social@Example.org", true, "Titi", "Example");
-        assertEquals("/profile?welcome=google", signInWith(client, SocialProvider.google, person));
+        // The sign-in page never makes an account.
+        assertEquals("/register?notice=unknown", signInWith(client, SocialProvider.google, person));
+        client.get(PROFILE, 401);
+        assertTrue(users.findAccounts("social@example.org").isEmpty());
+        assertEquals("/profile?welcome=google", signInWith(client, SocialProvider.google, person, "?new=true"));
         var profile = client.get(PROFILE, 200);
         assertEquals("Titi", profile.get("firstName").asString());
         assertEquals("social@example.org", profile.get("email").asString());
@@ -198,6 +206,8 @@ class AccountIsolationTest {
         var again = new Browser();
         var renamed = new Person("g-1", "new-address@example.org", true, "Other", "Name");
         assertEquals("/jobs", signInWith(again, SocialProvider.google, renamed));
+        // Signing up again opens the account that is already there.
+        assertEquals("/jobs", signInWith(new Browser(), SocialProvider.google, person, "?new=true"));
         assertEquals(id, again.get(PROFILE, 200).get("id").intValue());
         var other = new Browser();
         assertEquals("/jobs", signInWith(other, SocialProvider.linkedin,

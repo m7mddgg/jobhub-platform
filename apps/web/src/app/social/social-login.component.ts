@@ -17,7 +17,7 @@ export const SIGN_IN_WITH: (keyof typeof PROVIDERS)[] = ['google'];
         <p class="or">{{ (first ? 'or fill in the form' : 'or') | tr }}</p>
         <div class="buttons">
           @for (provider of providers; track provider) {
-            <a [href]="address + provider" [attr.aria-busy]="opening() === provider" (click)="opening.set(provider)">
+            <a [href]="address + provider + (first ? '?new=true' : '')" [attr.aria-busy]="opening() === provider" (click)="opening.set(provider)">
               <img [src]="'assets/' + provider + '.svg'" width="20" height="20" alt="">
               {{ (opening() === provider ? 'Opening {0}…' : 'Continue with {0}') | tr: names[provider] }}
             </a>
@@ -32,7 +32,7 @@ export const SIGN_IN_WITH: (keyof typeof PROVIDERS)[] = ['google'];
   styleUrl: './social-login.component.css'
 })
 export class SocialLoginComponent {
-  // Shows the buttons above a form instead of below it.
+  // On the sign-up page: the buttons stand above the form and may make a new account.
   @Input() first = false;
   readonly auth = inject(AuthService);
   readonly names = PROVIDERS;

@@ -64,6 +64,7 @@ export const ARABIC = new Map(Object.entries({
   'Your session ended. Sign in again.': 'الجلسة انتهت. ادخل تاني.',
   'Account created. Sign in with your email and password.': 'الحساب اتعمل. ادخل بالإيميل وكلمة السر.',
   'Password changed. Sign in with your new password.': 'كلمة السر اتغيرت. ادخل بالجديدة.',
+  'You don’t have a JobHub account yet. Continue with Google here to create one, or fill in the form.': 'لسه ماعندكش حساب على JobHub. كمّل بحساب Google من هنا عشان تعمل حساب، أو املا البيانات.',
   'Sign-in was cancelled.': 'الدخول اتلغى.',
   'That account has no confirmed email address. Create a JobHub account with your email instead.':
     'الحساب ده مفيهوش إيميل متأكد. اعمل حساب JobHub بالإيميل بتاعك.',

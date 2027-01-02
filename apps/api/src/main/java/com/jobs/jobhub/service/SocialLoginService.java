@@ -16,7 +16,10 @@ import java.util.Optional;
 
 @Service
 public class SocialLoginService {
-    public record Member(int userId, boolean created) {}
+    public record Member(int userId, boolean created) {
+        // Nobody has this account yet, and the visitor only asked to sign in.
+        public static final Member UNKNOWN = new Member(0, false);
+    }
 
     private final SocialLoginRepository logins;
     private final UserRepository users;
@@ -35,7 +38,7 @@ public class SocialLoginService {
 
     // Empty when the provider did not confirm an email address that we can use.
     @Transactional
-    public Optional<Member> signIn(SocialProvider provider, Person person) {
+    public Optional<Member> signIn(SocialProvider provider, Person person, boolean signUp) {
         String id = provider.name() + ":" + person.id();
         var known = logins.findById(id);
         if (known.isPresent()) return Optional.of(new Member(known.get().getUserId(), false));
@@ -48,6 +51,7 @@ public class SocialLoginService {
         var matches = users.findAccounts(email);
         if (matches.size() > 1) return Optional.empty();
         boolean created = matches.isEmpty();
+        if (created && !signUp) return Optional.of(Member.UNKNOWN);
         User user = created ? create(person, email) : claim(matches.get(0));
         logins.save(new SocialLogin(id, user.getId()));
         return Optional.of(new Member(user.getId(), created));

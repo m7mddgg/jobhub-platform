@@ -43,13 +43,15 @@ public class SocialLoginController {
     }
 
     @GetMapping
-    public ResponseEntity<Void> start(@PathVariable SocialProvider provider, HttpServletRequest request,
-                                      HttpServletResponse response) {
+    public ResponseEntity<Void> start(@PathVariable SocialProvider provider,
+                                      @RequestParam(name = "new", defaultValue = "false") boolean signUp,
+                                      HttpServletRequest request, HttpServletResponse response) {
         if (!client.enabled(provider)) return page("/login?notice=failed");
         String state = EmailToken.create();
         String verifier = EmailToken.create();
         // Lax, because the visitor comes back from another website. It only proves that this browser started here.
-        cookies.add(request, response, COOKIE, provider + "." + state + "." + verifier, "Lax", PATH, Duration.ofMinutes(10));
+        cookies.add(request, response, COOKIE, provider + "." + state + "." + verifier + "." + signUp,
+                "Lax", PATH, Duration.ofMinutes(10));
         return redirect(client.signInAddress(provider, state, verifier));
     }
 
@@ -63,7 +65,7 @@ public class SocialLoginController {
         cookies.add(request, response, COOKIE, "", "Lax", PATH, Duration.ZERO);
         String[] parts = started.split("\\.");
         // Without this check, a stranger could sign a visitor in to the stranger's account.
-        if (parts.length != 3 || state.isEmpty() || !parts[0].equals(provider.name()) || !same(parts[1], state)) {
+        if (parts.length != 4 || state.isEmpty() || !parts[0].equals(provider.name()) || !same(parts[1], state)) {
             return page("/login?notice=failed");
         }
         if (!error.isEmpty()) return page("/login?notice=cancelled");
@@ -74,8 +76,9 @@ public class SocialLoginController {
             var person = client.person(provider, code, parts[2]);
             // Counts real accounts only, so made-up codes cannot stop everyone else from signing in.
             limiter.use("social", 300, Duration.ofHours(1));
-            var member = logins.signIn(provider, person);
+            var member = logins.signIn(provider, person, Boolean.parseBoolean(parts[3]));
             if (member.isEmpty()) return page("/login?notice=email");
+            if (member.get() == SocialLoginService.Member.UNKNOWN) return page("/register?notice=unknown");
             cookies.signIn(request, response, sessions.start(member.get().userId()));
             return page(member.get().created() ? "/profile?welcome=" + provider : "/jobs");
         } catch (ResponseStatusException busy) {

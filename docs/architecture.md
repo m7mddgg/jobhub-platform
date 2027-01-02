@@ -24,7 +24,7 @@ All routes start with `/api`. The server resolves ownership from the signed-in s
 | `/auth/csrf`, `/auth/session` | GET | Obtain the write token or restore the session |
 | `/auth/register`, `/auth/confirm-email` | POST | Email a confirmation link, then create the user from the link and the password |
 | `/auth/login`, `/auth/logout` | POST | Start a session or revoke it |
-| `/auth/social/{google or linkedin}`, `…/callback` | GET | Send the visitor to the provider, then sign them in |
+| `/auth/social/{google or linkedin}`, `…/callback` | GET | Send the visitor to the provider, then sign them in. Only `?new=true`, from the sign-up page, may make an account |
 | `/auth/forgot-password`, `/auth/reset-password` | POST | Email a reset link, then set a new password with it |
 | `/users/me`, `/users/me/cv` | GET, PUT | Current profile and a private PDF up to 2 MiB |
 | `/jobs/external` | GET | Public feed combined from all sources |

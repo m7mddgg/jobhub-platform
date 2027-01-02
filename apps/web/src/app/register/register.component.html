@@ -179,6 +179,10 @@
         {{ 'It’s free and takes less than a minute.' | tr }}
       </p>
 
+      @if (unknown) {
+        <p class="error-message" role="alert">{{ 'You don’t have a JobHub account yet. Continue with Google here to create one, or fill in the form.' | tr }}</p>
+      }
+
       <app-social-login [first]="true"/>
 
       <form (ngSubmit)="registerForm.valid ? register() : showMissing(registerForm, $event)" #registerForm="ngForm">

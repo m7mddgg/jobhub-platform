@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../service/auth.service';
 import { showMissing } from '../required/required.component';
 import { PHONE, Registration, UserService } from '../service/user.service';
@@ -22,6 +22,8 @@ export class RegisterComponent {
   // The account waits for a link that we emailed.
   waiting = false;
   errorMessage = '';
+  // Someone without an account used Google on the sign-in page.
+  readonly unknown = inject(ActivatedRoute).snapshot.queryParamMap.get('notice') === 'unknown';
 
   constructor(private users: UserService, private router: Router) {}
 
